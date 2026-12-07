@@ -1,0 +1,66 @@
+# ── claude-antigravity-kit (private tooling; kept in place, ignored by name) ──
+.agents/
+.ai-jobs/
+AGENTS.md
+config/
+scripts/agy-run.ps1
+scripts/new-job.ps1
+scripts/sync-plugins.ps1
+.claude/agents/agy-dispatcher.md
+.claude/agents/agy-reviewer.md
+.claude/commands/agy.md
+.claude/settings.local.json
+
+# ── Secrets: never commit ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+*service-account*.json
+*serviceAccount*.json
+apps/mobile/config/*.json
+!apps/mobile/config/*.example.json
+# Firebase app configs are placed per flavor by the human and kept out of the public repo
+google-services.json
+GoogleService-Info.plist
+firebase_options*.dart
+
+# ── Dart / Flutter ──
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+coverage/
+**/failures/
+*.iml
+.idea/
+**/android/local.properties
+**/android/.gradle/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+
+# ── Node / NestJS ──
+node_modules/
+dist/
+.pnpm-store/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# ── Firebase CLI ──
+.firebase/
+firebase-debug.log*
+
+# ── OS / editors ──
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
