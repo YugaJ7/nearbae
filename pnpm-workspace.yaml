@@ -1,2 +1,10 @@
 packages:
   - "apps/server"
+allowBuilds:
+  "@parcel/watcher": false
+  "@scarf/scarf": false
+  mongodb-memory-server: false
+minimumReleaseAgeExclude:
+  - eslint-config-prettier@10.2.0
+  - mongodb-memory-server-core@12.0.0
+  - mongodb-memory-server@12.0.0
