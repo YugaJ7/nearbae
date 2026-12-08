@@ -1,0 +1,37 @@
+# Architecture Decision Records
+
+Format and rules: [0001](0001-record-architecture-decisions.md). **Where an ADR and `docs/SPEC.md` disagree, the ADR wins.**
+
+| # | Title | Status | Overrides spec |
+|---|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | — |
+| [0002](0002-flutter-android-first-platform-targets.md) | Flutter, Android first: targetSdk 36, edge-to-edge, predictive back, 16 KB pages | Accepted | §2, §8.8 |
+| [0003](0003-app-architecture-bloc-and-material-ui.md) | App architecture: bloc, clean architecture, atomic design_system, material_ui | Accepted | — |
+| [0004](0004-backend-nestjs-node-typescript.md) | Backend: NestJS 12, Node 26 LTS, TypeScript 6.0.3 | Accepted | — |
+| [0005](0005-database-mongodb-atlas-mongoose.md) | MongoDB Atlas Free cluster (Mumbai) + Mongoose 9 | Accepted (region to verify) | — |
+| [0006](0006-realtime-socketio-fcm-fallback.md) | Realtime: Socket.IO server→client + FCM fallback | Accepted | — |
+| [0007](0007-auth-google-and-email-link.md) | Auth: google_sign_in 7, email link on `nearbae-in.firebaseapp.com` | Accepted | §8.6 |
+| [0008](0008-fcm-observability-app-check.md) | FCM, Crashlytics, Analytics, App Check (`providerAndroid`) | Accepted | — |
+| [0009](0009-api-hosting-render-free.md) | Render free and the cold-start strategy | Accepted | — |
+| [0010](0010-web-hosting-nearbae-in.md) | Firebase Hosting at `nearbae-in.web.app` | Accepted | §2, §6.3, §8.6, §15 |
+| [0011](0011-payments-upi-and-cash.md) | UPI deep links + cash, no gateway | Accepted | — |
+| [0012](0012-localization-gen-l10n.md) | gen-l10n, English only | Accepted | — |
+| [0013](0013-theming-system-light-dark.md) | Theming: System / Light / Dark | Accepted | — |
+| [0014](0014-single-firebase-project-no-flavors.md) | Single Firebase project, no flavors | Accepted | §2, §17, §18 |
+| [0015](0015-monorepo-melos-pnpm-mit.md) | Melos 8 in root pubspec.yaml + pnpm 12, MIT | Accepted | §4.2 |
+| [0016](0016-ci-github-actions.md) | CI: GitHub Actions | Accepted | — |
+| [0017](0017-openapi-client-swagger-parser.md) | API client via swagger_parser (freezed + retrofit) | Accepted | — |
+| [0018](0018-package-version-baseline.md) | Package version baseline and pins | Accepted | §8.3 |
+| [0019](0019-product-rule-clarifications.md) | Product rule clarifications | Accepted | §13 |
+| [0020](0020-group-retention-and-order-history.md) | Group 48 h purge + `orderHistory` | Accepted | §6.4 |
+| [0021](0021-repo-workflow-and-antigravity-kit.md) | Human-owned commits; Antigravity kit private | Accepted | §0.2, §4.2 |
+| [0022](0022-legal-domain-placeholders.md) | Legal domain change and placeholders (human edits) | Accepted | — |
+| [0023](0023-group-closes-only-when-all-received.md) | An ordered group closes only when everyone has marked received (no host/timer close) | Accepted | §13 |
+| [0024](0024-circle-verification-trust.md) | Circle verification: anyone creates circles (no approval), admin-only email domains, free-mail blocklist | Accepted | §1.5, §6.3 |
+| [0025](0025-security-hardening.md) | Security hardening from the Phase 0 review | Accepted | §6.2, §13 |
+
+## Open verifications (human)
+- Atlas: is a Free cluster offered in Mumbai? (0005)
+- Render: is Docker allowed on the free plan? There is a native-runtime fallback. (0009)
+- Does Firebase serve `assetlinks.json` automatically on `nearbae-in.firebaseapp.com`? (0007)
+- ~~Spark plan and extra Hosting sites~~ resolved: the project ID is `nearbae-in`, so `nearbae-in.web.app` is the default site and no extra site is needed. (0010)
