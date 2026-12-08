@@ -1,0 +1,13 @@
+name: nearbae_design_system
+description: Design system package for Nearbae.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter

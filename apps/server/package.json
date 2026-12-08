@@ -1,0 +1,14 @@
+{
+  "name": "@nearbae/server",
+  "private": true,
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "lint": "echo \"configured in Phase 1\"",
+    "test": "echo \"configured in Phase 1\"",
+    "build": "echo \"configured in Phase 1\""
+  },
+  "license": "MIT"
+}
