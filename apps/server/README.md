@@ -1,3 +1,71 @@
 # Nearbae Server
 
-NestJS 12 API server, scaffolded in Phase 1.
+NestJS 12 REST API for Nearbae (Node 26, TypeScript 6.0.3 strict, MongoDB via Mongoose 9).
+Contract: [`docs/api/openapi.yaml`](../../docs/api/openapi.yaml). Decisions: [`docs/adr/`](../../docs/adr/).
+
+## Setup (under 15 minutes)
+
+1. Install **Node 26** (`nvm use` reads `.nvmrc`) and **pnpm 12.26.0** (`npm i -g pnpm@12.26.0`;
+   Node 26 no longer bundles Corepack).
+2. From the repo root: `pnpm install`.
+3. `cp apps/server/.env.example apps/server/.env` and fill it in. The file is git-ignored — never
+   commit it and never paste its values in chat. For local work set `NODE_ENV=development`,
+   `LOG_LEVEL=debug` and, if you need them, `APP_CHECK_ENFORCE=false` / `ENABLE_DEV_ROUTES=true`
+   (only allowed in development/test and never on Render — see ADR 0025).
+   `MONGODB_URI` can point at Atlas or a local `mongod`.
+4. `pnpm --filter @nearbae/server start:dev` → `http://localhost:3000/health`,
+   `http://localhost:3000/v1/app/config`, Swagger UI at `http://localhost:3000/docs`
+   (served whenever `NODE_ENV` is not `production`).
+
+The server validates its environment at boot (`src/config/env.validation.ts`) and refuses to start
+on a missing/invalid key or an unsafe switch; the error lists the offending keys, never values.
+
+## Scripts (run from the repo root with `pnpm --filter @nearbae/server <script>`)
+
+| Script | What it does |
+|---|---|
+| `build` | `nest build` → `dist/` |
+| `start` / `start:dev` | Run from source (`start:dev` watches) |
+| `start:prod` | `node dist/main.js` |
+| `lint` | ESLint (typescript-eslint `strictTypeChecked` + Prettier), zero warnings allowed |
+| `format` | Prettier write over `src/` and `test/` |
+| `test` | Unit tests (`src/**/*.spec.ts`) |
+| `test:e2e` | End-to-end tests (`test/**/*.e2e-spec.ts`) against an in-memory MongoDB |
+| `test:cov` | Unit tests with coverage |
+| `openapi:generate-client` | Regenerates the Dart client (`melos run codegen:api`) |
+
+### Tests and MongoDB
+
+- E2E tests start one `mongodb-memory-server` instance per run (`test/support/global-setup.ts`) and
+  boot the real `AppModule` with the production HTTP setup (`configureApp`). The first run downloads
+  the MongoDB binary (~90 MB) into the user cache; later runs are offline.
+- Under Jest (`NODE_ENV=test`) the local `.env` is **ignored**; tests use the fake values in
+  `test/support/test-env.ts`.
+- Jest runs with `--experimental-vm-modules`, which lets it `require()` the ESM-only NestJS 12
+  packages from this CommonJS project.
+- `docs/api/openapi.yaml`'s `ErrorCode` enum is checked against `src/common/errors/error-code.ts`.
+
+## What is in place (Phase 1)
+
+- `GET /health` — liveness, no auth, no DB query, not throttled; `db` from the Mongoose
+  `readyState`; 503 `SERVICE_UNAVAILABLE` only during graceful shutdown (ADR 0009).
+- `GET /v1/app/config` — static app configuration (`src/app-config/`).
+- Cross-cutting: pino JSON logs (pretty only in development), `X-Request-Id` accepted/generated and
+  echoed, credential headers redacted, no IPs/query strings logged; error envelope
+  `{ error: { code, message, details } }`; global `ValidationPipe` (whitelist + forbid unknown);
+  helmet; CORS from `CORS_ORIGINS`; `trust proxy = 1`; per-IP throttling 120/min (ADR 0025).
+
+## Deploy (Render, ADR 0009)
+
+- `render.yaml` (repo root) defines the free web service `nearbae-api` in Singapore, built from
+  `apps/server/Dockerfile` with the **repo root** as build context
+  (`docker build -f apps/server/Dockerfile .`). The root `.dockerignore` allowlists only the
+  workspace manifests and `apps/server` (never `.env`).
+- The image installs the server's slice of the workspace, builds, prunes with
+  `pnpm deploy --prod`, and runs `node dist/main.js` as the non-root `node` user. Render injects
+  `PORT`.
+- Secrets (`MONGODB_URI`, `CORS_ORIGINS`, `FIREBASE_SERVICE_ACCOUNT_BASE64`, `ADMIN_UIDS`) are
+  `sync: false`: enter them in the Render dashboard → service → Environment.
+- If Render refuses Docker on the free plan, use the native Node fallback documented at the bottom
+  of `render.yaml`.
+- Keep-alive: point cron-job.org at `GET /health` every 10 minutes.
