@@ -1,0 +1,13 @@
+# Changes to these paths need the maintainer's review (enable "Require review from Code Owners"
+# in the main branch protection rule for this to be enforced).
+
+# Claude Code project config: hooks here run code on every contributor's machine.
+/.claude/   @YugaJ7
+/CLAUDE.md  @YugaJ7
+
+# CI and secrets handling
+/.github/   @YugaJ7
+/.gitignore @YugaJ7
+
+# Legal text is human-owned (ADR 0022)
+/web/legal/ @YugaJ7

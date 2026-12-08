@@ -1,0 +1,80 @@
+# Design map: spec §12 screens → `design/*.png`
+
+The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical px = 2 image px). The `design-fidelity-checker` agent and `/dod-check` use this map.
+
+**Status key:**
+- **ref:** a reference PNG exists; match it at 390×844.
+- **variant:** an extra state or example of the same screen.
+- **awaiting:** awaiting design reference; build from the §9 tokens and components and list it in the phase report.
+- **outdated:** do not use (spec §12: sign-in is Google + email link, not phone).
+
+| Feature | Screen / state (spec §12) | Reference file | Status |
+|---|---|---|---|
+| onboarding | Splash (animated logo + radar ping) | `Splash.png` | ref |
+| onboarding | Splash: nearby activity frames | `Splash · Nearby activity B.png`, `… C.png`, `… D.png` | variant (animation keyframes) |
+| onboarding | Onboarding 1 "Save the fee" | `Onboarding · Save the fee.png` | ref |
+| onboarding | Onboarding 2 "Find neighbours" | `Onboarding · Find neighbours.png` | ref |
+| onboarding | Onboarding 3 "Pool safely" | `Onboarding · Pool safely.png` | ref |
+| auth | Sign in (Continue with Google / with email) | `Phone sign-in.png` | **outdated**; awaiting |
+| auth | Enter email | — | awaiting |
+| auth | Check your email (Open mail app, resend in 30 s) | `Verify phone.png` | **outdated**; awaiting |
+| auth | Link expired / invalid | — | awaiting |
+| legal | Age confirmation (18+) + Terms/Privacy acceptance | — | awaiting |
+| legal | Terms viewer · Privacy viewer | — | awaiting |
+| legal | Re-accept on version change | — | awaiting |
+| profile_setup | Set up your profile | `Set up your profile.png` | ref |
+| circles | Choose a circle | `Choose a circle.png` | ref |
+| circles | Request a new circle | `Request a new circle.png` | ref |
+| circles | Verify your circle | `Verify your circle.png` | ref |
+| circles | Women-only circle | `Women-only circle.png` | ref |
+| circles | Invite friends (share link) | — | awaiting |
+| location | Set your location | `Set your location.png` | ref |
+| location | Location off | — | awaiting |
+| home | Home | `Home.png` | ref |
+| home | First-time Home, loading, error, offline | — | awaiting |
+| intent | "What do you need?" sheet | `Post intent.png` | ref |
+| nearby | Radar + list + live-intent strip | `Nearby.png` | ref |
+| nearby | Declined / timed out (still searching) | `Nearby · Searching after timeout.png` | ref |
+| nearby | Searching, Empty, Background waiting, Intent expired (Renew), Request limit (3 pending), Offline, Location off, Server waking, Error | — | awaiting |
+| requests | Request sent (countdown, cancel) | `Request sent.png` | ref |
+| requests | Request sent, other examples | `Request sent · Kunal.png`, `Request sent · Neha.png` | variant |
+| requests | Incoming request | `Incoming request.png` | ref |
+| match | Match found | `Match found.png` | ref |
+| match | Match found: entrance animation start | `Match found · Entrance.png` | variant (motion keyframe) |
+| group_order | Chat (new group) | — | awaiting (derive from the group chat frames) |
+| group_order | Pay (UPI / Pay in cash) | `Group chat · Pay.png` | ref |
+| group_order | Did your payment go through? | `Group chat · Did you pay_.png` | ref |
+| group_order | Host: confirm payment | `Host · Confirm payment.png` | ref |
+| group_order | Payment pending (remind) | — | awaiting |
+| group_order | Paid | `Group chat · Paid.png` | ref |
+| group_order | Host: place the order (items to add, Open app, Mark order placed) | `Host · Place the order.png` | ref |
+| group_order | Item unavailable | `Group chat · Item unavailable.png` | ref |
+| group_order | Ordered | `Group chat · Ordered.png` | ref |
+| group_order | Handover (meeting point, quick replies) | `Group chat · Handover.png` | ref |
+| group_order | Received | `Group chat · Received.png` | ref |
+| group_order | Read-only (48 h) | `Group chat · Read-only.png` | ref |
+| group_order | Leave group | `Group chat · Leave group.png` | ref |
+| group_order | Host dropped out, Group full, Find another person | — | awaiting |
+| ratings | Rate the order | `Rate the order.png` | ref |
+| runs | Order runs list | `Order runs.png` | ref |
+| runs | Create an order run | `Create an order run.png` | ref |
+| runs | Add your item to a run | `Order run · Add your item.png` | ref |
+| runs | Joined (Leave run) | `Order run · Joined.png` | ref |
+| runs | Run starting → group | — | awaiting |
+| notifications | Inbox (grouped by day) | `Notifications.png` | ref |
+| notifications | Empty state | — | awaiting |
+| safety | Report or block | `Report or block.png` | ref |
+| safety | Blocked users | `Blocked users.png` | ref |
+| settings | Profile & settings (stats) | `Profile & settings.png` | ref |
+| settings | Edit profile | `Edit profile.png` | ref |
+| settings | Order history | `Order history.png` | ref |
+| settings | Notification settings | `Notification settings.png` | ref |
+| settings | Privacy settings | `Privacy settings.png` | ref |
+| settings | Open-source project | `Open-source project.png` | ref |
+| settings | Delete account (confirmation) | `Delete account.png` | ref |
+| settings | Appearance (System / Light / Dark), Help & safety, Log out | — | awaiting |
+| system | Update required (§16) | — | awaiting |
+
+**Coverage:** 51 PNGs: 43 refs, 6 variants, 2 outdated. All 51 are mapped. 18 rows are awaiting a design reference.
+
+**Golden test naming:** use `<feature>_<screen>_<state>` in snake_case, for example `nearby_radar_default`, `group_order_pay_default`. Each golden is rendered at 360×800, 390×844 and 412×915, in light and dark, at 1.0× and 1.3× text scale (§9.7).

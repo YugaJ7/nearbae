@@ -1,4 +1,4 @@
-﻿{
+{
   "permissions": {
     "allow": [
       "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/agy-run.ps1:*)",
@@ -8,7 +8,42 @@
     ],
     "deny": [
       "Bash(agy -p:*--dangerously-skip-permissions*)",
-      "Edit(.ai-jobs/templates/**)"
+      "Edit(.ai-jobs/templates/**)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/*adminsdk*.json)",
+      "Read(**/*service-account*.json)",
+      "Read(**/key.properties)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-secret-commits.js\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/dart-format.js\"",
+            "timeout": 35
+          }
+        ]
+      }
     ]
   }
 }

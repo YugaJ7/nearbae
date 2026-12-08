@@ -1,0 +1,15 @@
+name: nearbae_widgetbook
+description: Widgetbook catalog app for Nearbae design system.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  nearbae_design_system:
+    path: ..

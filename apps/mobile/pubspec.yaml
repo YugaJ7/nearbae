@@ -1,0 +1,14 @@
+name: nearbae
+description: Nearbae mobile application.
+publish_to: none
+version: 0.0.1+1
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter

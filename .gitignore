@@ -2,7 +2,7 @@
 .agents/
 .ai-jobs/
 AGENTS.md
-config/
+/config/
 scripts/agy-run.ps1
 scripts/new-job.ps1
 scripts/sync-plugins.ps1
@@ -22,6 +22,13 @@ scripts/sync-plugins.ps1
 key.properties
 *service-account*.json
 *serviceAccount*.json
+*adminsdk*.json
+*.p8
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.npmrc
 apps/mobile/config/*.json
 !apps/mobile/config/*.example.json
 # Firebase app configs are placed per flavor by the human and kept out of the public repo

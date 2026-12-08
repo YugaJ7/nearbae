@@ -1,0 +1,3441 @@
+openapi: 3.1.0
+info:
+  title: Nearbae API
+  version: 0.1.0-phase0
+  summary: REST API for Nearbae — pool quick-commerce orders with neighbours.
+  license:
+    name: MIT
+    identifier: MIT
+  contact:
+    name: Nearbae
+    url: https://nearbae-in.web.app
+  description: |
+    Phase 0 contract (draft, awaiting review). Canonical sources: `docs/data-model.md` (enums, fields),
+    `docs/state-machines.md` (transitions, guards, error codes), `docs/realtime-events.md` (server → client
+    events), `docs/adr/` (decisions overriding `docs/SPEC.md`).
+
+    ## Conventions
+    - **Base path** `/v1` for everything except `GET /health`.
+    - **Auth**: `Authorization: Bearer <Firebase ID token>`. The server resolves `firebaseUid` → `users` and rejects
+      suspended (`ACCOUNT_SUSPENDED`) and deleted (`ACCOUNT_DELETED`) users. `POST /v1/auth/session`, every `/v1/admin/*`
+      and `/v1/dev/*` route, `DELETE /v1/me` and the Socket.IO handshake verify with `checkRevoked = true`.
+    - **Admin**: routes marked `x-required-claim: admin` need the Firebase custom claim `admin: true` **and** a UID listed
+      in the server env `ADMIN_UIDS`; the claim alone returns 403 `FORBIDDEN` (ADR 0025).
+    - **App Check**: `X-Firebase-AppCheck` header (Play Integrity in release, debug provider only on named, rotated
+      developer devices). Required in production: the server refuses to boot with `APP_CHECK_ENFORCE=false` unless
+      `NODE_ENV` is `development`/`test` and `RENDER` is unset (ADR 0025). `POST /v1/requests`, the payment POSTs and
+      `POST /v1/reports` also **consume** the token (replay protection); a replayed token returns `APP_CHECK_FAILED`.
+    - **Rate limits**: a per-IP limit (Express `trust proxy = 1` behind Render) runs **before** authentication; per-user
+      limits run after it. Exceeding either returns 429 `THROTTLED`.
+    - **Group access**: only current active members can read or act on a group; after close, the members active at close
+      keep read-only access until purge. Everyone else, including members who left, gets **404 `NOT_FOUND`**, so a
+      group's existence is never revealed (ADR 0025).
+    - **Request IDs**: clients may send `X-Request-Id` (UUID); the server generates one if absent and echoes it on every
+      response (`X-Request-Id` header) and in logs.
+    - **App version**: clients send `X-App-Version` (semver). Below `appConfig.minSupportedVersion` every `/v1` call
+      except `GET /v1/app/config`, `GET /v1/legal/current` and `DELETE /v1/me` returns **426 `UPDATE_REQUIRED`**.
+    - **Onboarding gate**: until legal acceptance, profile and ≥ 1 verified circle are complete, endpoints not marked
+      `x-onboarding: allowed` return 403 `LEGAL_ACCEPTANCE_REQUIRED` or `ONBOARDING_INCOMPLETE`.
+    - **IDs** are 24-char hex ObjectIds. **Times** are ISO-8601 UTC. **Money** is whole rupees (`…Inr`, integer).
+    - **Errors** always use the envelope `{ "error": { "code", "message", "details" } }`; `code` is one of
+      `ErrorCode` and is stable. `message` is English developer text — the app shows localized text keyed by `code`.
+      Each operation lists its possible codes in `x-error-codes`.
+    - **Pagination** is cursor-based: `before` (exclusive cursor from the previous page's `nextBefore`) + `limit`.
+    - **Idempotency**: chat sends use `clientMessageId` (UUID, unique per group). `POST /v1/requests`, payment POSTs and
+      `POST /v1/reports` accept an optional `Idempotency-Key` header, **scoped per user and route** and kept 24 h; a
+      repeat returns the original result.
+    - **Mutations return state**: group mutations return the full `Group` snapshot with its new `version`.
+    - **Privacy**: other users never receive coordinates or email. Distances are `distanceM`, approximate and rounded
+      to 5 m (minimum 5). A UPI ID (`Group.hostUpiId`, pinned when the host is set) is returned only inside a group
+      snapshot, only to its current active members. `PublicUser.verifiedCircleName` is only a circle the viewer **shares**
+      with that user, otherwise `null`.
+    - **Realtime payloads**: the Socket.IO events of `docs/realtime-events.md` are described as `Rt*` components
+      (`RtEnvelope` + one `RtXxx` payload and one `RtXxxEvent` wrapper per event, each tagged `x-realtime-event`). They
+      are not attached to any path; they exist so swagger_parser generates the Dart models and the server can validate
+      emits (Ajv contract test). `NearbyPerson`, `PublicUser`, `Group`, `Message` and `Notification` are shared by REST
+      and realtime. Events: `nearby.changed`, `intent.updated`, `request.incoming`, `request.updated`, `group.updated`,
+      `message.created`, `run.updated`, `notification.created`, `session.revoked`.
+    - **Cold start**: Render's proxy may answer 502/503 (non-envelope) or time out while the free instance wakes
+      (~1 min). The app treats these as `SERVER_WAKING` client-side and retries with backoff; the server never emits it.
+    - **Web URLs** (invite, legal, delete account) live on `https://nearbae-in.web.app`.
+
+    ## Endpoints added beyond SPEC §6.3
+    - `POST /v1/groups/{groupId}/members/{userId}/payment/reject` — host: "not received" / reject cash (state-machines §4).
+    - `POST /v1/groups/{groupId}/close` — any member closes a `host_needed` group (pre-order only; ADR 0023).
+    - `GET /v1/requests/{requestId}` — incoming-request screen opened from a push.
+    - `GET /v1/runs/{runId}` — run screen opened from a reminder push.
+    - `GET /v1/circles/mine` — my verified circles (home, runs, intent sheet).
+    - `GET /v1/circle-invites/{code}` — preview a circle from an invite link (`/join/CODE` carries only the code).
+    - `POST /v1/admin/users/{userId}/reinstate` — admin reverses a suspension (state-machines §6).
+    - `PATCH /v1/admin/circles/{circleId}` — platform admin sets a circle's `emailDomains` (ADR 0024).
+  x-spec-drift:
+    - SPEC §6.4 `groups` TTL purge replaced by `group.purge` job + slim `orderHistory` rows (ADR 0020).
+    - Payment statuses `cash_proposed` / `cash_agreed` replace SPEC's single `cash` (ADR 0019).
+    - SPEC `nearbae.web.app` replaced by `nearbae-in.web.app` (ADR 0010).
+
+servers:
+  - url: https://{service}.onrender.com
+    description: Render free web service (single environment — ADR 0014)
+    variables:
+      service:
+        default: nearbae-api
+        description: Render service name (final name chosen in Phase 1).
+  - url: http://localhost:3000
+    description: Local development server
+
+security:
+  - firebaseIdToken: []
+    appCheck: []
+  - firebaseIdToken: []
+
+tags:
+  - name: system
+    description: Liveness and app configuration
+  - name: auth
+    description: Session bootstrap
+  - name: me
+    description: The signed-in user's profile, settings, devices and history
+  - name: circles
+    description: Verified resident groups
+  - name: intents
+    description: My live "need an item" / "I'm ordering" post
+  - name: nearby
+    description: Live intents near me
+  - name: requests
+    description: 60-second join requests
+  - name: groups
+    description: Temporary order groups and chat
+  - name: runs
+    description: Scheduled shared orders for a circle
+  - name: notifications
+    description: Inbox
+  - name: safety
+    description: Blocks and reports
+  - name: legal
+    description: Terms and privacy versions
+  - name: admin
+    description: Moderation (requires Firebase custom claim `admin`)
+  - name: dev
+    description: Development tools (only when `ENABLE_DEV_ROUTES=true`)
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: getHealth
+      summary: Liveness probe
+      description: Used by Render and the external pinger. No auth. Never touches user data.
+      security: []
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+      x-error-codes: [SERVICE_UNAVAILABLE]
+
+  /v1/app/config:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [system]
+      operationId: getAppConfig
+      summary: App configuration
+      description: Minimum supported version, feature flags, platform list (text labels only) and web URLs. No auth.
+      security: []
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Current configuration.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AppConfig' }
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [THROTTLED]
+
+  /v1/legal/current:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+    get:
+      tags: [legal]
+      operationId: getCurrentLegal
+      summary: Current terms and privacy versions
+      description: If either version is newer than the user's accepted version the app asks for re-acceptance. No auth.
+      security: []
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Current legal documents.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegalCurrent' }
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [THROTTLED]
+
+  /v1/auth/session:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [auth]
+      operationId: createSession
+      summary: Start a session
+      description: |
+        Verifies the Firebase ID token, creates the user on first sign-in (Google or email link) and returns the
+        private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email.
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Existing user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '201':
+          description: New user created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '426':
+          $ref: '#/components/responses/UpgradeRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [UNAUTHENTICATED, APP_CHECK_FAILED, ACCOUNT_SUSPENDED, ACCOUNT_DELETED, UPDATE_REQUIRED, THROTTLED]
+
+  /v1/me:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: My profile, stats and settings
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Private profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '426':
+          $ref: '#/components/responses/UpgradeRequired'
+      x-error-codes: [UNAUTHENTICATED, APP_CHECK_FAILED, ACCOUNT_SUSPENDED, ACCOUNT_DELETED, UPDATE_REQUIRED]
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: Update name, avatar, gender or UPI ID
+      description: |
+        `upiId: null` removes it. Gender changes away from `female` switch off `womenOnlyRadar` and are rejected while
+        the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`).
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMeRequest' }
+            example:
+              name: Aditi
+              avatar: { type: initial, value: blue }
+              gender: female
+              upiId: aditi@okicici
+      responses:
+        '200':
+          description: Updated profile.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '426':
+          $ref: '#/components/responses/UpgradeRequired'
+      x-error-codes: [VALIDATION_FAILED, INVALID_UPI_ID, WOMEN_ONLY_NOT_ALLOWED, UNAUTHENTICATED, ACCOUNT_SUSPENDED, UPDATE_REQUIRED]
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: Delete my account
+      description: |
+        Immediate soft delete (hidden everywhere, email/UPI/Firebase user removed, intent and requests cancelled, open
+        group left) and `account.purge` scheduled for +7 days. Also used by the web delete-account page
+        (`https://nearbae-in.web.app/delete-account`). Allowed below the minimum app version.
+      x-onboarding: allowed
+      responses:
+        '204':
+          description: Account deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED, APP_CHECK_FAILED]
+
+  /v1/me/legal-acceptance:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [me, legal]
+      operationId: acceptLegal
+      summary: Record terms/privacy acceptance and 18+ confirmation
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LegalAcceptanceRequest' }
+            example: { termsVersion: '1.0', privacyVersion: '1.0', ageConfirmed: true }
+      responses:
+        '200':
+          description: Acceptance stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, AGE_CONFIRMATION_REQUIRED, LEGAL_VERSION_OUTDATED, UNAUTHENTICATED]
+
+  /v1/me/settings:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    put:
+      tags: [me]
+      operationId: replaceSettings
+      summary: Replace notification, privacy and theme settings
+      description: '`womenOnlyRadar: true` requires `gender == female` (`WOMEN_ONLY_NOT_ALLOWED`).'
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserSettings' }
+      responses:
+        '200':
+          description: Settings saved.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserSettings' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-error-codes: [VALIDATION_FAILED, WOMEN_ONLY_NOT_ALLOWED, UNAUTHENTICATED]
+
+  /v1/me/devices:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [me]
+      operationId: registerDevice
+      summary: Register or refresh an FCM token
+      description: Upsert by token; called on every launch and on token refresh.
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceRegistration' }
+            example: { token: 'fcm-token-redacted', platform: android, appVersion: 1.0.0 }
+      responses:
+        '204':
+          description: Registered.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
+
+  /v1/me/devices/{token}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - name: token
+        in: path
+        required: true
+        description: FCM registration token (URL-encoded).
+        schema: { type: string, maxLength: 4096 }
+    delete:
+      tags: [me]
+      operationId: unregisterDevice
+      summary: Unregister an FCM token (sign-out)
+      x-onboarding: allowed
+      responses:
+        '204':
+          description: Removed (also when it did not exist).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED]
+
+  /v1/me/orders:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [me]
+      operationId: listMyOrders
+      summary: Order history
+      description: From `orderHistory` (survives the 48 h group purge). Newest first.
+      parameters:
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of past orders.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderHistoryPage' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, ONBOARDING_INCOMPLETE]
+
+  /v1/circles:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [circles]
+      operationId: searchCircles
+      summary: Search circles
+      description: Text search on name/landmark and/or nearby suggestions. `near` is the caller's own position and is not stored.
+      x-onboarding: allowed
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema: { type: string, maxLength: 60 }
+        - name: near
+          in: query
+          required: false
+          description: '`lat,lng` of the caller, e.g. `28.6331,77.4465`.'
+          schema: { type: string, pattern: '^-?\d{1,2}(\.\d+)?,-?\d{1,3}(\.\d+)?$' }
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Matching circles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Circle' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
+    post:
+      tags: [circles]
+      operationId: createCircle
+      summary: Request a new circle
+      description: |
+        The creator becomes circle admin and a verified member (`verifiedBy: admin`); an invite code is generated.
+        `emailDomains` cannot be set here; only a platform admin sets them (`PATCH /v1/admin/circles/{circleId}`, ADR 0024).
+        No platform approval: the creator is a verified member immediately (ADR 0024, human decision 2026-12-08).
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CircleCreateRequest' }
+            example:
+              name: Sunrise Girls PG
+              type: pg
+              city: Ghaziabad
+              location: { lat: 28.6331, lng: 77.4465 }
+              landmark: Near ABES gate 2
+              womenOnly: true
+      responses:
+        '201':
+          description: Circle created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CircleDetail' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [VALIDATION_FAILED, WOMEN_ONLY_NOT_ALLOWED, UNAUTHENTICATED, THROTTLED]
+
+  /v1/circles/mine:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [circles]
+      operationId: listMyCircles
+      summary: My verified circles
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Circles I belong to.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CircleDetail' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED]
+
+  /v1/circle-invites/{code}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/InviteCode'
+    get:
+      tags: [circles]
+      operationId: previewInvite
+      summary: Preview a circle from an invite code
+      description: Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour.
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: The circle behind the code.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Circle' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [CIRCLE_CODE_INVALID, INVITE_ATTEMPTS_LOCKED, UNAUTHENTICATED, THROTTLED]
+
+  /v1/circles/join-by-email:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [circles]
+      operationId: joinCirclesByEmail
+      summary: Auto-join circles matching my verified email domain
+      description: Public webmail domains (`appConfig.freeMailDomains`, e.g. gmail.com, outlook.com) never match (`EMAIL_DOMAIN_NO_MATCH`).
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Circles joined (may be empty).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [joined]
+                properties:
+                  joined:
+                    type: array
+                    items: { $ref: '#/components/schemas/CircleDetail' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [EMAIL_NOT_VERIFIED, EMAIL_DOMAIN_NO_MATCH, UNAUTHENTICATED]
+
+  /v1/circles/{circleId}/join:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/CircleId'
+    post:
+      tags: [circles]
+      operationId: joinCircle
+      summary: Join a circle with its invite code
+      description: After 10 failed codes per user per hour (shared with `previewInvite`) returns 429 `INVITE_ATTEMPTS_LOCKED`.
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { $ref: '#/components/schemas/InviteCodeValue' }
+            example: { code: 7KQ2M9XR }
+      responses:
+        '200':
+          description: Joined (verifiedBy `code`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CircleDetail' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [CIRCLE_CODE_INVALID, INVITE_ATTEMPTS_LOCKED, CIRCLE_ALREADY_MEMBER, WOMEN_ONLY_NOT_ALLOWED, NOT_FOUND, VALIDATION_FAILED, UNAUTHENTICATED, THROTTLED]
+
+  /v1/circles/{circleId}/membership:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/CircleId'
+    delete:
+      tags: [circles]
+      operationId: leaveCircle
+      summary: Leave a circle
+      description: The last admin cannot leave while other members remain (`LAST_ADMIN`).
+      responses:
+        '204':
+          description: Left.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_CIRCLE_MEMBER, LAST_ADMIN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/circles/{circleId}/invite-link:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/CircleId'
+    get:
+      tags: [circles]
+      operationId: getInviteLink
+      summary: Shareable invite link
+      responses:
+        '200':
+          description: Invite link on the web domain.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InviteLink' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [NOT_CIRCLE_MEMBER, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/intents:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [intents]
+      operationId: createIntent
+      summary: Post my live intent (30 minutes)
+      description: |
+        One active intent per user. The location is rounded to ~10 m on write, never returned to anyone, and removed when
+        the intent ends. Emits `nearby.changed` to matching viewers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntentCreateRequest' }
+            example:
+              mode: need_item
+              platform: blinkit
+              itemName: Amul milk 500 ml
+              amountInr: 34
+              radiusM: 50
+              location: { lat: 28.6331, lng: 77.4465 }
+              landmark: Block C lobby
+              circleOnly: false
+              womenOnly: false
+      responses:
+        '201':
+          description: Intent is live.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Intent' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, INTENT_ALREADY_ACTIVE, ALREADY_IN_GROUP, WOMEN_ONLY_NOT_ALLOWED, NO_VERIFIED_CIRCLE, ONBOARDING_INCOMPLETE, UNAUTHENTICATED]
+
+  /v1/intents/me:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [intents]
+      operationId: getMyIntent
+      summary: My current live intent
+      responses:
+        '200':
+          description: The active intent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Intent' }
+        '204':
+          description: No active intent.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED]
+
+  /v1/intents/{intentId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/IntentId'
+    patch:
+      tags: [intents]
+      operationId: updateIntent
+      summary: Edit my live intent
+      description: 'Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}`.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IntentUpdateRequest' }
+            example: { itemName: Amul milk 1 L, amountInr: 68, radiusM: 100 }
+      responses:
+        '200':
+          description: Updated intent.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Intent' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, INTENT_NOT_ACTIVE, WOMEN_ONLY_NOT_ALLOWED, NO_VERIFIED_CIRCLE, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+    delete:
+      tags: [intents]
+      operationId: stopIntent
+      summary: Stop searching
+      description: Intent → `cancelled`; location removed; pending requests from/to it → `cancelled (intent_ended)`.
+      responses:
+        '204':
+          description: Stopped.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [INTENT_NOT_ACTIVE, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/intents/{intentId}/renew:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/IntentId'
+    post:
+      tags: [intents]
+      operationId: renewIntent
+      summary: Extend my intent by 30 minutes
+      description: '`expiresAt = now + 30 min`. An already expired intent cannot be renewed — post a new one.'
+      responses:
+        '200':
+          description: Renewed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Intent' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [INTENT_NOT_ACTIVE, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/nearby:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [nearby]
+      operationId: listNearby
+      summary: People near my live intent
+      description: |
+        Requires my active intent. Applies the visibility rule (state-machines §1): mutual radius, blocks both ways,
+        hidden-for-this-search, circle-only, women-only, my privacy settings, moderation. Sorted same platform first →
+        closest → most recent. Never returns coordinates.
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Nearby intents.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NearbyResponse' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [INTENT_REQUIRED, ONBOARDING_INCOMPLETE, UNAUTHENTICATED, THROTTLED]
+
+  /v1/requests:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [requests]
+      operationId: sendRequest
+      summary: Send a 60-second request to a nearby intent
+      description: |
+        Item and share are snapshotted from my active intent. Max 3 pending outgoing, max 20 per hour.
+        If my intent is a group's find-more intent, acceptance adds the receiver to that group.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RequestCreateRequest' }
+            example: { toIntentId: 65a1f0c2e4b0a1b2c3d4e5f6 }
+      responses:
+        '201':
+          description: Request pending.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [VALIDATION_FAILED, INTENT_REQUIRED, TARGET_NOT_AVAILABLE, REQUEST_LIMIT_REACHED, REQUEST_RATE_LIMITED, REQUEST_ALREADY_PENDING, ALREADY_IN_GROUP, GROUP_FULL, BLOCKED, ONBOARDING_INCOMPLETE, UNAUTHENTICATED]
+    get:
+      tags: [requests]
+      operationId: listRequests
+      summary: My incoming or outgoing requests
+      parameters:
+        - name: direction
+          in: query
+          required: true
+          schema: { type: string, enum: [in, out] }
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/RequestStatus' }
+      responses:
+        '200':
+          description: Requests, newest first (max 50).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Request' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
+
+  /v1/requests/{requestId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RequestIdPath'
+    get:
+      tags: [requests]
+      operationId: getRequest
+      summary: One request (sender or receiver only)
+      responses:
+        '200':
+          description: The request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/requests/{requestId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RequestIdPath'
+    post:
+      tags: [requests]
+      operationId: acceptRequest
+      summary: Accept (receiver)
+      description: Creates the group (or extends the find-more group), ends both intents, cancels other pending requests of everyone who joined.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Accepted; the group snapshot is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RequestAccepted' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [REQUEST_EXPIRED, REQUEST_NOT_PENDING, TARGET_NOT_AVAILABLE, ALREADY_IN_GROUP, GROUP_FULL, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/requests/{requestId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RequestIdPath'
+    post:
+      tags: [requests]
+      operationId: declineRequest
+      summary: Decline (receiver)
+      description: Silent — the sender only learns "couldn't take it".
+      responses:
+        '200':
+          description: Declined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [REQUEST_NOT_PENDING, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/requests/{requestId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RequestIdPath'
+    post:
+      tags: [requests]
+      operationId: cancelRequest
+      summary: Withdraw (sender)
+      responses:
+        '200':
+          description: 'Cancelled (`cancelReason: sender_cancelled`).'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Request' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [REQUEST_NOT_PENDING, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [groups]
+      operationId: getGroup
+      summary: Full group snapshot
+      description: Current active members only (after close, the members active at close, read-only until purge). Anyone else, including members who left, gets 404. Refetched after every socket reconnect or version gap.
+      responses:
+        '200':
+          description: Snapshot.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Group' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    get:
+      tags: [groups]
+      operationId: listMessages
+      summary: Paged chat messages (newest first)
+      parameters:
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of messages.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, NOT_FOUND, UNAUTHENTICATED]
+    post:
+      tags: [groups]
+      operationId: sendMessage
+      summary: Send a chat message
+      description: Idempotent on `clientMessageId` (a repeat returns the stored message with 200). Rejected once the group is closed (read-only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendMessageRequest' }
+            example: { clientMessageId: 3f2b8c1e-6a2d-4f7e-9b1a-0c4d5e6f7a8b, body: I'm at the gate }
+      responses:
+        '200':
+          description: Duplicate `clientMessageId` — the stored message.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '201':
+          description: Message stored and broadcast (`message.created`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [VALIDATION_FAILED, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED, THROTTLED]
+
+  /v1/groups/{groupId}/host:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: becomeHost
+      summary: Become host
+      description: Allowed in `host_needed`, or in `open` while no joiner has a `sent`/`confirmed`/`cash_agreed` payment.
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [GROUP_NOT_OPEN, HOST_CHANGE_LOCKED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/meeting-point:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    patch:
+      tags: [groups]
+      operationId: setMeetingPoint
+      summary: Set the public meeting point (text only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeetingPointRequest' }
+            example: { label: Main gate, note: Near the guard cabin }
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/members/me/item:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    patch:
+      tags: [groups]
+      operationId: updateMyItem
+      summary: Edit my item and share
+      description: Also how a joiner replaces an unavailable item. Changing `shareInr` after settlement resets my payment to `pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MemberItemRequest' }
+            example: { item: { name: Lays Magic Masala, amountInr: 20 }, shareInr: 20 }
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, GROUP_NOT_OPEN, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/members/me/payment:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: markMyPayment
+      summary: 'Joiner: I paid by UPI, or I will pay cash'
+      description: |
+        `{method: upi, status: sent}` → `sent` (requires the host to have a UPI ID). `{method: cash}` → `cash_proposed`.
+        The server never treats this as confirmed.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentMarkRequest' }
+            example: { method: upi, status: sent }
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, NOT_JOINER, GROUP_NOT_OPEN, HOST_HAS_NO_UPI, PAYMENT_STATE_INVALID, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/members/{userId}/payment/confirm:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/UserIdPath'
+    post:
+      tags: [groups]
+      operationId: confirmPayment
+      summary: 'Host: payment received / cash agreed'
+      description: '`sent` → `confirmed`; `cash_proposed` → `cash_agreed`.'
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_HOST, GROUP_NOT_OPEN, PAYMENT_STATE_INVALID, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/members/{userId}/payment/reject:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/UserIdPath'
+    post:
+      tags: [groups]
+      operationId: rejectPayment
+      summary: 'Host: not received yet / cash not OK'
+      description: '`sent` → `pending` or `cash_proposed` → `pending`. Added beyond SPEC §6.3 (state-machines §4).'
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_HOST, GROUP_NOT_OPEN, PAYMENT_STATE_INVALID, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/items/{userId}/unavailable:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+      - $ref: '#/components/parameters/UserIdPath'
+    post:
+      tags: [groups]
+      operationId: markItemUnavailable
+      summary: 'Host: a joiner''s item is out of stock'
+      description: The joiner then edits the item (replace) or leaves; the host must refund outside the app (reminder shown).
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_HOST, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/order-placed:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: markOrderPlaced
+      summary: 'Host: order placed in the platform app'
+      description: Only when every active joiner is `confirmed` or `cash_agreed` and no unavailable item is unresolved.
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_HOST, GROUP_NOT_OPEN, NOT_ENOUGH_MEMBERS, PAYMENTS_NOT_SETTLED, ITEM_UNAVAILABLE_UNRESOLVED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/received:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: markReceived
+      summary: I received my items
+      description: When every active member has received, the group closes (`completed`) and fees saved are credited.
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [GROUP_NOT_ORDERED, ALREADY_RECEIVED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: leaveGroup
+      summary: Leave the group
+      description: |
+        Before `ordered`: anyone (host leaving → `host_needed`). After `ordered`: only a joiner whose item is unavailable.
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [LEAVE_NOT_ALLOWED, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/find-more:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: findMore
+      summary: 'Host: search for another person (group < 4)'
+      description: Creates a group-linked `ordering` intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FindMoreRequest' }
+            example: { location: { lat: 28.6331, lng: 77.4465 }, radiusM: 100, landmark: Block C lobby }
+      responses:
+        '201':
+          description: Search started.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Intent' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, NOT_HOST, GROUP_NOT_OPEN, GROUP_FULL, INTENT_ALREADY_ACTIVE, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/close:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: closeGroup
+      summary: 'Member: close a group that has no host (before order placed)'
+      description: >-
+        Allowed only while the group is `host_needed` (the "Host dropped out → Close" choice in SPEC §12);
+        any active member may call it. Closes as `host_left` with no fees credited and no `orderHistory`.
+        Kept (rather than removed) so members need not wait for the 10-minute host-dropout job.
+        There is NO close after the order is placed: an ordered group closes only when every active member
+        has marked received (ADR 0023, human decision 2026-12-08). Added beyond SPEC §6.3 (state-machines §3).
+      responses:
+        '200':
+          $ref: '#/components/responses/GroupSnapshot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [GROUP_NOT_HOST_NEEDED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/groups/{groupId}/ratings:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/GroupId'
+    post:
+      tags: [groups]
+      operationId: rateMembers
+      summary: Rate the other members after close
+      description: Only while the group is `closed` and not yet purged; one rating per (rater, target); tags only on positive ratings.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RatingsRequest' }
+            example:
+              ratings:
+                - { toUserId: 65a1f0c2e4b0a1b2c3d4e5f7, positive: true, tags: [paid_on_time, friendly] }
+      responses:
+        '204':
+          description: Ratings stored.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, RATING_NOT_ALLOWED, ALREADY_RATED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/runs:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [runs]
+      operationId: listRuns
+      summary: Upcoming runs in my circles
+      parameters:
+        - name: circleId
+          in: query
+          required: false
+          description: Limit to one of my circles; default all my circles.
+          schema: { $ref: '#/components/schemas/ObjectId' }
+      responses:
+        '200':
+          description: Scheduled runs ordered by `scheduledAt`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Run' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-error-codes: [VALIDATION_FAILED, NOT_CIRCLE_MEMBER, UNAUTHENTICATED]
+    post:
+      tags: [runs]
+      operationId: createRun
+      summary: Create an order run (creator is host)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunCreateRequest' }
+            example:
+              circleId: 65a1f0c2e4b0a1b2c3d4e5f0
+              platform: zepto
+              title: Evening snack run
+              scheduledAt: '2026-12-09T15:30:00Z'
+      responses:
+        '201':
+          description: Run scheduled.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Run' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, NOT_CIRCLE_MEMBER, RUN_TIME_INVALID, UNAUTHENTICATED]
+
+  /v1/runs/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RunId'
+    get:
+      tags: [runs]
+      operationId: getRun
+      summary: One run
+      responses:
+        '200':
+          description: The run.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Run' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [NOT_CIRCLE_MEMBER, NOT_FOUND, UNAUTHENTICATED]
+    delete:
+      tags: [runs]
+      operationId: cancelRun
+      summary: 'Host: cancel the run'
+      responses:
+        '204':
+          description: Cancelled (`host_cancelled`); participants notified.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [NOT_HOST, RUN_NOT_SCHEDULED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/runs/{runId}/join:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RunId'
+    post:
+      tags: [runs]
+      operationId: joinRun
+      summary: Join a run with my item and share
+      description: Rejected with `BLOCKED` (generic message, does not say who) if a block exists in either direction with any current participant. At run start, blocked pairs are filtered again and the later joiner is dropped (state-machines §5).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RunJoinRequest' }
+            example: { item: { name: Maggi 4-pack, amountInr: 56 }, shareInr: 56 }
+      responses:
+        '200':
+          description: Joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Run' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [VALIDATION_FAILED, NOT_CIRCLE_MEMBER, RUN_NOT_SCHEDULED, RUN_FULL, RUN_ALREADY_JOINED, BLOCKED, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/runs/{runId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/RunId'
+    post:
+      tags: [runs]
+      operationId: leaveRun
+      summary: Leave a run (participants other than the host)
+      responses:
+        '200':
+          description: Left.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Run' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [HOST_MUST_CANCEL, RUN_NOT_SCHEDULED, NOT_RUN_PARTICIPANT, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/notifications:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: Inbox (newest first, kept 30 days)
+      x-onboarding: allowed
+      parameters:
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of inbox items.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
+
+  /v1/notifications/read:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [notifications]
+      operationId: markNotificationsRead
+      summary: Mark inbox items read
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MarkReadRequest' }
+            example: { all: true }
+      responses:
+        '204':
+          description: Marked.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
+
+  /v1/blocks:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    get:
+      tags: [safety]
+      operationId: listBlocks
+      summary: Users I blocked
+      x-onboarding: allowed
+      responses:
+        '200':
+          description: Block list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Block' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED]
+    post:
+      tags: [safety]
+      operationId: blockUser
+      summary: Block a user
+      description: |
+        Takes effect at once for nearby, requests (pending ones → `cancelled (blocked)`), run joins (`BLOCKED`) and run start
+        (the later joiner of a blocked pair is dropped). It does **not** remove either user from a group they already share
+        (open question for the human). Blocks expire after 1 year (privacy policy), paused while an open report links the pair.
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlockRequest' }
+            example: { userId: 65a1f0c2e4b0a1b2c3d4e5f7 }
+      responses:
+        '204':
+          description: Blocked (idempotent).
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, CANNOT_BLOCK_SELF, NOT_FOUND, UNAUTHENTICATED]
+
+  /v1/blocks/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+      - $ref: '#/components/parameters/UserIdPath'
+    delete:
+      tags: [safety]
+      operationId: unblockUser
+      summary: Unblock a user
+      x-onboarding: allowed
+      responses:
+        '204':
+          description: Unblocked (idempotent).
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      x-error-codes: [UNAUTHENTICATED]
+
+  /v1/reports:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/AppVersionHeader'
+    post:
+      tags: [safety]
+      operationId: reportUser
+      summary: Report a user (optionally in a group)
+      description: |
+        With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is purged after 48 h).
+        3 **qualifying** open reports (distinct reporters who shared a group or a request with the target in the last 30
+        days) auto-hide the target from nearby; resolving reports can unhide them (state-machines §8). `alsoBlock` blocks
+        in the same call. Consumes the App Check token (replay protection).
+      x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportRequest' }
+            example:
+              targetUserId: 65a1f0c2e4b0a1b2c3d4e5f7
+              groupId: 65a1f0c2e4b0a1b2c3d4e5f8
+              reason: no_show
+              details: Did not come to the gate after taking payment.
+              alsoBlock: true
+      responses:
+        '201':
+          description: Report filed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCreated' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      x-error-codes: [VALIDATION_FAILED, CANNOT_REPORT_SELF, REPORT_ALREADY_OPEN, NOT_FOUND, UNAUTHENTICATED, THROTTLED]
+
+  /v1/admin/reports:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+    get:
+      tags: [admin]
+      operationId: adminListReports
+      summary: Report queue
+      x-required-claim: admin
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: '#/components/schemas/ReportStatus' }
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of reports.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminReportPage' }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      x-error-codes: [UNAUTHENTICATED, FORBIDDEN]
+
+  /v1/admin/reports/{reportId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/ReportId'
+    patch:
+      tags: [admin]
+      operationId: adminResolveReport
+      summary: Resolve a report
+      x-required-claim: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminReportUpdate' }
+            example: { status: actioned, action: warned, note: First warning for no-show. }
+      responses:
+        '200':
+          description: Updated report.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminReport' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/admin/users/{userId}/suspend:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/UserIdPath'
+    post:
+      tags: [admin]
+      operationId: adminSuspendUser
+      summary: Suspend a user
+      description: Revokes Firebase refresh tokens, cancels the intent and pending requests, leaves any open group, disconnects sockets.
+      x-required-claim: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSuspendRequest' }
+            example: { reason: Repeated payment fraud reports }
+      responses:
+        '204':
+          description: Suspended.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/admin/users/{userId}/reinstate:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/UserIdPath'
+    post:
+      tags: [admin]
+      operationId: adminReinstateUser
+      summary: Reinstate a suspended user
+      description: Added beyond SPEC §6.3 (state-machines §6).
+      x-required-claim: admin
+      responses:
+        '204':
+          description: Reinstated.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      x-error-codes: [USER_NOT_SUSPENDED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/dev/seed:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+    post:
+      tags: [dev]
+      operationId: devSeed
+      summary: Seed fake users, a circle and live intents around a point
+      description: |
+        Only mounted when `ENABLE_DEV_ROUTES=true` (otherwise 404). The server **refuses to boot** with
+        `ENABLE_DEV_ROUTES=true` unless `NODE_ENV` is `development`/`test` and the `RENDER` env var is unset, so this route
+        can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
+        and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
+      x-dev-only: true
+      x-required-claim: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DevSeedRequest' }
+            example: { lat: 28.6331, lng: 77.4465, count: 8, autoRespond: { enabled: true, minDelayS: 5, maxDelayS: 40, acceptRatio: 0.6 } }
+      responses:
+        '201':
+          description: Seed data created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DevSeedResponse' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/admin/circles/{circleId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestIdHeader'
+      - $ref: '#/components/parameters/CircleId'
+    patch:
+      tags: [admin]
+      operationId: adminUpdateCircle
+      summary: Set a circle's verified email domains
+      description: |
+        Platform admin only (ADR 0024). Circle creators cannot set `emailDomains`. Domains in
+        `appConfig.freeMailDomains` are rejected with `EMAIL_DOMAIN_NOT_ALLOWED`. Added beyond SPEC §6.3.
+      x-required-claim: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCircleUpdate' }
+            example: { emailDomains: [abes.ac.in] }
+      responses:
+        '200':
+          description: Updated circle.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CircleDetail' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-error-codes: [VALIDATION_FAILED, EMAIL_DOMAIN_NOT_ALLOWED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+components:
+  securitySchemes:
+    firebaseIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token (JWT)
+      description: Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.
+    appCheck:
+      type: apiKey
+      in: header
+      name: X-Firebase-AppCheck
+      description: Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).
+
+  parameters:
+    RequestIdHeader:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+      schema: { type: string, format: uuid }
+    AppVersionHeader:
+      name: X-App-Version
+      in: header
+      required: false
+      description: App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+      schema: { type: string, pattern: '^\d+\.\d+\.\d+$', examples: ['1.0.0'] }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: UUID, scoped per user and route; a repeat within 24 h with the same key from the same user on the same route returns the original result.
+      schema: { type: string, format: uuid }
+    Before:
+      name: before
+      in: query
+      required: false
+      description: Opaque cursor from the previous page's `nextBefore`.
+      schema: { type: string, maxLength: 64 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    GroupId:
+      name: groupId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    UserIdPath:
+      name: userId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    IntentId:
+      name: intentId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    RequestIdPath:
+      name: requestId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    CircleId:
+      name: circleId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    ReportId:
+      name: reportId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ObjectId' }
+    InviteCode:
+      name: code
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/InviteCodeValue' }
+
+  headers:
+    X-Request-Id:
+      description: Request ID for this call (client-supplied or server-generated).
+      schema: { type: string }
+
+  responses:
+    GroupSnapshot:
+      description: Updated group snapshot (new `version`).
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Group' }
+    ValidationError:
+      description: The request is malformed or fails validation.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error:
+              code: VALIDATION_FAILED
+              message: amountInr must not be greater than 5000
+              details: { fields: { amountInr: max } }
+    Unauthorized:
+      description: Missing/invalid Firebase ID token, or App Check failed while enforced.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: UNAUTHENTICATED, message: ID token expired, details: {} }
+    Forbidden:
+      description: Authenticated but not allowed (role, onboarding, suspension, women-only, block).
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: NOT_HOST, message: Only the host can do this, details: {} }
+    NotFound:
+      description: The resource does not exist or is not visible to the caller.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: NOT_FOUND, message: Group not found, details: {} }
+    Conflict:
+      description: A business rule or state guard rejected the change (see `x-error-codes`).
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error:
+              code: PAYMENTS_NOT_SETTLED
+              message: Every joiner must be confirmed or cash agreed
+              details: { pendingUserIds: [65a1f0c2e4b0a1b2c3d4e5f7] }
+    TooManyRequests:
+      description: Throttled (per user and per IP) or a business rate limit.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+        Retry-After:
+          description: Seconds until the next attempt may succeed.
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: REQUEST_RATE_LIMITED, message: Max 20 requests per hour, details: { retryAfterS: 840 } }
+    UpgradeRequired:
+      description: App version below `minSupportedVersion`.
+      headers:
+        X-Request-Id: { $ref: '#/components/headers/X-Request-Id' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: UPDATE_REQUIRED, message: Please update the app, details: { minSupportedVersion: 1.2.0 } }
+    ServiceUnavailable:
+      description: Database unreachable or shutting down.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            error: { code: SERVICE_UNAVAILABLE, message: Database unavailable, details: {} }
+
+  schemas:
+    # ── Errors ───────────────────────────────────────────────────────────
+    ErrorCode:
+      type: string
+      description: Stable machine-readable error codes. The app maps each to a localized message (ARB `error_<code>`).
+      enum:
+        # auth & account
+        - UNAUTHENTICATED
+        - APP_CHECK_FAILED
+        - ACCOUNT_SUSPENDED
+        - ACCOUNT_DELETED
+        - LEGAL_ACCEPTANCE_REQUIRED
+        - LEGAL_VERSION_OUTDATED
+        - AGE_CONFIRMATION_REQUIRED
+        - ONBOARDING_INCOMPLETE
+        - EMAIL_NOT_VERIFIED
+        - UPDATE_REQUIRED
+        # generic
+        - VALIDATION_FAILED
+        - NOT_FOUND
+        - FORBIDDEN
+        - THROTTLED
+        - SERVICE_UNAVAILABLE
+        - INTERNAL_ERROR
+        # profile
+        - INVALID_UPI_ID
+        - WOMEN_ONLY_NOT_ALLOWED
+        # circles
+        - CIRCLE_CODE_INVALID
+        - CIRCLE_ALREADY_MEMBER
+        - EMAIL_DOMAIN_NO_MATCH
+        - EMAIL_DOMAIN_NOT_ALLOWED
+        - INVITE_ATTEMPTS_LOCKED
+        - NOT_CIRCLE_MEMBER
+        - NO_VERIFIED_CIRCLE
+        - LAST_ADMIN
+        # intents & nearby
+        - INTENT_ALREADY_ACTIVE
+        - INTENT_NOT_ACTIVE
+        - INTENT_REQUIRED
+        # requests
+        - TARGET_NOT_AVAILABLE
+        - REQUEST_LIMIT_REACHED
+        - REQUEST_RATE_LIMITED
+        - REQUEST_ALREADY_PENDING
+        - REQUEST_EXPIRED
+        - REQUEST_NOT_PENDING
+        - BLOCKED
+        # groups
+        - ALREADY_IN_GROUP
+        - GROUP_FULL
+        - NOT_HOST
+        - NOT_JOINER
+        - GROUP_NOT_OPEN
+        - GROUP_NOT_ORDERED
+        - GROUP_READ_ONLY
+        - HOST_CHANGE_LOCKED
+        - HOST_HAS_NO_UPI
+        - PAYMENT_STATE_INVALID
+        - PAYMENTS_NOT_SETTLED
+        - ITEM_UNAVAILABLE_UNRESOLVED
+        - NOT_ENOUGH_MEMBERS
+        - ALREADY_RECEIVED
+        - LEAVE_NOT_ALLOWED
+        - GROUP_NOT_HOST_NEEDED
+        - RATING_NOT_ALLOWED
+        - ALREADY_RATED
+        # runs
+        - RUN_TIME_INVALID
+        - RUN_FULL
+        - RUN_ALREADY_JOINED
+        - RUN_NOT_SCHEDULED
+        - NOT_RUN_PARTICIPANT
+        - HOST_MUST_CANCEL
+        # safety & admin
+        - CANNOT_BLOCK_SELF
+        - CANNOT_REPORT_SELF
+        - REPORT_ALREADY_OPEN
+        - USER_NOT_SUSPENDED
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { $ref: '#/components/schemas/ErrorCode' }
+            message:
+              type: string
+              description: English developer message; never shown verbatim to users.
+            details:
+              type: object
+              additionalProperties: true
+              description: Code-specific extra data (e.g. field errors, `retryAfterS`, `pendingUserIds`).
+
+    # ── Primitives ───────────────────────────────────────────────────────
+    ObjectId:
+      type: string
+      pattern: '^[a-f0-9]{24}$'
+      examples: [65a1f0c2e4b0a1b2c3d4e5f6]
+    InviteCodeValue:
+      type: string
+      description: 8-char Crockford base32, uppercase.
+      pattern: '^[0-9A-HJKMNP-TV-Z]{8}$'
+      examples: [7KQ2M9XR]
+    GeoPointInput:
+      type: object
+      description: The caller's own position. Accepted on write only; rounded to 4 decimals; never returned.
+      required: [lat, lng]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+    Inr:
+      type: integer
+      description: Whole rupees.
+      minimum: 0
+    ItemSnapshot:
+      type: object
+      required: [name, amountInr]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        amountInr: { type: integer, minimum: 1, maximum: 5000 }
+    Cursor:
+      type: [string, 'null']
+      description: Pass as `before` to get the next page; `null` when there are no more items.
+
+    # ── Enums (canonical: docs/data-model.md §1) ─────────────────────────
+    UserStatus: { type: string, enum: [active, suspended, deleted] }
+    Gender: { type: string, enum: [female, male, other, prefer_not] }
+    AvatarType: { type: string, enum: [initial, preset] }
+    ThemePreference: { type: string, enum: [system, light, dark] }
+    NotificationCategory: { type: string, enum: [nearby_orders, requests, order_updates, order_runs, messages, system] }
+    CircleType: { type: string, enum: [hostel, pg, society, flat, office] }
+    MembershipRole: { type: string, enum: [member, admin] }
+    VerifiedBy: { type: string, enum: [code, email, admin] }
+    IntentMode: { type: string, enum: [need_item, ordering] }
+    Platform: { type: string, enum: [blinkit, zepto, swiggy_instamart, flipkart_minutes, bigbasket, amazon_now] }
+    RadiusM: { type: integer, enum: [50, 100] }
+    IntentStatus: { type: string, enum: [active, matched, cancelled, expired] }
+    RequestStatus: { type: string, enum: [pending, accepted, declined, expired, cancelled] }
+    RequestCancelReason: { type: string, enum: [sender_cancelled, intent_ended, group_joined, group_full, blocked, account_closed] }
+    GroupOrigin: { type: string, enum: [match, run] }
+    GroupStatus: { type: string, enum: [open, host_needed, ordered, closed] }
+    GroupCloseReason: { type: string, enum: [completed, host_left, not_enough_members, admin_closed] }
+    MemberRole: { type: string, enum: [host, joiner] }
+    MemberState: { type: string, enum: [active, left] }
+    PaymentMethod: { type: string, enum: [upi, cash] }
+    PaymentStatus: { type: string, enum: [not_applicable, pending, sent, confirmed, cash_proposed, cash_agreed] }
+    MessageType: { type: string, enum: [text, system] }
+    RunStatus: { type: string, enum: [scheduled, converted, cancelled] }
+    RunCancelReason: { type: string, enum: [host_cancelled, not_enough_people, host_unavailable] }
+    RatingTag: { type: string, enum: [paid_on_time, easy_handover, friendly] }
+    ReportReason: { type: string, enum: [harassment, unsafe_behaviour, no_show, payment_issue, fake_profile, underage, spam, other] }
+    ReportStatus: { type: string, enum: [open, actioned, dismissed] }
+    ReportAction: { type: string, enum: [none, warned, suspended, deleted] }
+    NotificationType:
+      type: string
+      enum: [nearby_order, request_incoming, request_accepted, request_declined, request_expired, intent_expiring, intent_expired,
+             payment_sent, payment_confirmed, payment_rejected, order_placed, item_unavailable, member_left, host_needed,
+             delivery_reminder, group_closed, rate_order, run_reminder, run_cancelled, run_started, message]
+    DevicePlatform: { type: string, enum: [android, ios] }
+
+    # ── System ───────────────────────────────────────────────────────────
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+        version: { type: string, examples: [0.1.0] }
+        uptimeS: { type: integer }
+        db: { type: string, enum: [up, down] }
+      example: { status: ok, version: 0.1.0, uptimeS: 42, db: up }
+    PlatformConfig:
+      type: object
+      required: [id, label, freeDeliveryThresholdInr, smallCartFeeInr, androidPackage, enabled]
+      properties:
+        id: { $ref: '#/components/schemas/Platform' }
+        label: { type: string, description: Text label only — no logos. }
+        freeDeliveryThresholdInr: { $ref: '#/components/schemas/Inr' }
+        smallCartFeeInr: { $ref: '#/components/schemas/Inr' }
+        androidPackage: { type: string, description: Package opened by "Open app" (or its Play Store page). }
+        enabled: { type: boolean }
+    AppConfig:
+      type: object
+      required: [minSupportedVersion, latestVersion, featureFlags, platforms, defaultFeeSavedInr, webBaseUrl, legal]
+      properties:
+        minSupportedVersion:
+          type: object
+          properties:
+            android: { type: string }
+            ios: { type: string }
+        latestVersion:
+          type: object
+          properties:
+            android: { type: string }
+            ios: { type: string }
+        featureFlags:
+          type: object
+          additionalProperties: { type: boolean }
+        platforms:
+          type: array
+          items: { $ref: '#/components/schemas/PlatformConfig' }
+        defaultFeeSavedInr: { $ref: '#/components/schemas/Inr' }
+        webBaseUrl: { type: string, format: uri }
+        legal: { $ref: '#/components/schemas/LegalCurrent' }
+      example:
+        minSupportedVersion: { android: 1.0.0, ios: 1.0.0 }
+        latestVersion: { android: 1.0.0, ios: 1.0.0 }
+        featureFlags: { runs: true }
+        platforms:
+          - { id: blinkit, label: Blinkit, freeDeliveryThresholdInr: 199, smallCartFeeInr: 30, androidPackage: com.grofers.customerapp, enabled: true }
+        defaultFeeSavedInr: 30
+        webBaseUrl: https://nearbae-in.web.app
+        legal:
+          termsVersion: '1.0'
+          privacyVersion: '1.0'
+          termsUrl: https://nearbae-in.web.app/terms
+          privacyUrl: https://nearbae-in.web.app/privacy
+          deleteAccountUrl: https://nearbae-in.web.app/delete-account
+    LegalCurrent:
+      type: object
+      required: [termsVersion, privacyVersion, termsUrl, privacyUrl, deleteAccountUrl]
+      properties:
+        termsVersion: { type: string }
+        privacyVersion: { type: string }
+        termsUrl: { type: string, format: uri }
+        privacyUrl: { type: string, format: uri }
+        deleteAccountUrl: { type: string, format: uri }
+      example:
+        termsVersion: '1.0'
+        privacyVersion: '1.0'
+        termsUrl: https://nearbae-in.web.app/terms
+        privacyUrl: https://nearbae-in.web.app/privacy
+        deleteAccountUrl: https://nearbae-in.web.app/delete-account
+
+    # ── Users ────────────────────────────────────────────────────────────
+    Avatar:
+      type: object
+      required: [type, value]
+      properties:
+        type: { $ref: '#/components/schemas/AvatarType' }
+        value: { type: string, maxLength: 32, description: Colour token id (initial) or preset id. }
+    UserStats:
+      type: object
+      required: [ratingUp, ratingDown, ordersPooled, feesSavedInr]
+      properties:
+        ratingUp: { type: integer, minimum: 0 }
+        ratingDown: { type: integer, minimum: 0 }
+        ordersPooled: { type: integer, minimum: 0 }
+        feesSavedInr: { $ref: '#/components/schemas/Inr' }
+    NotificationSettings:
+      type: object
+      required: [nearby_orders, requests, order_updates, order_runs, messages]
+      properties:
+        nearby_orders: { type: boolean }
+        requests: { type: boolean }
+        order_updates: { type: boolean }
+        order_runs: { type: boolean }
+        messages: { type: boolean }
+    UserSettings:
+      type: object
+      required: [notifications, womenOnlyRadar, verifiedOnly, theme]
+      properties:
+        notifications: { $ref: '#/components/schemas/NotificationSettings' }
+        womenOnlyRadar: { type: boolean, description: Only see women's intents (requires `gender == female`). }
+        verifiedOnly: { type: boolean, description: Only see intents of verified circle members. }
+        theme: { $ref: '#/components/schemas/ThemePreference' }
+      example:
+        notifications: { nearby_orders: true, requests: true, order_updates: true, order_runs: true, messages: true }
+        womenOnlyRadar: false
+        verifiedOnly: false
+        theme: system
+    LegalState:
+      type: object
+      properties:
+        termsVersion: { type: string }
+        privacyVersion: { type: string }
+        acceptedAt: { type: string, format: date-time }
+        ageConfirmedAt: { type: string, format: date-time }
+    Me:
+      type: object
+      description: The caller's private profile. The only schema that contains the user's own email.
+      required: [id, email, emailDomain, avatar, stats, settings, status, verified]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        email: { type: string, format: email }
+        emailDomain: { type: string }
+        name: { type: [string, 'null'], maxLength: 40 }
+        gender: { oneOf: [{ $ref: '#/components/schemas/Gender' }, { type: 'null' }] }
+        avatar: { $ref: '#/components/schemas/Avatar' }
+        upiId: { type: [string, 'null'], maxLength: 60 }
+        stats: { $ref: '#/components/schemas/UserStats' }
+        settings: { $ref: '#/components/schemas/UserSettings' }
+        legal: { oneOf: [{ $ref: '#/components/schemas/LegalState' }, { type: 'null' }] }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        verified: { type: boolean, description: Verified member of at least one circle. }
+        activeGroupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        activeIntentId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e5f6
+        email: aditi@abes.ac.in
+        emailDomain: abes.ac.in
+        name: Aditi
+        gender: female
+        avatar: { type: initial, value: blue }
+        upiId: aditi@okicici
+        stats: { ratingUp: 12, ratingDown: 0, ordersPooled: 9, feesSavedInr: 270 }
+        settings:
+          notifications: { nearby_orders: true, requests: true, order_updates: true, order_runs: true, messages: true }
+          womenOnlyRadar: false
+          verifiedOnly: false
+          theme: system
+        legal: { termsVersion: '1.0', privacyVersion: '1.0', acceptedAt: '2026-12-08T10:00:00Z', ageConfirmedAt: '2026-12-08T10:00:00Z' }
+        status: active
+        verified: true
+        activeGroupId: null
+        activeIntentId: null
+        createdAt: '2026-12-08T10:00:00Z'
+    OnboardingFlags:
+      type: object
+      required: [legal, profile, circle]
+      properties:
+        legal: { type: boolean, description: True when (re-)acceptance of terms/privacy + 18+ is needed. }
+        profile: { type: boolean, description: True when name/gender are missing. }
+        circle: { type: boolean, description: True when the user has no verified circle. }
+    SessionResponse:
+      type: object
+      required: [user, needsOnboarding, isNewUser]
+      properties:
+        user: { $ref: '#/components/schemas/Me' }
+        needsOnboarding: { $ref: '#/components/schemas/OnboardingFlags' }
+        isNewUser: { type: boolean }
+        autoJoinedCircleIds:
+          type: array
+          items: { $ref: '#/components/schemas/ObjectId' }
+    PublicUser:
+      type: object
+      description: |
+        What other users may see (same shape in REST and realtime, docs/realtime-events.md §3.0).
+        Never contains email, UPI ID, gender, Firebase uid or location.
+      required: [id, name, avatar, ratingUp, ratingDown, verifiedCircleName]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        name: { type: string, description: '"Deleted user" for deleted accounts.' }
+        avatar: { $ref: '#/components/schemas/Avatar' }
+        ratingUp: { type: integer, minimum: 0 }
+        ratingDown: { type: integer, minimum: 0 }
+        verifiedCircleName:
+          type: [string, 'null']
+          description: A verified circle that the viewer **shares** with this user; `null` when they share none (never reveals the circle of a stranger, ADR 0025).
+      example: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Girls Hostel B }
+    UpdateMeRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 40 }
+        avatar: { $ref: '#/components/schemas/Avatar' }
+        gender: { $ref: '#/components/schemas/Gender' }
+        upiId:
+          type: [string, 'null']
+          maxLength: 60
+          pattern: '^[\w.\-]{2,256}@[a-zA-Z]{2,64}$'
+    LegalAcceptanceRequest:
+      type: object
+      additionalProperties: false
+      required: [termsVersion, privacyVersion, ageConfirmed]
+      properties:
+        termsVersion: { type: string }
+        privacyVersion: { type: string }
+        ageConfirmed: { type: boolean, const: true, description: User confirms they are 18 or older. }
+    DeviceRegistration:
+      type: object
+      additionalProperties: false
+      required: [token, platform, appVersion]
+      properties:
+        token: { type: string, maxLength: 4096 }
+        platform: { $ref: '#/components/schemas/DevicePlatform' }
+        appVersion: { type: string, pattern: '^\d+\.\d+\.\d+$' }
+    OrderHistoryItem:
+      type: object
+      required: [id, closedAt, platform, origin, groupSize, role, myItem, feeSavedInr]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        closedAt: { type: string, format: date-time }
+        platform: { $ref: '#/components/schemas/Platform' }
+        origin: { $ref: '#/components/schemas/GroupOrigin' }
+        groupSize: { type: integer, minimum: 2, maximum: 4 }
+        role: { $ref: '#/components/schemas/MemberRole' }
+        myItem: { $ref: '#/components/schemas/ItemSnapshot' }
+        feeSavedInr: { $ref: '#/components/schemas/Inr' }
+    OrderHistoryPage:
+      type: object
+      required: [items, nextBefore, totals]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OrderHistoryItem' }
+        nextBefore: { $ref: '#/components/schemas/Cursor' }
+        totals:
+          type: object
+          required: [ordersPooled, feesSavedInr]
+          properties:
+            ordersPooled: { type: integer }
+            feesSavedInr: { $ref: '#/components/schemas/Inr' }
+      example:
+        items:
+          - id: 65a1f0c2e4b0a1b2c3d4e600
+            closedAt: '2026-12-07T18:40:00Z'
+            platform: blinkit
+            origin: match
+            groupSize: 3
+            role: joiner
+            myItem: { name: Amul milk 500 ml, amountInr: 34 }
+            feeSavedInr: 30
+        nextBefore: null
+        totals: { ordersPooled: 1, feesSavedInr: 30 }
+
+    # ── Circles ──────────────────────────────────────────────────────────
+    Circle:
+      type: object
+      description: Public circle info (search, invite preview).
+      required: [id, name, type, city, womenOnly, memberCount, isMember]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/CircleType' }
+        city: { type: string }
+        landmark: { type: [string, 'null'] }
+        womenOnly: { type: boolean }
+        memberCount: { type: integer, minimum: 0 }
+        approxDistanceM: { type: [integer, 'null'], description: 'From `near`, rounded to 50 m.' }
+        joinByEmail: { type: boolean, description: True if a verified email domain can auto-join (domains not listed). }
+        isMember: { type: boolean }
+      example: { id: 65a1f0c2e4b0a1b2c3d4e5f0, name: ABES Boys Hostel B, type: hostel, city: Ghaziabad, landmark: Near gate 2, womenOnly: false, memberCount: 142, approxDistanceM: 150, joinByEmail: true, isMember: false }
+    CircleDetail:
+      description: Circle as seen by a member; admins also get `inviteCode` and `emailDomains`.
+      allOf:
+        - $ref: '#/components/schemas/Circle'
+        - type: object
+          required: [myRole, verifiedBy]
+          properties:
+            myRole: { $ref: '#/components/schemas/MembershipRole' }
+            verifiedBy: { $ref: '#/components/schemas/VerifiedBy' }
+            inviteCode: { $ref: '#/components/schemas/InviteCodeValue' }
+            emailDomains:
+              type: array
+              items: { type: string }
+    CircleCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, type, city, location, womenOnly]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        type: { $ref: '#/components/schemas/CircleType' }
+        city: { type: string, minLength: 2, maxLength: 40 }
+        location: { $ref: '#/components/schemas/GeoPointInput' }
+        landmark: { type: string, maxLength: 80 }
+        womenOnly: { type: boolean, description: Requires the creator to be `female`. }
+    InviteLink:
+      type: object
+      required: [code, url]
+      properties:
+        code: { $ref: '#/components/schemas/InviteCodeValue' }
+        url: { type: string, format: uri }
+      example: { code: 7KQ2M9XR, url: https://nearbae-in.web.app/join/7KQ2M9XR }
+
+    # ── Intents & nearby ─────────────────────────────────────────────────
+    IntentCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [mode, platform, itemName, amountInr, radiusM, location, circleOnly, womenOnly]
+      properties:
+        mode: { $ref: '#/components/schemas/IntentMode' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        itemName: { type: string, minLength: 1, maxLength: 60 }
+        amountInr: { type: integer, minimum: 1, maximum: 5000, description: Item value / share. }
+        cartValueInr: { type: integer, minimum: 0, maximum: 20000, description: '`ordering` only: current cart value.' }
+        radiusM: { $ref: '#/components/schemas/RadiusM' }
+        location: { $ref: '#/components/schemas/GeoPointInput' }
+        landmark: { type: string, maxLength: 80 }
+        circleOnly: { type: boolean }
+        womenOnly: { type: boolean }
+    IntentUpdateRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        platform: { $ref: '#/components/schemas/Platform' }
+        itemName: { type: string, minLength: 1, maxLength: 60 }
+        amountInr: { type: integer, minimum: 1, maximum: 5000 }
+        cartValueInr: { type: integer, minimum: 0, maximum: 20000 }
+        radiusM: { $ref: '#/components/schemas/RadiusM' }
+        location: { $ref: '#/components/schemas/GeoPointInput' }
+        landmark: { type: string, maxLength: 80 }
+        circleOnly: { type: boolean }
+        womenOnly: { type: boolean }
+    Intent:
+      type: object
+      description: My own intent. Coordinates are never returned, even to the owner.
+      required: [id, mode, platform, itemName, amountInr, radiusM, circleOnly, womenOnly, status, expiresAt, renewCount, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }], description: Set on a find-more intent. }
+        mode: { $ref: '#/components/schemas/IntentMode' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        itemName: { type: string }
+        amountInr: { $ref: '#/components/schemas/Inr' }
+        cartValueInr: { type: [integer, 'null'] }
+        radiusM: { $ref: '#/components/schemas/RadiusM' }
+        landmark: { type: [string, 'null'] }
+        circleOnly: { type: boolean }
+        womenOnly: { type: boolean }
+        status: { $ref: '#/components/schemas/IntentStatus' }
+        renewCount: { type: integer, minimum: 0 }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e5f6
+        groupId: null
+        mode: need_item
+        platform: blinkit
+        itemName: Amul milk 500 ml
+        amountInr: 34
+        cartValueInr: null
+        radiusM: 50
+        landmark: Block C lobby
+        circleOnly: false
+        womenOnly: false
+        status: active
+        renewCount: 0
+        expiresAt: '2026-12-08T21:30:00Z'
+        createdAt: '2026-12-08T21:00:00Z'
+    NearbyPerson:
+      type: object
+      description: |
+        One visible live intent. Identical in `GET /v1/nearby` items and `nearby.changed.person`
+        (docs/realtime-events.md §3.1). Never coordinates or bearing — the radar derives positions locally.
+      required: [intentId, user, mode, platform, samePlatform, itemName, amountInr, cartValueInr, freeDeliveryGapInr,
+                 distanceM, landmark, circleName, circleOnly, womenOnly, postedAt, expiresAt]
+      properties:
+        intentId: { $ref: '#/components/schemas/ObjectId' }
+        user: { $ref: '#/components/schemas/PublicUser' }
+        mode: { $ref: '#/components/schemas/IntentMode' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        samePlatform: { type: boolean, description: Compared with the viewer's current intent. }
+        itemName: { type: string }
+        amountInr: { $ref: '#/components/schemas/Inr' }
+        cartValueInr: { type: [integer, 'null'] }
+        freeDeliveryGapInr: { type: [integer, 'null'], description: 'From appConfig thresholds, when known.' }
+        distanceM: { type: integer, minimum: 5, maximum: 100, multipleOf: 5, description: Approximate distance rounded to 5 m (minimum 5). }
+        landmark: { type: [string, 'null'] }
+        circleName: { type: [string, 'null'], description: 'A circle shared with the viewer, if any.' }
+        circleOnly: { type: boolean }
+        womenOnly: { type: boolean }
+        postedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    NearbyResponse:
+      type: object
+      required: [myIntent, items, pendingOutgoing]
+      properties:
+        myIntent: { $ref: '#/components/schemas/Intent' }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/NearbyPerson' }
+        pendingOutgoing: { type: integer, minimum: 0, maximum: 3 }
+      example:
+        myIntent:
+          id: 65a1f0c2e4b0a1b2c3d4e5f6
+          groupId: null
+          mode: need_item
+          platform: blinkit
+          itemName: Amul milk 500 ml
+          amountInr: 34
+          cartValueInr: null
+          radiusM: 50
+          landmark: Block C lobby
+          circleOnly: false
+          womenOnly: false
+          status: active
+          renewCount: 0
+          expiresAt: '2026-12-08T21:30:00Z'
+          createdAt: '2026-12-08T21:00:00Z'
+        items:
+          - intentId: 65a1f0c2e4b0a1b2c3d4e5f9
+            user: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Boys Hostel B }
+            mode: ordering
+            platform: blinkit
+            samePlatform: true
+            itemName: Weekly groceries
+            amountInr: 160
+            cartValueInr: 160
+            freeDeliveryGapInr: 39
+            distanceM: 30
+            landmark: Block D
+            circleName: ABES Boys Hostel B
+            circleOnly: false
+            womenOnly: false
+            postedAt: '2026-12-08T20:55:00Z'
+            expiresAt: '2026-12-08T21:25:00Z'
+        pendingOutgoing: 0
+
+    # ── Requests ─────────────────────────────────────────────────────────
+    RequestCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [toIntentId]
+      properties:
+        toIntentId: { $ref: '#/components/schemas/ObjectId' }
+    Request:
+      type: object
+      required: [id, from, to, platform, item, distanceM, status, expiresAt, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        from: { $ref: '#/components/schemas/PublicUser' }
+        to: { $ref: '#/components/schemas/PublicUser' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        item: { $ref: '#/components/schemas/ItemSnapshot' }
+        distanceM: { type: integer, minimum: 5, multipleOf: 5, description: 'Approximate, rounded to 5 m.' }
+        cartBeforeInr: { type: [integer, 'null'], description: Receiver's cart before this item (if known). }
+        cartAfterInr: { type: [integer, 'null'] }
+        overFreeDeliveryInr: { type: [integer, 'null'], description: '> 0 when cartAfter crosses the platform threshold ("₹X over free delivery").' }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        status: { $ref: '#/components/schemas/RequestStatus' }
+        cancelReason: { oneOf: [{ $ref: '#/components/schemas/RequestCancelReason' }, { type: 'null' }] }
+        expiresAt: { type: string, format: date-time, description: Server time; both countdown rings sync to it. }
+        respondedAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e601
+        from: { id: 65a1f0c2e4b0a1b2c3d4e5f6, name: Aditi, avatar: { type: initial, value: blue }, ratingUp: 12, ratingDown: 0, verifiedCircleName: ABES Girls Hostel B }
+        to: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Girls Hostel B }
+        platform: blinkit
+        item: { name: Amul milk 500 ml, amountInr: 34 }
+        distanceM: 30
+        cartBeforeInr: 170
+        cartAfterInr: 204
+        overFreeDeliveryInr: 5
+        groupId: null
+        status: pending
+        cancelReason: null
+        expiresAt: '2026-12-08T21:05:00Z'
+        respondedAt: null
+        createdAt: '2026-12-08T21:04:00Z'
+    RequestAccepted:
+      type: object
+      required: [request, group]
+      properties:
+        request: { $ref: '#/components/schemas/Request' }
+        group: { $ref: '#/components/schemas/Group' }
+
+    # ── Groups ───────────────────────────────────────────────────────────
+    MemberPayment:
+      type: object
+      required: [status]
+      properties:
+        method: { oneOf: [{ $ref: '#/components/schemas/PaymentMethod' }, { type: 'null' }] }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        sentAt: { type: [string, 'null'], format: date-time }
+        confirmedAt: { type: [string, 'null'], format: date-time }
+    GroupMember:
+      type: object
+      required: [user, role, state, item, shareInr, payment, itemUnavailable, receivedAt]
+      properties:
+        user: { $ref: '#/components/schemas/PublicUser' }
+        role: { $ref: '#/components/schemas/MemberRole' }
+        state: { $ref: '#/components/schemas/MemberState' }
+        item: { oneOf: [{ $ref: '#/components/schemas/ItemSnapshot' }, { type: 'null' }] }
+        shareInr: { $ref: '#/components/schemas/Inr' }
+        payment: { $ref: '#/components/schemas/MemberPayment' }
+        itemUnavailable: { type: boolean }
+        receivedAt: { type: [string, 'null'], format: date-time }
+        joinedAt: { type: string, format: date-time }
+        leftAt: { type: [string, 'null'], format: date-time }
+    MeetingPoint:
+      type: object
+      required: [label, note]
+      properties:
+        label: { type: string, maxLength: 60 }
+        note: { type: [string, 'null'], maxLength: 120 }
+        setBy: { $ref: '#/components/schemas/ObjectId' }
+        setAt: { type: string, format: date-time }
+    Group:
+      type: object
+      description: |
+        Full snapshot, served only to members (REST and `group.updated.group`). Every change to any field here
+        increments `version` by 1 (state-machines §3).
+      required: [id, version, origin, platform, status, closeReason, hostId, hostUpiId, meetingPoint, members,
+                 orderPlacedAt, hostNeededSince, closedAt, readOnlyUntil]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        version: { type: integer, minimum: 1 }
+        origin: { $ref: '#/components/schemas/GroupOrigin' }
+        runId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        platform: { $ref: '#/components/schemas/Platform' }
+        status: { $ref: '#/components/schemas/GroupStatus' }
+        closeReason: { oneOf: [{ $ref: '#/components/schemas/GroupCloseReason' }, { type: 'null' }] }
+        hostId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        hostUpiId:
+          type: [string, 'null']
+          description: The host's UPI ID, pinned when the host is set (later profile edits do not change it). Present only for current active members; `null` for read-only viewers after close.
+        members:
+          type: array
+          maxItems: 8
+          items: { $ref: '#/components/schemas/GroupMember' }
+        meetingPoint: { oneOf: [{ $ref: '#/components/schemas/MeetingPoint' }, { type: 'null' }] }
+        freeDeliveryThresholdInr: { type: [integer, 'null'] }
+        totalInr: { $ref: '#/components/schemas/Inr' }
+        hostNeededSince: { type: [string, 'null'], format: date-time }
+        orderPlacedAt: { type: [string, 'null'], format: date-time }
+        findMoreIntentId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        closedAt: { type: [string, 'null'], format: date-time }
+        readOnlyUntil:
+          type: [string, 'null']
+          format: date-time
+          description: '= purgeAt (closedAt + 48 h). Chat and group are deleted at this time; read-only while non-null.'
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e5f8
+        version: 4
+        origin: match
+        runId: null
+        platform: blinkit
+        status: open
+        closeReason: null
+        hostId: 65a1f0c2e4b0a1b2c3d4e5f7
+        hostUpiId: neha@okaxis
+        members:
+          - user: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Girls Hostel B }
+            role: host
+            state: active
+            item: { name: Weekly groceries, amountInr: 160 }
+            shareInr: 0
+            payment: { method: null, status: not_applicable, sentAt: null, confirmedAt: null }
+            itemUnavailable: false
+            receivedAt: null
+            joinedAt: '2026-12-08T21:04:30Z'
+            leftAt: null
+          - user: { id: 65a1f0c2e4b0a1b2c3d4e5f6, name: Aditi, avatar: { type: initial, value: blue }, ratingUp: 12, ratingDown: 0, verifiedCircleName: ABES Girls Hostel B }
+            role: joiner
+            state: active
+            item: { name: Amul milk 500 ml, amountInr: 34 }
+            shareInr: 34
+            payment: { method: upi, status: sent, sentAt: '2026-12-08T21:07:00Z', confirmedAt: null }
+            itemUnavailable: false
+            receivedAt: null
+            joinedAt: '2026-12-08T21:04:30Z'
+            leftAt: null
+        meetingPoint: { label: Main gate, note: Near the guard cabin, setBy: 65a1f0c2e4b0a1b2c3d4e5f7, setAt: '2026-12-08T21:06:00Z' }
+        freeDeliveryThresholdInr: 199
+        totalInr: 194
+        hostNeededSince: null
+        orderPlacedAt: null
+        findMoreIntentId: null
+        closedAt: null
+        readOnlyUntil: null
+        createdAt: '2026-12-08T21:04:30Z'
+    MeetingPointRequest:
+      type: object
+      additionalProperties: false
+      required: [label]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 60 }
+        note: { type: string, maxLength: 120 }
+    MemberItemRequest:
+      type: object
+      additionalProperties: false
+      required: [item, shareInr]
+      properties:
+        item: { $ref: '#/components/schemas/ItemSnapshot' }
+        shareInr: { type: integer, minimum: 0, maximum: 5000 }
+    PaymentMarkRequest:
+      type: object
+      additionalProperties: false
+      required: [method]
+      description: '`upi` requires `status: sent`; `cash` must omit `status`.'
+      properties:
+        method: { $ref: '#/components/schemas/PaymentMethod' }
+        status: { type: string, enum: [sent] }
+    FindMoreRequest:
+      type: object
+      additionalProperties: false
+      required: [location]
+      properties:
+        location: { $ref: '#/components/schemas/GeoPointInput' }
+        radiusM: { $ref: '#/components/schemas/RadiusM' }
+        landmark: { type: string, maxLength: 80 }
+    RatingsRequest:
+      type: object
+      additionalProperties: false
+      required: [ratings]
+      properties:
+        ratings:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [toUserId, positive]
+            properties:
+              toUserId: { $ref: '#/components/schemas/ObjectId' }
+              positive: { type: boolean }
+              tags:
+                type: array
+                uniqueItems: true
+                items: { $ref: '#/components/schemas/RatingTag' }
+
+    # ── Messages ─────────────────────────────────────────────────────────
+    Message:
+      type: object
+      required: [id, groupId, clientMessageId, type, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        senderId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        clientMessageId: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/MessageType' }
+        body: { type: [string, 'null'], maxLength: 1000 }
+        systemCode: { type: [string, 'null'], description: 'System messages: rendered from ARB, e.g. `payment_confirmed`.' }
+        params:
+          type: [object, 'null']
+          additionalProperties: true
+        createdAt: { type: string, format: date-time }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e610
+        groupId: 65a1f0c2e4b0a1b2c3d4e5f8
+        senderId: 65a1f0c2e4b0a1b2c3d4e5f6
+        clientMessageId: 3f2b8c1e-6a2d-4f7e-9b1a-0c4d5e6f7a8b
+        type: text
+        body: I'm at the gate
+        systemCode: null
+        params: null
+        createdAt: '2026-12-08T21:40:00Z'
+    MessagePage:
+      type: object
+      required: [items, nextBefore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+        nextBefore: { $ref: '#/components/schemas/Cursor' }
+    SendMessageRequest:
+      type: object
+      additionalProperties: false
+      required: [clientMessageId, body]
+      properties:
+        clientMessageId: { type: string, format: uuid }
+        body: { type: string, minLength: 1, maxLength: 1000 }
+
+    # ── Runs ─────────────────────────────────────────────────────────────
+    RunParticipant:
+      type: object
+      required: [user, shareInr, joinedAt]
+      properties:
+        user: { $ref: '#/components/schemas/PublicUser' }
+        item: { oneOf: [{ $ref: '#/components/schemas/ItemSnapshot' }, { type: 'null' }] }
+        shareInr: { $ref: '#/components/schemas/Inr' }
+        joinedAt: { type: string, format: date-time }
+    Run:
+      type: object
+      required: [id, circle, host, platform, title, scheduledAt, maxPeople, participants, status, joined]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        circle:
+          type: object
+          required: [id, name]
+          properties:
+            id: { $ref: '#/components/schemas/ObjectId' }
+            name: { type: string }
+        host: { $ref: '#/components/schemas/PublicUser' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        title: { type: string }
+        scheduledAt: { type: string, format: date-time }
+        maxPeople: { type: integer, const: 4 }
+        participants:
+          type: array
+          maxItems: 4
+          items: { $ref: '#/components/schemas/RunParticipant' }
+        status: { $ref: '#/components/schemas/RunStatus' }
+        cancelReason: { oneOf: [{ $ref: '#/components/schemas/RunCancelReason' }, { type: 'null' }] }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        joined: { type: boolean, description: Whether the caller is a participant. }
+      example:
+        id: 65a1f0c2e4b0a1b2c3d4e620
+        circle: { id: 65a1f0c2e4b0a1b2c3d4e5f0, name: ABES Boys Hostel B }
+        host: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Boys Hostel B }
+        platform: zepto
+        title: Evening snack run
+        scheduledAt: '2026-12-09T15:30:00Z'
+        maxPeople: 4
+        participants:
+          - user: { id: 65a1f0c2e4b0a1b2c3d4e5f7, name: Neha, avatar: { type: preset, value: fox }, ratingUp: 5, ratingDown: 0, verifiedCircleName: ABES Boys Hostel B }
+            item: null
+            shareInr: 0
+            joinedAt: '2026-12-08T12:00:00Z'
+        status: scheduled
+        cancelReason: null
+        groupId: null
+        joined: false
+    RunCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [circleId, platform, title, scheduledAt]
+      properties:
+        circleId: { $ref: '#/components/schemas/ObjectId' }
+        platform: { $ref: '#/components/schemas/Platform' }
+        title: { type: string, minLength: 1, maxLength: 60 }
+        scheduledAt: { type: string, format: date-time, description: In the future and ≤ 7 days ahead. }
+        hostItem: { $ref: '#/components/schemas/ItemSnapshot' }
+    RunJoinRequest:
+      type: object
+      additionalProperties: false
+      required: [item, shareInr]
+      properties:
+        item: { $ref: '#/components/schemas/ItemSnapshot' }
+        shareInr: { type: integer, minimum: 0, maximum: 5000 }
+
+    # ── Notifications ────────────────────────────────────────────────────
+    NotificationData:
+      type: object
+      required: [route]
+      description: Deep-link target used by both the inbox and FCM taps.
+      properties:
+        route: { type: string, examples: [/groups/65a1f0c2e4b0a1b2c3d4e5f8] }
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        runId: { $ref: '#/components/schemas/ObjectId' }
+        intentId: { $ref: '#/components/schemas/ObjectId' }
+    Notification:
+      type: object
+      required: [id, type, category, title, body, data, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        type: { $ref: '#/components/schemas/NotificationType' }
+        category: { $ref: '#/components/schemas/NotificationCategory' }
+        title: { type: string, maxLength: 80 }
+        body: { type: string, maxLength: 200 }
+        data: { $ref: '#/components/schemas/NotificationData' }
+        readAt: { type: [string, 'null'], format: date-time }
+        createdAt: { type: string, format: date-time }
+    NotificationPage:
+      type: object
+      required: [items, nextBefore, unreadCount]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        nextBefore: { $ref: '#/components/schemas/Cursor' }
+        unreadCount: { type: integer, minimum: 0 }
+      example:
+        items:
+          - id: 65a1f0c2e4b0a1b2c3d4e630
+            type: order_placed
+            category: order_updates
+            title: Order placed
+            body: Neha placed the order
+            data: { route: /groups/65a1f0c2e4b0a1b2c3d4e5f8, groupId: 65a1f0c2e4b0a1b2c3d4e5f8 }
+            readAt: null
+            createdAt: '2026-12-08T21:20:00Z'
+        nextBefore: null
+        unreadCount: 1
+    MarkReadRequest:
+      type: object
+      additionalProperties: false
+      description: 'Either `ids` or `all: true`.'
+      properties:
+        ids:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ObjectId' }
+        all: { type: boolean }
+
+    # ── Safety ───────────────────────────────────────────────────────────
+    Block:
+      type: object
+      required: [user, createdAt]
+      properties:
+        user: { $ref: '#/components/schemas/PublicUser' }
+        createdAt: { type: string, format: date-time }
+    BlockRequest:
+      type: object
+      additionalProperties: false
+      required: [userId]
+      properties:
+        userId: { $ref: '#/components/schemas/ObjectId' }
+    ReportRequest:
+      type: object
+      additionalProperties: false
+      required: [targetUserId, reason]
+      properties:
+        targetUserId: { $ref: '#/components/schemas/ObjectId' }
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        details: { type: string, maxLength: 1000 }
+        alsoBlock: { type: boolean, default: false }
+    ReportCreated:
+      type: object
+      required: [id, status]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+      example: { id: 65a1f0c2e4b0a1b2c3d4e640, status: open }
+
+    # ── Admin ────────────────────────────────────────────────────────────
+    AdminReport:
+      type: object
+      required: [id, reporterId, targetUserId, reason, status, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        reporterId: { $ref: '#/components/schemas/ObjectId' }
+        targetUserId: { $ref: '#/components/schemas/ObjectId' }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        reason: { $ref: '#/components/schemas/ReportReason' }
+        details: { type: [string, 'null'] }
+        evidence:
+          type: [object, 'null']
+          properties:
+            messages:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                properties:
+                  senderId: { $ref: '#/components/schemas/ObjectId' }
+                  body: { type: string }
+                  createdAt: { type: string, format: date-time }
+        targetOpenReportCount: { type: integer, minimum: 0 }
+        status: { $ref: '#/components/schemas/ReportStatus' }
+        resolution:
+          type: [object, 'null']
+          properties:
+            action: { $ref: '#/components/schemas/ReportAction' }
+            note: { type: string }
+            adminId: { $ref: '#/components/schemas/ObjectId' }
+            resolvedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    AdminReportPage:
+      type: object
+      required: [items, nextBefore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminReport' }
+        nextBefore: { $ref: '#/components/schemas/Cursor' }
+    AdminReportUpdate:
+      type: object
+      additionalProperties: false
+      required: [status, action]
+      properties:
+        status: { type: string, enum: [actioned, dismissed] }
+        action: { $ref: '#/components/schemas/ReportAction' }
+        note: { type: string, maxLength: 500 }
+    AdminCircleUpdate:
+      type: object
+      additionalProperties: false
+      required: [emailDomains]
+      properties:
+        emailDomains:
+          type: array
+          maxItems: 5
+          description: Lowercase institutional domains. Public webmail domains are rejected (`EMAIL_DOMAIN_NOT_ALLOWED`).
+          items: { type: string, pattern: '^[a-z0-9.-]+\.[a-z]{2,}$' }
+    AdminSuspendRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 3, maxLength: 500 }
+
+    # ── Dev ──────────────────────────────────────────────────────────────
+    DevSeedRequest:
+      type: object
+      additionalProperties: false
+      required: [lat, lng, count]
+      properties:
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        count: { type: integer, minimum: 1, maximum: 30 }
+        radiusM: { $ref: '#/components/schemas/RadiusM' }
+        platforms:
+          type: array
+          items: { $ref: '#/components/schemas/Platform' }
+        autoRespond:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean, default: true }
+            minDelayS: { type: integer, minimum: 0, maximum: 59, default: 5 }
+            maxDelayS: { type: integer, minimum: 1, maximum: 59, default: 40 }
+            acceptRatio: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+    DevSeedResponse:
+      type: object
+      required: [circleId, userIds, intentIds]
+      properties:
+        circleId: { $ref: '#/components/schemas/ObjectId' }
+        userIds:
+          type: array
+          items: { $ref: '#/components/schemas/ObjectId' }
+        intentIds:
+          type: array
+          items: { $ref: '#/components/schemas/ObjectId' }
+      example:
+        circleId: 65a1f0c2e4b0a1b2c3d4e5f0
+        userIds: [65a1f0c2e4b0a1b2c3d4e700]
+        intentIds: [65a1f0c2e4b0a1b2c3d4e701]
+
+    # ── Realtime (Socket.IO server → client), docs/realtime-events.md §3 ──
+    # Not attached to any path. `RtXxx` = event payload (`data`); `RtXxxEvent` = full envelope as emitted.
+    RtEnvelope:
+      type: object
+      description: Envelope of every Socket.IO event. `eventId` is shared with the FCM data of the same domain event (dedupe).
+      required: [eventId, v, sentAt]
+      properties:
+        eventId: { type: string, format: uuid, description: UUID v7. }
+        v: { type: integer, const: 1, description: Payload schema version (additive changes only within v1). }
+        sentAt: { type: string, format: date-time, description: 'Server time, used for countdown clock-skew correction.' }
+    RtEventName:
+      type: string
+      enum: [nearby.changed, intent.updated, request.incoming, request.updated, group.updated, message.created,
+             run.updated, notification.created, session.revoked]
+    RtNearbyOp: { type: string, enum: [added, updated, removed, resync] }
+    RtNearbyChanged:
+      type: object
+      x-realtime-event: nearby.changed
+      description: Room `user:{viewerId}`. `intentId` for added/updated/removed; `person` for added/updated; nothing else for `resync` (refetch `GET /v1/nearby`).
+      required: [op]
+      properties:
+        op: { $ref: '#/components/schemas/RtNearbyOp' }
+        intentId: { $ref: '#/components/schemas/ObjectId' }
+        person: { $ref: '#/components/schemas/NearbyPerson' }
+    RtIntentUpdatedOp: { type: string, enum: [renewed, expiring, expired, matched, cancelled] }
+    RtIntentUpdated:
+      type: object
+      x-realtime-event: intent.updated
+      description: Room `user:{ownerId}`.
+      required: [op, intentId, status, expiresAt]
+      properties:
+        op: { $ref: '#/components/schemas/RtIntentUpdatedOp' }
+        intentId: { $ref: '#/components/schemas/ObjectId' }
+        status: { $ref: '#/components/schemas/IntentStatus' }
+        expiresAt: { type: string, format: date-time }
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        minutesLeft: { type: integer, minimum: 0 }
+    RtRequestIncoming:
+      type: object
+      x-realtime-event: request.incoming
+      description: Room `user:{receiverId}`.
+      required: [requestId, expiresAt, from, distanceM, platform, item, cartBeforeInr, cartAfterInr, overFreeDeliveryInr, groupId]
+      properties:
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        expiresAt: { type: string, format: date-time }
+        from: { $ref: '#/components/schemas/PublicUser' }
+        distanceM: { type: integer, minimum: 5, multipleOf: 5 }
+        platform: { $ref: '#/components/schemas/Platform' }
+        item: { $ref: '#/components/schemas/ItemSnapshot' }
+        cartBeforeInr: { type: [integer, 'null'] }
+        cartAfterInr: { type: [integer, 'null'] }
+        overFreeDeliveryInr: { type: [integer, 'null'] }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+    RtCounterpart:
+      type: object
+      required: [id, name]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        name: { type: string }
+    RtRequestUpdated:
+      type: object
+      x-realtime-event: request.updated
+      description: Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason.
+      required: [requestId, status, counterpart]
+      properties:
+        requestId: { $ref: '#/components/schemas/ObjectId' }
+        status: { type: string, enum: [accepted, declined, expired, cancelled] }
+        cancelReason: { $ref: '#/components/schemas/RequestCancelReason' }
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        counterpart: { $ref: '#/components/schemas/RtCounterpart' }
+    RtGroupChangeKind:
+      type: string
+      enum: [created, member_joined, member_left, host_changed, host_needed, meeting_point_set, item_updated,
+             item_unavailable, payment_updated, order_placed, member_received, closed]
+    RtGroupUpdated:
+      type: object
+      x-realtime-event: group.updated
+      description: Room `group:{groupId}`. Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
+      required: [groupId, version, change, group]
+      properties:
+        groupId: { $ref: '#/components/schemas/ObjectId' }
+        version: { type: integer, minimum: 1 }
+        change:
+          type: object
+          required: [kind, actorId, subjectUserId]
+          properties:
+            kind: { $ref: '#/components/schemas/RtGroupChangeKind' }
+            actorId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+            subjectUserId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }] }
+        group: { $ref: '#/components/schemas/Group' }
+    RtMessageCreated:
+      type: object
+      x-realtime-event: message.created
+      description: Room `group:{groupId}`. Dedupe by `message.id`; the sender reconciles its outbox by `clientMessageId`.
+      required: [message]
+      properties:
+        message: { $ref: '#/components/schemas/Message' }
+    RtRunOp: { type: string, enum: [created, joined, left, reminder, cancelled, converted] }
+    RtRunSummary:
+      type: object
+      required: [id, circleId, circleName, title, platform, scheduledAt, hostId, hostName, participantCount, maxPeople,
+                 joined, status, cancelReason, groupId]
+      properties:
+        id: { $ref: '#/components/schemas/ObjectId' }
+        circleId: { $ref: '#/components/schemas/ObjectId' }
+        circleName: { type: string }
+        title: { type: string }
+        platform: { $ref: '#/components/schemas/Platform' }
+        scheduledAt: { type: string, format: date-time }
+        hostId: { $ref: '#/components/schemas/ObjectId' }
+        hostName: { type: string }
+        participantCount: { type: integer, minimum: 1, maximum: 4 }
+        maxPeople: { type: integer, const: 4 }
+        joined: { type: boolean, description: For this recipient. }
+        status: { $ref: '#/components/schemas/RunStatus' }
+        cancelReason: { oneOf: [{ $ref: '#/components/schemas/RunCancelReason' }, { type: 'null' }] }
+        groupId: { oneOf: [{ $ref: '#/components/schemas/ObjectId' }, { type: 'null' }], description: Converted; eligible participants only. }
+    RtRunUpdated:
+      type: object
+      x-realtime-event: run.updated
+      description: Room `user:{userId}` of participants (`created` also to connected circle members).
+      required: [op, run]
+      properties:
+        op: { $ref: '#/components/schemas/RtRunOp' }
+        run: { $ref: '#/components/schemas/RtRunSummary' }
+        notEligibleReason: { type: string, enum: [already_in_group] }
+    RtNotificationCreated:
+      type: object
+      x-realtime-event: notification.created
+      description: Room `user:{userId}`. Inbox mirror of a push.
+      required: [notification, unreadCount]
+      properties:
+        notification: { $ref: '#/components/schemas/Notification' }
+        unreadCount: { type: integer, minimum: 0 }
+    RtSessionRevoked:
+      type: object
+      x-realtime-event: session.revoked
+      description: Room `user:{userId}` or a single socket (`replaced`). The server disconnects right after.
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [token_expired, suspended, deleted, replaced] }
+    RtNearbyChangedEvent:
+      x-realtime-event: nearby.changed
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtNearbyChanged' }
+    RtIntentUpdatedEvent:
+      x-realtime-event: intent.updated
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtIntentUpdated' }
+    RtRequestIncomingEvent:
+      x-realtime-event: request.incoming
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtRequestIncoming' }
+      example:
+        eventId: 0193b7c2-5d1e-7a3b-9c4d-2e5f6a7b8c9d
+        v: 1
+        sentAt: '2026-12-08T21:15:00.000Z'
+        data:
+          requestId: 65a1f0c2e4b0a1b2c3d4e601
+          expiresAt: '2026-12-08T21:16:00.000Z'
+          from: { id: 65a1f0c2e4b0a1b2c3d4e5f6, name: Kunal, avatar: { type: preset, value: p07 }, ratingUp: 4, ratingDown: 0, verifiedCircleName: null }
+          distanceM: 30
+          platform: blinkit
+          item: { name: Amul milk 500 ml, amountInr: 30 }
+          cartBeforeInr: 150
+          cartAfterInr: 180
+          overFreeDeliveryInr: null
+          groupId: null
+    RtRequestUpdatedEvent:
+      x-realtime-event: request.updated
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtRequestUpdated' }
+    RtGroupUpdatedEvent:
+      x-realtime-event: group.updated
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtGroupUpdated' }
+    RtMessageCreatedEvent:
+      x-realtime-event: message.created
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtMessageCreated' }
+    RtRunUpdatedEvent:
+      x-realtime-event: run.updated
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtRunUpdated' }
+    RtNotificationCreatedEvent:
+      x-realtime-event: notification.created
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtNotificationCreated' }
+    RtSessionRevokedEvent:
+      x-realtime-event: session.revoked
+      allOf:
+        - $ref: '#/components/schemas/RtEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data: { $ref: '#/components/schemas/RtSessionRevoked' }
