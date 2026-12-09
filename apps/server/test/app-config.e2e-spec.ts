@@ -5,14 +5,7 @@ import type { App } from 'supertest/types';
 import { createTestApp } from './support/test-app';
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
-const PLATFORM_KEYS = [
-  'androidPackage',
-  'enabled',
-  'freeDeliveryThresholdInr',
-  'id',
-  'label',
-  'smallCartFeeInr',
-];
+const PLATFORM_KEYS = ['androidPackage', 'enabled', 'id', 'label'];
 
 describe('GET /v1/app/config (e2e)', () => {
   let app: INestApplication;
@@ -59,8 +52,6 @@ describe('GET /v1/app/config (e2e)', () => {
     expect(platforms.length).toBeGreaterThan(0);
     for (const platform of platforms) {
       expect(Object.keys(platform).sort()).toEqual(PLATFORM_KEYS);
-      expect(Number.isInteger(platform.freeDeliveryThresholdInr)).toBe(true);
-      expect(Number.isInteger(platform.smallCartFeeInr)).toBe(true);
     }
     expect(res.headers['x-request-id']).toEqual(expect.any(String));
   });

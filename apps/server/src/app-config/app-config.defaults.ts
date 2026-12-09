@@ -13,13 +13,10 @@ export const TERMS_VERSION = '1.0';
 export const PRIVACY_VERSION = '1.0';
 
 /**
- * Text labels only (SPEC §1, no logos). Blinkit's numbers come from the OpenAPI example.
- * PLACEHOLDER: the other platforms' free-delivery thresholds and small-cart fees reuse those
- * numbers until the human confirms real values (record them in an ADR / the appConfig seed).
+ * Text labels only (SPEC §1, no logos). Free-delivery thresholds and fees are NOT configured here:
+ * they vary, so the user enters them on the intent (ADR 0026).
+ * TODO(human): confirm the Android package names before Phase 4 ("Open app").
  */
-const PLACEHOLDER_THRESHOLD_INR = 199;
-const PLACEHOLDER_SMALL_CART_FEE_INR = 30;
-
 const PLATFORM_LABELS: readonly Pick<PlatformConfigDto, 'id' | 'label' | 'androidPackage'>[] = [
   { id: 'blinkit', label: 'Blinkit', androidPackage: 'com.grofers.customerapp' },
   { id: 'zepto', label: 'Zepto', androidPackage: 'com.zeptoconsumerapp' },
@@ -31,7 +28,5 @@ const PLATFORM_LABELS: readonly Pick<PlatformConfigDto, 'id' | 'label' | 'androi
 
 export const PLATFORM_CONFIGS: readonly PlatformConfigDto[] = PLATFORM_LABELS.map((platform) => ({
   ...platform,
-  freeDeliveryThresholdInr: PLACEHOLDER_THRESHOLD_INR,
-  smallCartFeeInr: PLACEHOLDER_SMALL_CART_FEE_INR,
   enabled: true,
 }));

@@ -29,12 +29,6 @@ export class PlatformConfigDto {
   @ApiProperty({ description: 'Text label only — no logos.' })
   readonly label!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 0, description: 'Whole rupees.' })
-  readonly freeDeliveryThresholdInr!: number;
-
-  @ApiProperty({ type: 'integer', minimum: 0, description: 'Whole rupees.' })
-  readonly smallCartFeeInr!: number;
-
   @ApiProperty({ description: 'Package opened by "Open app" (or its Play Store page).' })
   readonly androidPackage!: string;
 
