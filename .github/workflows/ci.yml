@@ -208,7 +208,9 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          # 21, not 17: release lint in AGP 9 calls Java 21 APIs (List.removeLast)
+          # and crashes on 17. Same JDK as Android Studio's JBR.
+          java-version: "21"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
