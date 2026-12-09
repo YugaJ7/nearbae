@@ -71,3 +71,9 @@ firebase-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Alchemist platform goldens are local previews only; CI goldens are committed.
+**/test/**/goldens/macos/
+**/test/**/goldens/windows/
+**/test/**/goldens/linux/
+**/test/**/failures/
