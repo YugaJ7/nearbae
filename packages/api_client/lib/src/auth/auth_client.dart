@@ -83,7 +83,10 @@ abstract class AuthClient {
   /// Start a session
   ///
   /// Verifies the Firebase ID token, creates the user on first sign-in (Google or email link) and returns the
-  /// private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email.
+  /// private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email
+  /// (`autoJoinedCircleIds` stays empty until the circles module ships). The email is stored lowercased. A token
+  /// whose email is not verified returns 401 `EMAIL_NOT_VERIFIED`. A `suspended` or `deleted` user is never
+  /// re-created (ADR 0025).
   @POST('/v1/auth/session')
   Future<SessionResponse> createSession({
     @Extras()

@@ -340,7 +340,9 @@ abstract class MeClient {
   /// Update name, avatar, gender or UPI ID
   ///
   /// `upiId: null` removes it. Gender changes away from `female` switch off `womenOnlyRadar` and are rejected while
-  /// the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`).
+  /// the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`). Requires the current terms and privacy
+  /// versions to be accepted first (403 `LEGAL_ACCEPTANCE_REQUIRED`, ADR 0028: consent before collecting gender or
+  /// UPI ID). `name` is trimmed before validation.
   @PATCH('/v1/me')
   @Headers({'Content-Type': 'application/json'})
   Future<Me> updateMe({
@@ -462,6 +464,10 @@ abstract class MeClient {
   }
 
   /// Record terms/privacy acceptance and 18+ confirmation
+  ///
+  /// `ageConfirmed` other than `true` returns 400 `AGE_CONFIRMATION_REQUIRED`. If either version is not the current
+  /// one, returns 409 `LEGAL_VERSION_OUTDATED` with `details: { termsVersion, privacyVersion }` holding the current
+  /// versions, so the app can reload and ask again. Accepting clears `needsOnboarding.legal`.
   @POST('/v1/me/legal-acceptance')
   @Headers({'Content-Type': 'application/json'})
   Future<Me> acceptLegal({
