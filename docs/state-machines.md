@@ -114,7 +114,7 @@ stateDiagram-v2
 1. `status = closed`, `closedAt = now`, `purgeAt = closedAt + 48 h`, `version++`; job− any pending `group.host-dropout` and reminders; job+ `group.purge`.
 2. Messages: `updateMany {groupId} {$set: {purgeAt}}`.
 3. Every member: `activeGroupId = null`.
-4. If the order was placed (`completed`, the only close reason after `ordered`): for every **active** member, including the host, increment `stats.ordersPooled` and `stats.feesSavedInr += appConfig.defaultFeeSavedInr`, and insert one `orderHistory` row.
+4. If the order was placed (`completed`, the only close reason after `ordered`): for every **active** member, including the host, increment `stats.ordersPooled` and `stats.feesSavedInr += member.feeSavedInr` (snapshot at join: their intent's `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr`; ADR 0026), and insert one `orderHistory` row.
 5. ws `group.updated` (read-only); fcm/inbox "Rate your order" when the order was placed.
 6. From this point only **active members at close** can read the snapshot and messages (read-only) until purge; members who `left` get **404** (ADR 0025).
 

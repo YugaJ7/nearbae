@@ -1,0 +1,17 @@
+# Docker build context is the repo root (apps/server/Dockerfile, render.yaml dockerContext: .).
+# Allowlist: send only what the server image needs; never secrets or local builds.
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!apps/server/
+apps/server/node_modules
+apps/server/dist
+apps/server/coverage
+apps/server/.env
+apps/server/.env.*
+**/.env*
+**/*.pem
+**/*.key
+**/*.jks
+**/google-services.json

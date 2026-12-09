@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive launcher icon background (SPEC §10). -->
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- FCM default notification accent (SPEC §10). -->
+    <color name="nb_notification_accent">#2455C5</color>
+</resources>

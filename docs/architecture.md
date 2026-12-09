@@ -347,7 +347,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   Dev["Developer machine<br/>local Nest (:3000) + Atlas (dev DB user)<br/>Android emulator → 10.0.2.2:3000"]
-  GH["GitHub (public, MIT)<br/>Actions CI · release AAB on tag v*"]
+  GH["GitHub (public, MIT)<br/>Actions CI · manual release (tag + GitHub Release with APK)"]
   RenderS["Render free service<br/>render.yaml · Docker (fallback: native Node)"]
   AtlasC["Atlas Free cluster · Mumbai<br/>least-privilege user · TLS · 0.0.0.0/0"]
   FB["Firebase nearbae-in<br/>Auth · FCM · App Check · Hosting · Crashlytics · Analytics"]
@@ -365,7 +365,7 @@ flowchart LR
 
 | Setting | Local development (debug) | Release / closed testing |
 |---|---|---|
-| App config (`--dart-define-from-file=config/<name>.json`, from `config/app.example.json`) | `API_BASE_URL`/`SOCKET_URL` = `http://10.0.2.2:3000` (or LAN IP), `ENABLE_DEV_TOOLS=true` | `https://<render-service>.onrender.com`, `ENABLE_DEV_TOOLS=false` |
+| App config (`--dart-define-from-file=config/local.json` or `release.json`, from the `.example` files) | `API_BASE_URL`/`SOCKET_URL` = `http://localhost:3000` (`adb reverse tcp:3000 tcp:3000` on a USB phone; `10.0.2.2` on the emulator), `ENABLE_DEV_TOOLS=true` | `https://nearbae-api.onrender.com`, `ENABLE_DEV_TOOLS=false` |
 | `WEB_BASE_URL` | `https://nearbae-in.web.app` | same |
 | App Check provider | `AndroidDebugProvider` (`kDebugMode`); debug tokens registered only for named developer devices and rotated (ADR 0025) | Play Integrity |
 | Dev menu (spec §18) | `kDebugMode && ENABLE_DEV_TOOLS` | absent |

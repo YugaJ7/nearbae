@@ -151,6 +151,8 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | itemName | String ≤ 60 | yes | |
 | amountInr | Int 1–5000 | yes | Item value / share |
 | cartValueInr | Int 0–20000 | no | `ordering` mode: current cart, used for "₹X to free delivery" |
+| freeDeliveryThresholdInr | Int 1–2000 | no | User-entered threshold from their delivery app (varies: ₹99/₹199/₹499); drives the free-delivery hints (ADR 0026) |
+| deliveryFeeInr | Int 0–200 | no | User-entered fee they would pay alone; snapshotted as the member's `feeSavedInr` (ADR 0026) |
 | radiusM | `RadiusM` | yes | Default 50 |
 | location | GeoJSON Point | while `active` | **`$unset` on any terminal transition** |
 | landmark | String ≤ 80 | no | |
@@ -211,6 +213,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | status | `GroupStatus` | yes | |
 | closeReason | `GroupCloseReason` | no | |
 | meetingPoint | `{ label: String ≤ 60, note: String ≤ 120, setBy: ObjectId, setAt: Date }` | no | Public place as **text only**, no coordinates |
+| freeDeliveryThresholdInr | Int | no | Copied from the receiving intent when the group forms (ADR 0026) |
 | version | Int | yes | Starts at 1; `$inc` on every snapshot-visible change |
 | hostNeededSince | Date | no | |
 | orderPlacedAt | Date | no | |
@@ -229,6 +232,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | state | `MemberState` | Left members stay for refund reminders and the audit trail until purge |
 | item | `{ name: String ≤ 60, amountInr: Int }` | Joiner's item; the host may list their own |
 | shareInr | Int | What this joiner pays the host |
+| feeSavedInr | Int | Snapshot at join: the member's intent `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr` (ADR 0026) |
 | payment | `{ method: PaymentMethod?, status: PaymentStatus, sentAt?, confirmedAt? }` | Host: `not_applicable` |
 | itemUnavailable | Boolean | Set by the host |
 | receivedAt | Date? | |
@@ -410,8 +414,8 @@ One row per **active member** of a group that closed with the order placed (`com
 | minSupportedVersion | `{ android: String, ios: String }` | Semver; drives "Update required" |
 | latestVersion | `{ android: String, ios: String }` | |
 | featureFlags | Map<String, Boolean> | |
-| platforms | [{ id: `Platform`, label: String, freeDeliveryThresholdInr: Int, smallCartFeeInr: Int, androidPackage: String, enabled: Boolean }] | Text labels only (no logos). Used for "₹X over free delivery" and "Open app" |
-| defaultFeeSavedInr | Int | Seeded from env `DEFAULT_FEE_SAVED_INR` (default 30) |
+| platforms | [{ id: `Platform`, label: String, androidPackage: String, enabled: Boolean }] | Text labels only (no logos). Used for "Open app". No thresholds or fees: those vary and are entered by the user (ADR 0026) |
+| defaultFeeSavedInr | Int | Seeded from env `DEFAULT_FEE_SAVED_INR` (default 30); fallback when a member entered no fee (ADR 0026) |
 | legal | `{ termsVersion, privacyVersion, termsUrl, privacyUrl, deleteAccountUrl }` | URLs on `https://nearbae-in.web.app` |
 | webBaseUrl | String | `https://nearbae-in.web.app` |
 

@@ -1,16 +1,16 @@
 ---
 title: Nearbae Terms & Conditions
 version: 1.0
-effective_date: "[DD Month YYYY]"
+effective_date: "10th December, 2026"
 ---
 
 # Nearbae Terms & Conditions
 
-**Version 1.0 · Effective [DD Month YYYY]**
+**Version 1.0 · Effective 10th December, 2026**
 
-Welcome to Nearbae. These Terms & Conditions ("Terms") apply to your use of the Nearbae mobile app and website (together, the "Service"). The Service is run by [Your full name], an individual based in [City], India ("Nearbae", "we", "us").
+Welcome to Nearbae. These Terms & Conditions ("Terms") apply to your use of the Nearbae mobile app and website (together, the "Service"). The Service is run by Yuga Jaiswal, an individual based in Ghaziabad, India ("Nearbae", "we", "us").
 
-By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](https://nearbae.web.app/privacy). If you do not agree, please do not use Nearbae.
+By creating an account or using the Service, you agree to these Terms and to our [Privacy Policy](https://nearbae-in.web.app/privacy). If you do not agree, please do not use Nearbae.
 
 ## 1. What Nearbae does
 
@@ -80,7 +80,7 @@ After an order, users can rate each other. Ratings must be honest and based on t
 
 ## 9. Suspension and termination
 
-We may suspend or close your account, without notice where necessary, if you break these Terms, put other users at risk, or if required by law. You can delete your account at any time in **Settings → Delete account**, or by requesting it at [nearbae.web.app/delete-account](https://nearbae.web.app/delete-account).
+We may suspend or close your account, without notice where necessary, if you break these Terms, put other users at risk, or if required by law. You can delete your account at any time in **Settings → Delete account**, or by requesting it at [nearbae-in.web.app/delete-account](https://nearbae-in.web.app/delete-account).
 
 ## 10. Open source
 
@@ -108,7 +108,7 @@ These Terms are governed by the laws of India. Courts at [City, State] will have
 
 ## 16. Contact and grievances
 
-**Grievance Officer:** [Your full name]
+**Grievance Officer:** Yuga Jaiswal
 **Email:** [grievance email]
 **Address:** [City, State, India]
 

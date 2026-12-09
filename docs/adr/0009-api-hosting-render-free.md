@@ -29,6 +29,10 @@
 - Cloud Run: needs billing enabled.
 - Firebase Functions: needs the Blaze plan.
 
+## Amendment (2026-12-09, Phase 1)
+- **`/health` never queries the database.** `db` is read from Mongoose `connection.readyState` (`1` → `up`, else `down`); the endpoint answers `200` even when `db` is `down`, so a slow Atlas never makes Render restart a healthy process. `503 SERVICE_UNAVAILABLE` is returned only while the process is shutting down gracefully. `openapi.yaml` was changed to match.
+- **Region:** Render has no India region; the service runs in **Singapore** (closest to Atlas Mumbai, about 40 ms extra per query).
+
 ## Sources
 - https://render.com/docs/free
 - https://render.com/docs/websocket

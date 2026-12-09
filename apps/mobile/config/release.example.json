@@ -1,0 +1,8 @@
+{
+  "API_BASE_URL": "https://nearbae-api.onrender.com",
+  "SOCKET_URL": "https://nearbae-api.onrender.com",
+  "WEB_BASE_URL": "https://nearbae-in.web.app",
+  "FIREBASE_AUTH_DOMAIN": "nearbae-in.firebaseapp.com",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "ENABLE_DEV_TOOLS": false
+}

@@ -16,7 +16,7 @@ This is the inventory as of **2026-12-08**, taken from the installed files and n
 | Project agents (`.claude/agents/`) | `flutter-reviewer`, `design-fidelity-checker`, `spec-guardian` |
 | Project commands (`.claude/commands/`) | `/phase-start`, `/phase-report`, `/dod-check` |
 | Project hooks (`.claude/hooks/`) | `dart-format.js` (PostToolUse) and `block-secret-commits.js` (PreToolUse Bash) |
-| Toolchain | Flutter 3.50.1 / Dart 3.14.0 (3.50.2 available), Node 26.5.0 (Active LTS line), npm 11.17, Java 17, gh, firebase-tools 15.19, pnpm + melos (installed by the human 2026-12-08). Docker is not installed and not needed, because Render builds the image |
+| Toolchain | Flutter 3.50.2 / Dart 3.14.2 (CI pins the same version, `FLUTTER_VERSION` in `ci.yml`, ADR 0016), Node 26.5.0 (Active LTS line), npm 11.17, Java 21 (Android Studio's JBR locally, Temurin 21 in CI; AGP 9 release lint needs it), gh, firebase-tools 15.19, pnpm + melos (installed by the human 2026-12-08). Docker is not installed and not needed, because Render builds the image |
 
 ### ECC pieces this project uses
 - **Agents:** `planner`, `architect`, `code-architect`, `code-explorer`, `database-reviewer`, `docs-lookup`, `tdd-guide`, `code-reviewer`, `typescript-reviewer`, `flutter-reviewer` (generic), `dart-build-resolver`, `build-error-resolver`, `security-reviewer`, `silent-failure-hunter`, `pr-test-analyzer`, `type-design-analyzer`, `a11y-architect`, `performance-optimizer`, `refactor-cleaner`, `doc-updater`, `e2e-runner`.

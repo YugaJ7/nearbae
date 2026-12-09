@@ -21,6 +21,8 @@ The project owner decided on **no flavorization**: one Firebase project and one 
 - **Seed data:** seeding is allowed only when `ENABLE_DEV_ROUTES=true`. Every seeded document is tagged `seed: true` and can be removed with `DELETE /v1/dev/seed`.
 - Local development can point at a separate local MongoDB, or at a separate database name on the same cluster.
 
+**Note (2026-12-09):** the committed templates are `apps/mobile/config/local.example.json` and `release.example.json` (the Phase 0 `app.example.json` was renamed). The local API URL is `http://localhost:3000`, reached from a USB phone with `adb reverse tcp:3000 tcp:3000` (or `10.0.2.2` from the emulator).
+
 ## Consequences
 - Test users and real users share one Firebase Auth and FCM project. Seeding on the live API must be deliberate and must clean up after itself.
 - A single `google-services.json` is kept out of the public repo (SPEC §17).

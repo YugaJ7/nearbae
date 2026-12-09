@@ -1,0 +1,8 @@
+swagger_parser:
+  schema_path: ../../docs/api/openapi.yaml
+  output_directory: lib/src
+  generation:
+    root_api_class_name: NearbaeApiClient
+    http_client: retrofit
+    serializer: freezed
+    unknown_enum_values: preserve

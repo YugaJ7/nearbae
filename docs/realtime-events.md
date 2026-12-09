@@ -184,7 +184,7 @@ interface NearbyPerson {        // same shape as the items of GET /v1/nearby
   itemName: string;
   amountInr: number;
   cartValueInr: number | null;
-  freeDeliveryGapInr: number | null;  // from appConfig thresholds, when known
+  freeDeliveryGapInr: number | null;  // poster's own threshold − cartValueInr, when both set (ADR 0026)
   distanceM: number;            // rounded to 5 m, minimum 5. No coordinates or bearing, ever
   landmark: string | null;
   circleName: string | null;
@@ -279,7 +279,7 @@ interface RequestIncoming {
   item: { name: string; amountInr: number };
   cartBeforeInr: number | null; // receiver's cartValueInr
   cartAfterInr: number | null;  // cartBeforeInr + item.amountInr
-  overFreeDeliveryInr: number | null; // > 0 when cartAfter crosses the platform threshold ("₹X over free delivery")
+  overFreeDeliveryInr: number | null; // > 0 when cartAfter crosses the receiver's own threshold; null if none set (ADR 0026)
   groupId: string | null;       // set when the receiver's group is looking for more (find-more)
 }
 ```

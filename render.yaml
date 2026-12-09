@@ -1,0 +1,59 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec (checked 2026-12-09).
+# One free web service for the API (ADR 0009). Render has no India region; Singapore is the
+# closest to Atlas Mumbai (ADR 0009 amendment).
+services:
+  - type: web
+    name: nearbae-api
+    runtime: docker
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    # `autoDeploy: true` is deprecated in the Blueprint spec; `commit` is its replacement.
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - apps/server/**
+        - package.json
+        - pnpm-workspace.yaml
+        - pnpm-lock.yaml
+        - render.yaml
+        - .dockerignore
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Fail-closed boot (ADR 0025): the server refuses to start on Render with unsafe values.
+      - key: APP_CHECK_ENFORCE
+        value: 'true'
+      - key: ENABLE_DEV_ROUTES
+        value: 'false'
+      - key: FIREBASE_PROJECT_ID
+        value: nearbae-in
+      - key: WEB_BASE_URL
+        value: https://nearbae-in.web.app
+      - key: DEFAULT_FEE_SAVED_INR
+        value: '30'
+      # Secrets / per-deployment values: entered in the Render dashboard, never committed.
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_BASE64
+        sync: false
+      - key: ADMIN_UIDS
+        sync: false
+
+# ── Fallback if Render refuses Docker on the free plan (ADR 0009) ──────────────────────────
+# Replace `runtime: docker`, `dockerfilePath` and `dockerContext` above with:
+#
+#    runtime: node
+#    buildCommand: npm i -g pnpm@12.26.0 && NODE_ENV=development pnpm install --frozen-lockfile --filter @nearbae/server... && pnpm --filter @nearbae/server build
+#    startCommand: node apps/server/dist/main.js
+#
+# Keep everything else (region, plan, healthCheckPath, buildFilter, envVars) unchanged, and set
+# NODE_VERSION=26 in envVars. NODE_ENV=development is scoped to the install only, so the
+# devDependencies needed by `nest build` are installed even though the service runs with
+# NODE_ENV=production.

@@ -12,6 +12,7 @@ workspace:
 
 dev_dependencies:
   melos: ^8.10.2
+  very_good_analysis: ^11.1.0
 
 melos:
   repository: https://github.com/YugaJ7/nearbae
@@ -22,12 +23,15 @@ melos:
     test:
       description: Run Flutter tests in packages that have a test directory.
       run: melos exec --dir-exists=test -- flutter test
+    test:ci:
+      description: Run Flutter tests with CI goldens only (platform goldens are git-ignored).
+      run: melos exec --dir-exists=test -- flutter test --dart-define=CI=true
     codegen:
       description: Run build_runner code generation in dependent packages.
       run: melos exec --depends-on=build_runner -- dart run build_runner build --delete-conflicting-outputs
     codegen:api:
       description: Generate Dart API client from OpenAPI spec.
-      run: echo "configured in Phase 1"
+      run: melos exec --scope=nearbae_api_client -- "dart run swagger_parser && dart run build_runner build --delete-conflicting-outputs"
     goldens:update:
       description: Update golden test files across packages.
       run: melos exec --dir-exists=test -- flutter test --update-goldens --tags golden
