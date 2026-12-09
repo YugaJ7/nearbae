@@ -161,10 +161,7 @@ void main() {
       var taps = 0;
       await tester.pumpWidget(
         nbTestApp(
-          NbPressable(
-            onTap: () => taps++,
-            child: const Text('Press me'),
-          ),
+          NbPressable(onTap: () => taps++, child: const Text('Press me')),
         ),
       );
       final focusNode = Focus.of(tester.element(find.text('Press me')));
@@ -178,16 +175,9 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('disabled is not focusable and ignores Enter', (
-      tester,
-    ) async {
+    testWidgets('disabled is not focusable and ignores Enter', (tester) async {
       await tester.pumpWidget(
-        nbTestApp(
-          const NbPressable(
-            onTap: null,
-            child: Text('Disabled'),
-          ),
-        ),
+        nbTestApp(const NbPressable(onTap: null, child: Text('Disabled'))),
       );
       final focusNode = Focus.of(tester.element(find.text('Disabled')));
       expect(focusNode.canRequestFocus, isFalse);

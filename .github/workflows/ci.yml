@@ -134,6 +134,7 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "26"
+          package-manager-cache: false
 
       - name: Lint OpenAPI spec
         run: npx --yes @redocly/cli@2 lint docs/api/openapi.yaml
