@@ -1,6 +1,0 @@
-{
-  "API_BASE_URL": "http://10.0.2.2:3000",
-  "SOCKET_URL": "http://10.0.2.2:3000",
-  "WEB_BASE_URL": "https://nearbae-in.web.app",
-  "ENABLE_DEV_TOOLS": true
-}

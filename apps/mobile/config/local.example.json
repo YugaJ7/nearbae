@@ -1,0 +1,8 @@
+{
+  "API_BASE_URL": "http://localhost:3000",
+  "SOCKET_URL": "http://localhost:3000",
+  "WEB_BASE_URL": "https://nearbae-in.web.app",
+  "FIREBASE_AUTH_DOMAIN": "nearbae-in.firebaseapp.com",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "ENABLE_DEV_TOOLS": true
+}

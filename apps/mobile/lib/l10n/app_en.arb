@@ -1,0 +1,35 @@
+{
+  "@@locale": "en",
+  "app_title": "Nearbae",
+  "@app_title": {
+    "description": "Application name shown in OS task switcher and logo semantic label."
+  },
+  "app_connecting_banner": "Connecting to Nearbae\u2026",
+  "@app_connecting_banner": {
+    "description": "Non-blocking banner shown when the backend is waking up from cold start."
+  },
+  "home_placeholder_title": "Nearbae is getting ready",
+  "@home_placeholder_title": {
+    "description": "Headline on the Phase 1 placeholder home screen."
+  },
+  "home_placeholder_body": "Pool quick-commerce orders with neighbours in your hostel, PG or flat.",
+  "@home_placeholder_body": {
+    "description": "Supporting copy on the Phase 1 placeholder home screen."
+  },
+  "home_placeholder_theme_label": "Theme",
+  "@home_placeholder_theme_label": {
+    "description": "Section label above the theme mode selector chips."
+  },
+  "settings_theme_system": "System",
+  "@settings_theme_system": {
+    "description": "Option to follow the device system theme."
+  },
+  "settings_theme_light": "Light",
+  "@settings_theme_light": {
+    "description": "Option to force light theme."
+  },
+  "settings_theme_dark": "Dark",
+  "@settings_theme_dark": {
+    "description": "Option to force dark theme."
+  }
+}
