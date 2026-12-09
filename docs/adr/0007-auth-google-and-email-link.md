@@ -29,6 +29,25 @@
 - **Human action:** create the default Hosting site with ID = projectId early, before anyone else claims it. Register SHA-1 **and** SHA-256 for the debug, upload and Play app-signing keys.
 - Email links show a `firebaseapp.com` URL, which is acceptable.
 
+## Amendment (2026-12-10, Phase 2 docs check)
+Re-checked against the current Firebase and package docs before building the flow. The decision above stands; these
+requirements were missing:
+- **Manifest:** add `<meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>` to MainActivity
+  (required by `app_links` since Flutter 3.24), or go_router also receives `/__/auth/links`.
+- **Incoming link:** pass the full received URI string to `isSignInWithEmailLink` and `signInWithEmailLink`; the SDK
+  parses the code. Never put the email in the continue URL.
+- **Errors:** `expired-action-code`, and `invalid-action-code` (malformed or already used) both show "Link expired or
+  invalid" with a resend option.
+- **Console:** enable Email/Password **and** "Email link (passwordless sign-in)"; `nearbae-in.web.app` and
+  `nearbae-in.firebaseapp.com` must be in Authorized domains.
+- **Fallback page:** the `url` (`/auth/email-link` on `nearbae-in.web.app`) is where the link lands without the app,
+  so it must be a real page (ADR 0028 item 2).
+- **assetlinks.json:** nothing is served yet (no Hosting release). After the first deploy, check whether Firebase
+  serves one on `nearbae-in.firebaseapp.com`; ours lists every SHA-256 (debug, upload, Play app signing).
+- **Versions verified:** firebase_auth 7.1.0, google_sign_in 7.2.0, firebase_app_check 0.5.2, app_links 7.2.2.
+- Sources: https://firebase.google.com/docs/auth/android/email-link-auth,
+  https://github.com/llfbandit/app_links/blob/main/doc/README_android.md
+
 ## Alternatives considered
 - A custom domain as `linkDomain`: costs money, which violates SPEC §3.
 - Setting `linkDomain` to `nearbae-in.web.app`: excluded by the docs.
