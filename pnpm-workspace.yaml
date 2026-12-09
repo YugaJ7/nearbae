@@ -1,5 +1,6 @@
 packages:
   - "apps/server"
+  - "web"
 allowBuilds:
   "@parcel/watcher": false
   "@scarf/scarf": false
