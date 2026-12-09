@@ -14,14 +14,18 @@ Screens ↔ Figma PNGs: `docs/design-map.md`.
 melos bootstrap                 # Dart workspace (melos 8 config lives in root pubspec.yaml)
 melos run analyze               # very_good_analysis, zero warnings
 melos run test                  # unit + widget + golden tests
+melos run test:ci               # same, CI goldens only (what GitHub Actions runs)
+melos run codegen:api           # swagger_parser + build_runner → packages/api_client
 melos run codegen               # build_runner (freezed/json/injectable/router) + gen-l10n
 melos run goldens:update        # regenerate alchemist goldens
 pnpm install                    # server workspace
 pnpm -r lint && pnpm -r test    # ESLint/Prettier + Jest/Supertest
-pnpm --filter server openapi:generate-client   # swagger_parser → packages/api_client (never hand-edit)
+pnpm --filter @nearbae/server openapi:generate-client   # swagger_parser → packages/api_client (never hand-edit)
 npx @redocly/cli lint docs/api/openapi.yaml
+pnpm --filter @nearbae/web build # legal/delete-account/404 pages → web/public (deploy: firebase deploy --only hosting from web/)
+python apps/mobile/tool/gen_launcher_icons.py   # launcher + notification icons from brand/ (ADR 0018)
 ```
-Run the app: `flutter run --dart-define-from-file=apps/mobile/config/app.json` (copy from `app.example.json`).
+Run the app: `flutter run --dart-define-from-file=config/local.json` from `apps/mobile` (copy `local.example.json`; on a USB phone run `adb reverse tcp:3000 tcp:3000` first).
 
 ## Architecture rules
 - Monorepo: `apps/mobile`, `apps/server`, `packages/design_system` (+ `widgetbook/`), `packages/api_client`, `web/`.
@@ -66,7 +70,7 @@ Run the app: `flutter run --dart-define-from-file=apps/mobile/config/app.json` (
 - When something needs the human (accounts, console settings, SHA keys, env vars), print a
   **`HUMAN ACTION NEEDED`** block with exact numbered steps.
 - **Never ask for secrets in chat.** Name the git-ignored file or dashboard field instead
-  (`apps/server/.env`, `apps/mobile/config/app.json`, Render env vars). Commit only `*.example` files.
+  (`apps/server/.env`, `apps/mobile/config/local.json` / `release.json`, Render env vars). Commit only `*.example` files.
 - The `block-secret-commits` hook blocks staging `.env*`, keys, keystores, service accounts, `google-services.json`.
 
 ## Antigravity orchestration (Claude = master + evaluator, `agy` = worker)

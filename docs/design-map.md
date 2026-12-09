@@ -78,3 +78,10 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 **Coverage:** 51 PNGs: 43 refs, 6 variants, 2 outdated. All 51 are mapped. 18 rows are awaiting a design reference.
 
 **Golden test naming:** use `<feature>_<screen>_<state>` in snake_case, for example `nearby_radar_default`, `group_order_pay_default`. Each golden is rendered at 360×800, 390×844 and 412×915, in light and dark, at 1.0× and 1.3× text scale (§9.7).
+
+## Phase 1 implementation notes
+
+- **`SavingsCounter` typography:** uses Inter 800 (number metrics) to match `design/Home.png`, deviating from `SPEC §9.2` (IBM Plex Mono) — pending designer confirmation.
+- **Elevation tokens (`NbElevation`):** values are provisional (no Figma shadow values exported); revisit when the design system page exports shadows.
+- **Intent sheet inputs (ADR 0026):** the "What do you need?" sheet (`Post intent.png`) will need two optional numeric inputs (free-delivery threshold and delivery fee); not in Figma yet — awaiting design reference.
+- **Home placeholder page:** `apps/mobile/lib/features/home/presentation/pages/home_placeholder_page.dart` is a Phase 1 demo screen (not in Figma) and will be replaced in Phase 4.
