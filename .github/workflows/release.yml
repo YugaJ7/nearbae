@@ -74,7 +74,7 @@ jobs:
           echo "PRERELEASE=$prerelease" >> "$GITHUB_ENV"
           echo "Releasing v$VERSION (versionCode $build_number, pre-release: $prerelease)"
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21" # AGP 9 release lint needs Java 21 (see ci.yml)
