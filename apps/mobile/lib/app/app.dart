@@ -7,6 +7,7 @@ import 'package:nearbae/app/widgets/connecting_banner.dart';
 import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
+import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Root Nearbae application widget.
@@ -38,6 +39,9 @@ class _NearbaeAppState extends State<NearbaeApp> {
         BlocProvider<ThemeCubit>.value(value: getIt<ThemeCubit>()),
         BlocProvider<ServerStatusCubit>.value(
           value: getIt<ServerStatusCubit>(),
+        ),
+        BlocProvider<OnboardingStatusCubit>(
+          create: (_) => OnboardingStatusCubit(),
         ),
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(

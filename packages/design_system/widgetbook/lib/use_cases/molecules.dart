@@ -440,4 +440,24 @@ List<WidgetbookComponent> moleculeComponents() => [
       ),
     ),
   ]),
+  component('NbMapBackdrop', [
+    useCase(
+      'With logo overlay',
+      (_) => const NbMapBackdrop(
+        child: Center(
+          child: NbLogo(semanticLabel: 'Nearbae'),
+        ),
+      ),
+    ),
+  ]),
+  component('NbRadarPing', [
+    useCase(
+      'Around logo',
+      (_) => const Center(
+        child: NbRadarPing(
+          child: NbLogo(semanticLabel: 'Nearbae'),
+        ),
+      ),
+    ),
+  ]),
 ];

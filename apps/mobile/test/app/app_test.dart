@@ -3,6 +3,8 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nearbae/app/app.dart';
+import 'package:nearbae/app/router/app_router.dart';
+import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
@@ -38,8 +40,18 @@ void main() {
     HydratedBloc.storage = null;
   });
 
-  testWidgets('builds with light and dark themes', (tester) async {
+  testWidgets('default router starts on splash', (tester) async {
     await tester.pumpWidget(const NearbaeApp());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('Get started'), findsOneWidget);
+  });
+
+  testWidgets('builds with light and dark themes', (tester) async {
+    final router = createAppRouter(initialLocation: AppRoutes.home);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(NearbaeApp(router: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Nearbae is getting ready'), findsOneWidget);
@@ -65,7 +77,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(const NearbaeApp());
+    final router = createAppRouter(initialLocation: AppRoutes.home);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(NearbaeApp(router: router));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -74,7 +89,10 @@ void main() {
   testWidgets('shows the connecting banner over the app while waking', (
     tester,
   ) async {
-    await tester.pumpWidget(const NearbaeApp());
+    final router = createAppRouter(initialLocation: AppRoutes.home);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(NearbaeApp(router: router));
     await tester.pumpAndSettle();
     expect(find.text('Connecting to Nearbae…'), findsNothing);
 

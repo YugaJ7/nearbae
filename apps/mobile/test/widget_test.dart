@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nearbae/app/app.dart';
+import 'package:nearbae/app/router/app_router.dart';
+import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
@@ -37,7 +39,10 @@ void main() {
   });
 
   testWidgets('NearbaeApp smoke test', (tester) async {
-    await tester.pumpWidget(const NearbaeApp());
+    final router = createAppRouter(initialLocation: AppRoutes.home);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(NearbaeApp(router: router));
     await tester.pumpAndSettle();
 
     expect(find.text('Nearbae is getting ready'), findsOneWidget);
