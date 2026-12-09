@@ -16,6 +16,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Exact Flutter version, shared by every job. Keep it equal to the local toolchain and to
+  # release.yml: committed generated files (l10n, API client) are checked for drift, and another
+  # Flutter/Dart patch release can generate different output (ADR 0016 amendment).
+  FLUTTER_VERSION: "3.50.2"
+
 jobs:
   dart:
     name: Dart & Flutter
@@ -27,7 +33,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.50.1"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -45,7 +51,12 @@ jobs:
       - name: Check l10n codegen
         run: |
           cd apps/mobile && flutter gen-l10n
-          test -z "$(git status --porcelain -- lib/l10n)" || { git status --porcelain -- lib/l10n; exit 1; }
+          if [ -n "$(git status --porcelain -- lib/l10n)" ]; then
+            echo "::error::Generated l10n files are out of date. Run 'flutter gen-l10n' in apps/mobile with Flutter $FLUTTER_VERSION and commit the result."
+            git status --porcelain -- lib/l10n
+            git --no-pager diff -- lib/l10n | head -n 100
+            exit 1
+          fi
 
       - name: Check for hardcoded Text string literals
         shell: bash
@@ -142,7 +153,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.50.1"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -186,10 +197,9 @@ jobs:
       - name: Test web
         run: pnpm --filter @nearbae/web test
 
-  android-debug:
-    name: Android Debug APK
+  android-release:
+    name: Android Release APK
     runs-on: ubuntu-latest
-    needs: dart
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -203,7 +213,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.50.1"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -217,14 +227,17 @@ jobs:
           fi
           echo "$GOOGLE_SERVICES_B64" | base64 --decode > apps/mobile/android/app/google-services.json
 
-      - name: Build debug APK
-        run: cd apps/mobile && flutter build apk --debug --dart-define-from-file=config/local.example.json
+      # Release mode (R8 shrinking + AOT), unlike a debug build. PRs have no upload keystore, so
+      # android/app/build.gradle.kts signs it with the debug key: the APK is for testing on a phone
+      # only. Play builds come solely from release.yml on v* tags (ADR 0016 amendment).
+      - name: Build release APK
+        run: cd apps/mobile && flutter build apk --release --dart-define-from-file=config/release.example.json
 
-      - name: Upload debug APK
+      - name: Upload release APK (debug-signed, for testing)
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug-apk
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: nearbae-release-apk-debug-signed
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
 
   secrets-scan:

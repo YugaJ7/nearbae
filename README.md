@@ -27,7 +27,7 @@ nearbae/
 
 ## Getting started
 
-**Prerequisites:** Flutter 3.50, Node 26, pnpm 12, Melos 8 (`dart pub global activate melos 8.10.2`).
+**Prerequisites:** Flutter 3.50.2 (the exact version CI pins, because generated files are checked for drift), Node 26, pnpm 12, Melos 8 (`dart pub global activate melos 8.10.2`).
 
 ```bash
 melos bootstrap
