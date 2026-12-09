@@ -79,6 +79,37 @@ List<WidgetbookComponent> atomComponents() => [
   ]),
   component('NbChip', [useCase('Selectable', (_) => const _ChipDemo())]),
   component('NbToggle', [useCase('Interactive', (_) => const _ToggleDemo())]),
+  component('NbCheckbox', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final disabled = k.boolean(label: 'disabled');
+      return NbCheckbox(
+        value: k.boolean(label: 'checked', initialValue: true),
+        onChanged: disabled ? null : (_) {},
+        semanticLabel: k.string(label: 'label', initialValue: 'Option A'),
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => Row(
+        children: [
+          NbCheckbox(
+            value: false,
+            onChanged: (_) {},
+            semanticLabel: 'Option A',
+          ),
+          const SizedBox(width: NbSpacing.lg),
+          NbCheckbox(value: true, onChanged: (_) {}, semanticLabel: 'Option B'),
+          const SizedBox(width: NbSpacing.lg),
+          const NbCheckbox(
+            value: true,
+            onChanged: null,
+            semanticLabel: 'Disabled',
+          ),
+        ],
+      ),
+    ),
+  ]),
   component('NbInput', [
     useCase(
       'States',

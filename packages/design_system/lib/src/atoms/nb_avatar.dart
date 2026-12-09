@@ -26,6 +26,8 @@ class NbAvatar extends StatelessWidget {
     this.size = NbAvatarSize.lg,
     this.shape = NbAvatarShape.circle,
     this.isHighlighted = true,
+    this.fillColor,
+    this.foregroundColor,
   });
 
   /// Display name; the first letter is shown.
@@ -35,6 +37,12 @@ class NbAvatar extends StatelessWidget {
 
   /// `bg/selected` fill when true, `bg/canvas` when false.
   final bool isHighlighted;
+
+  /// Optional background colour override (replaces [isHighlighted] fill).
+  final Color? fillColor;
+
+  /// Optional initial letter colour override (replaces `text/primary`).
+  final Color? foregroundColor;
 
   String get initial {
     final trimmed = name.trim();
@@ -58,7 +66,7 @@ class NbAvatar extends StatelessWidget {
         dimension: size.dimension,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: isHighlighted ? c.bgSelected : c.bgCanvas,
+            color: fillColor ?? (isHighlighted ? c.bgSelected : c.bgCanvas),
             shape: shape == NbAvatarShape.circle
                 ? BoxShape.circle
                 : BoxShape.rectangle,
@@ -69,7 +77,10 @@ class NbAvatar extends StatelessWidget {
           ),
           child: Center(
             child: MediaQuery.withNoTextScaling(
-              child: Text(initial, style: style.copyWith(color: c.textPrimary)),
+              child: Text(
+                initial,
+                style: style.copyWith(color: foregroundColor ?? c.textPrimary),
+              ),
             ),
           ),
         ),

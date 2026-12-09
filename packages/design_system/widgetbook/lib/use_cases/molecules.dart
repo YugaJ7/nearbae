@@ -205,4 +205,239 @@ List<WidgetbookComponent> moleculeComponents() => [
       ),
     ),
   ]),
+  component('ConsentCheckRow', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final disabled = k.boolean(label: 'disabled');
+      return ConsentCheckRow(
+        value: k.boolean(label: 'checked'),
+        onChanged: disabled ? null : (_) {},
+        segments: const [
+          NbTextSegment('I agree to '),
+          NbTextSegment('Option A', onTap: noop),
+          NbTextSegment(' and '),
+          NbTextSegment('Option B', onTap: noop),
+          NbTextSegment('.'),
+        ],
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => Column(
+        children: [
+          ConsentCheckRow(
+            value: false,
+            onChanged: (_) {},
+            segments: const [
+              NbTextSegment('I agree to '),
+              NbTextSegment('Option A', onTap: noop),
+              NbTextSegment('.'),
+            ],
+          ),
+          const SizedBox(height: NbSpacing.md),
+          ConsentCheckRow(
+            value: true,
+            onChanged: (_) {},
+            segments: const [
+              NbTextSegment('I agree to '),
+              NbTextSegment('Option A', onTap: noop),
+              NbTextSegment('.'),
+            ],
+          ),
+          const SizedBox(height: NbSpacing.md),
+          const ConsentCheckRow(
+            value: true,
+            onChanged: null,
+            segments: [
+              NbTextSegment('I agree to '),
+              NbTextSegment('Option A', onTap: noop),
+              NbTextSegment('.'),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ]),
+  component('NbGoogleButton', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final disabled = k.boolean(label: 'disabled');
+      return NbGoogleButton(
+        label: k.string(label: 'label', initialValue: 'Continue with Google'),
+        isLoading: k.boolean(label: 'loading'),
+        onPressed: disabled ? null : noop,
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => const Column(
+        children: [
+          NbGoogleButton(label: 'Continue with Google', onPressed: noop),
+          SizedBox(height: NbSpacing.md),
+          NbGoogleButton(
+            label: 'Continue with Google',
+            onPressed: noop,
+            isLoading: true,
+          ),
+          SizedBox(height: NbSpacing.md),
+          NbGoogleButton(label: 'Continue with Google', onPressed: null),
+        ],
+      ),
+    ),
+  ]),
+  component('NbPageDots', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final count = k.int.slider(
+        label: 'count',
+        initialValue: 3,
+        max: 5,
+      );
+      final index = k.int.slider(
+        label: 'index',
+        max: 4,
+      );
+      return NbPageDots(
+        count: count,
+        index: index,
+        semanticLabel: count > 0
+            ? 'Page ${index.clamp(0, count - 1) + 1} of $count'
+            : 'No pages',
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NbPageDots(count: 3, index: 0, semanticLabel: 'Page 1 of 3'),
+          SizedBox(height: NbSpacing.md),
+          NbPageDots(count: 3, index: 1, semanticLabel: 'Page 2 of 3'),
+          SizedBox(height: NbSpacing.md),
+          NbPageDots(count: 3, index: 2, semanticLabel: 'Page 3 of 3'),
+        ],
+      ),
+    ),
+  ]),
+  component('NbOnboardingSlide', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final showHint = k.boolean(label: 'show hint', initialValue: true);
+      return NbOnboardingSlide(
+        illustration: const NbLogo(semanticLabel: 'Nearbae'),
+        title: k.string(label: 'title', initialValue: 'Option A'),
+        body: k.string(
+          label: 'body',
+          initialValue: 'Supporting description for Option A.',
+        ),
+        hint: showHint
+            ? k.string(label: 'hint', initialValue: 'Option B hint')
+            : null,
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => const Column(
+        children: [
+          NbOnboardingSlide(
+            illustration: NbLogo(semanticLabel: 'Nearbae'),
+            title: 'Option A',
+            body: 'Supporting description with a hint pill.',
+            hint: 'Option B hint',
+          ),
+          SizedBox(height: NbSpacing.xl),
+          NbOnboardingSlide(
+            illustration: NbLogo(semanticLabel: 'Nearbae'),
+            title: 'Option B',
+            body: 'Supporting description without a hint pill.',
+          ),
+        ],
+      ),
+    ),
+  ]),
+  component('NbAvatarColorPicker', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final selected = k.object.dropdown<NbAvatarColor>(
+        label: 'selected',
+        options: NbAvatarColor.values,
+        labelBuilder: (c) => c.id,
+      );
+      final disabled = k.boolean(label: 'disabled');
+      return NbAvatarColorPicker(
+        initial: k.string(label: 'initial', initialValue: 'A'),
+        selected: selected,
+        onSelected: disabled ? null : (_) {},
+        semanticLabelFor: (c) => c.id,
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NbAvatarColorPicker(
+            initial: 'A',
+            selected: NbAvatarColor.blue,
+            onSelected: (_) {},
+            semanticLabelFor: (c) => c.id,
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          NbAvatarColorPicker(
+            initial: 'A',
+            selected: NbAvatarColor.coral,
+            onSelected: null,
+            semanticLabelFor: (c) => c.id,
+          ),
+        ],
+      ),
+    ),
+  ]),
+  component('NbChoiceChipGroup', [
+    useCase('Playground', (context) {
+      final k = context.knobs;
+      final selected = k.object.dropdown<String>(
+        label: 'selected',
+        options: const ['a', 'b', 'c', 'd'],
+      );
+      final disabled = k.boolean(label: 'disabled');
+      return NbChoiceChipGroup<String>(
+        options: const [
+          ('a', 'Option A'),
+          ('b', 'Option B'),
+          ('c', 'Option C'),
+          ('d', 'Option D'),
+        ],
+        selected: selected,
+        onSelected: disabled ? null : (_) {},
+      );
+    }),
+    useCase(
+      'All states',
+      (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NbChoiceChipGroup<String>(
+            options: const [
+              ('a', 'Option A'),
+              ('b', 'Option B'),
+              ('c', 'Option C'),
+              ('d', 'Option D'),
+            ],
+            selected: 'b',
+            onSelected: (_) {},
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          const NbChoiceChipGroup<String>(
+            options: [
+              ('a', 'Option A'),
+              ('b', 'Option B'),
+            ],
+            selected: 'a',
+            onSelected: null,
+          ),
+        ],
+      ),
+    ),
+  ]),
 ];
