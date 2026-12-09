@@ -8,6 +8,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AppConfigModule } from './app-config/app-config.module';
 import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
+import { FirebaseAdminModule } from './firebase/firebase-admin.module';
 import { HealthModule } from './health/health.module';
 
 /** Per-IP limit applied before any authentication (ADR 0025 rule 5). */
@@ -38,6 +39,7 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
         autoIndex: config.get('NODE_ENV', { infer: true }) !== 'production',
       }),
     }),
+    FirebaseAdminModule,
     HealthModule,
     AppConfigModule,
   ],

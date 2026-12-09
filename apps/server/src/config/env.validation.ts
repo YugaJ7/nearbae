@@ -156,6 +156,64 @@ function failClosedProblems(env: Env): string[] {
   return problems;
 }
 
+/** The parts of a Firebase service-account key that firebase-admin's `cert()` needs. */
+export interface FirebaseServiceAccount {
+  readonly projectId: string;
+  readonly clientEmail: string;
+  readonly privateKey: string;
+}
+
+const SERVICE_ACCOUNT_KEY = 'FIREBASE_SERVICE_ACCOUNT_BASE64';
+
+/** Decodes the base64 service-account JSON; `undefined` when it is not a usable key. */
+export function decodeServiceAccount(base64: string): FirebaseServiceAccount | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(Buffer.from(base64, 'base64').toString('utf8'));
+  } catch {
+    return undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null) {
+    return undefined;
+  }
+  const json = parsed as Record<string, unknown>;
+  const projectId = json.project_id;
+  const clientEmail = json.client_email;
+  const privateKey = json.private_key;
+  if (
+    typeof projectId !== 'string' ||
+    typeof clientEmail !== 'string' ||
+    typeof privateKey !== 'string' ||
+    !privateKey.includes('PRIVATE KEY')
+  ) {
+    return undefined;
+  }
+  return { projectId, clientEmail, privateKey };
+}
+
+/**
+ * Token verification with revocation checks needs real credentials (ADR 0025 rule 2), so the key is
+ * required everywhere except Jest, where a fake verifier is injected. Values are never echoed.
+ */
+function serviceAccountProblems(env: Env): string[] {
+  const value = env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+  if (value === undefined) {
+    return env.NODE_ENV === 'test'
+      ? []
+      : [`${SERVICE_ACCOUNT_KEY} is required (Firebase token verification needs it)`];
+  }
+  const account = decodeServiceAccount(value);
+  if (account === undefined) {
+    return [`${SERVICE_ACCOUNT_KEY} must be a base64-encoded Firebase service-account JSON`];
+  }
+  if (account.projectId !== env.FIREBASE_PROJECT_ID) {
+    return [
+      `${SERVICE_ACCOUNT_KEY} belongs to a different Firebase project than FIREBASE_PROJECT_ID`,
+    ];
+  }
+  return [];
+}
+
 /** `validate` hook for `ConfigModule.forRoot`; throws {@link EnvValidationError} on any problem. */
 export function validateEnv(raw: Raw): Env {
   const read = new Reader(raw);
@@ -192,7 +250,7 @@ export function validateEnv(raw: Raw): Env {
     RENDER: readString(raw, 'RENDER') !== undefined,
   };
 
-  const problems = [...read.problems, ...failClosedProblems(env)];
+  const problems = [...read.problems, ...failClosedProblems(env), ...serviceAccountProblems(env)];
   if (problems.length > 0) {
     throw new EnvValidationError(problems);
   }

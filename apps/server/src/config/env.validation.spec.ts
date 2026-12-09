@@ -2,6 +2,19 @@ import { EnvValidationError, validateEnv } from './env.validation';
 
 const SECRET_URI = 'mongodb+srv://user:sup3r-s3cret@cluster.example.net/nearbae';
 
+function serviceAccount(fields: Record<string, unknown> = {}): string {
+  const json = {
+    project_id: 'nearbae-in',
+    client_email: 'server@nearbae-in.iam.gserviceaccount.com',
+    private_key: ['-----BEGIN PRIVATE KEY-----', 'sup3r-s3cret', '-----END PRIVATE KEY-----'].join(
+      '\n',
+    ),
+    ...fields,
+  };
+  return Buffer.from(JSON.stringify(json), 'utf8').toString('base64');
+}
+const SERVICE_ACCOUNT = serviceAccount();
+
 function baseEnv(overrides: Record<string, string | undefined> = {}): Record<string, unknown> {
   return {
     NODE_ENV: 'development',
@@ -9,6 +22,7 @@ function baseEnv(overrides: Record<string, string | undefined> = {}): Record<str
     LOG_LEVEL: 'debug',
     MONGODB_URI: SECRET_URI,
     FIREBASE_PROJECT_ID: 'nearbae-in',
+    FIREBASE_SERVICE_ACCOUNT_BASE64: SERVICE_ACCOUNT,
     CORS_ORIGINS: 'https://nearbae-in.web.app, https://nearbae-in.firebaseapp.com',
     WEB_BASE_URL: 'https://nearbae-in.web.app',
     APP_CHECK_ENFORCE: 'true',
@@ -42,7 +56,7 @@ describe('validateEnv', () => {
       LOG_LEVEL: 'debug',
       MONGODB_URI: SECRET_URI,
       FIREBASE_PROJECT_ID: 'nearbae-in',
-      FIREBASE_SERVICE_ACCOUNT_BASE64: undefined,
+      FIREBASE_SERVICE_ACCOUNT_BASE64: SERVICE_ACCOUNT,
       CORS_ORIGINS: ['https://nearbae-in.web.app', 'https://nearbae-in.firebaseapp.com'],
       WEB_BASE_URL: 'https://nearbae-in.web.app',
       APP_CHECK_ENFORCE: true,
@@ -82,11 +96,37 @@ describe('validateEnv', () => {
     );
   });
 
-  it('keeps the service account only when non-empty', () => {
-    expect(
-      validateEnv(baseEnv({ FIREBASE_SERVICE_ACCOUNT_BASE64: 'e30=' }))
-        .FIREBASE_SERVICE_ACCOUNT_BASE64,
-    ).toBe('e30=');
+  it('does not require the service account under NODE_ENV=test', () => {
+    const env = validateEnv(baseEnv({ NODE_ENV: 'test', FIREBASE_SERVICE_ACCOUNT_BASE64: '  ' }));
+    expect(env.FIREBASE_SERVICE_ACCOUNT_BASE64).toBeUndefined();
+  });
+
+  it.each(['development', 'production'])(
+    'requires the service account with NODE_ENV=%s',
+    (nodeEnv) => {
+      expectRejected(
+        baseEnv({ NODE_ENV: nodeEnv, FIREBASE_SERVICE_ACCOUNT_BASE64: undefined }),
+        'FIREBASE_SERVICE_ACCOUNT_BASE64 is required',
+      );
+    },
+  );
+
+  it.each([
+    ['not base64 JSON', 'not-json'],
+    ['JSON without a private key', serviceAccount({ private_key: undefined })],
+    ['JSON without a client email', serviceAccount({ client_email: 7 })],
+  ])('rejects a service account that is %s', (_label, value) => {
+    expectRejected(
+      baseEnv({ FIREBASE_SERVICE_ACCOUNT_BASE64: value }),
+      'FIREBASE_SERVICE_ACCOUNT_BASE64 must be a base64-encoded Firebase service-account JSON',
+    );
+  });
+
+  it('rejects a service account from another Firebase project', () => {
+    expectRejected(
+      baseEnv({ FIREBASE_SERVICE_ACCOUNT_BASE64: serviceAccount({ project_id: 'other-project' }) }),
+      'different Firebase project',
+    );
   });
 
   it('treats any non-empty RENDER value as running on Render', () => {
