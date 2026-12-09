@@ -205,7 +205,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           # 21, not 17: release lint in AGP 9 calls Java 21 APIs (List.removeLast)
