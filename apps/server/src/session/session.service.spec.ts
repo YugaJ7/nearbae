@@ -1,0 +1,82 @@
+import type { AppConfigService } from '../app-config/app-config.service';
+import type { AppConfigDto } from '../app-config/app-config.dto';
+import type { VerifiedIdentity } from '../firebase/identity-verifier';
+import { storedUser } from '../users/testing/user.fixtures';
+import type { User } from '../users/user.schema';
+import type { SessionUser, UsersService } from '../users/users.service';
+import { SessionService } from './session.service';
+
+const IDENTITY: VerifiedIdentity = {
+  uid: 'uid-1',
+  email: 'aditi@abes.ac.in',
+  emailVerified: true,
+  signInProvider: 'google.com',
+  adminClaim: false,
+};
+
+const LEGAL_V1 = { legal: { termsVersion: '1.0', privacyVersion: '1.0' } } as AppConfigDto;
+
+function serviceReturning(result: SessionUser): SessionService {
+  const users = { startSession: jest.fn().mockResolvedValue(result) };
+  const appConfig = { getConfig: () => LEGAL_V1 };
+  return new SessionService(
+    users as unknown as UsersService,
+    appConfig as unknown as AppConfigService,
+  );
+}
+
+function accepted(version: string): Pick<User, 'legal'> {
+  const at = new Date('2026-12-01T00:00:00Z');
+  return {
+    legal: {
+      termsVersion: version,
+      privacyVersion: version,
+      acceptedAt: at,
+      ageConfirmedAt: at,
+    },
+  };
+}
+
+describe('SessionService', () => {
+  it('a new user needs every onboarding step', async () => {
+    const user = storedUser();
+    const session = await serviceReturning({ user, isNewUser: true }).start(IDENTITY);
+
+    expect(session.isNewUser).toBe(true);
+    expect(session.needsOnboarding).toEqual({ legal: true, profile: true, circle: true });
+    expect(session.autoJoinedCircleIds).toEqual([]);
+    expect(session.user).toMatchObject({
+      id: user._id.toHexString(),
+      email: 'aditi@abes.ac.in',
+      verified: false,
+      activeIntentId: null,
+      legal: null,
+    });
+  });
+
+  it('a returning user with current legal and a profile only needs a circle', async () => {
+    const user = storedUser({ ...accepted('1.0'), name: 'Aditi', gender: 'female' });
+    const session = await serviceReturning({ user, isNewUser: false }).start(IDENTITY);
+
+    expect(session.isNewUser).toBe(false);
+    expect(session.needsOnboarding).toEqual({ legal: false, profile: false, circle: true });
+    expect(session.user.legal?.termsVersion).toBe('1.0');
+  });
+
+  it('asks again for legal acceptance after a version bump', async () => {
+    const user = storedUser({ ...accepted('0.9'), name: 'Aditi', gender: 'female' });
+    const session = await serviceReturning({ user, isNewUser: false }).start(IDENTITY);
+
+    expect(session.needsOnboarding.legal).toBe(true);
+  });
+
+  it('propagates account errors from UsersService', async () => {
+    const users = { startSession: jest.fn().mockRejectedValue(new Error('suspended')) };
+    const service = new SessionService(
+      users as unknown as UsersService,
+      { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
+    );
+
+    await expect(service.start(IDENTITY)).rejects.toThrow('suspended');
+  });
+});

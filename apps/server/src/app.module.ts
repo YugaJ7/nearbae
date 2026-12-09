@@ -11,6 +11,7 @@ import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
 import { HealthModule } from './health/health.module';
+import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
 
 /** Per-IP limit applied before any authentication (ADR 0025 rule 5). */
@@ -51,6 +52,7 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     HealthModule,
     AppConfigModule,
     UsersModule,
+    SessionModule,
   ],
 })
 export class AppModule {}
