@@ -130,7 +130,7 @@ jobs:
           tail -1 zipalign.log
 
       - name: Keep the Play AAB for 30 days (not attached to the release)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nearbae-v${{ inputs.version }}-aab
           path: apps/mobile/build/app/outputs/bundle/release/app-release.aab

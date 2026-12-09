@@ -76,7 +76,7 @@ jobs:
 
       - name: Upload test failures
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dart-test-failures
           path: "**/failures/**"
@@ -89,7 +89,7 @@ jobs:
 
       - name: Upload outdated dependencies report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dart-pub-outdated
           path: outdated.json
@@ -236,7 +236,7 @@ jobs:
         run: cd apps/mobile && flutter build apk --release --dart-define-from-file=config/release.example.json
 
       - name: Upload release APK (debug-signed, for testing)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nearbae-release-apk-debug-signed
           path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
