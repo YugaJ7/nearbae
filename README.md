@@ -64,6 +64,18 @@ python apps/mobile/tool/gen_launcher_icons.py  # Launcher + notification icons f
   - `ci.yml` & `release.yml`: `GOOGLE_SERVICES_JSON_BASE64`
   - `release.yml` only: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `RELEASE_CONFIG_JSON_BASE64`
 
+## Releasing
+
+Releases are made by hand from GitHub (ADR 0027):
+
+1. Merge everything for the release into `main`.
+2. Actions → **release** → **Run workflow** → branch `main` → enter the version, for example `0.1.0`.
+3. Approve the `release` environment when GitHub asks.
+
+The workflow builds the signed APK, then creates tag `v0.1.0` and a GitHub Release with the APK attached and notes from the merged PRs. `0.x` versions are marked **Pre-release**; `1.0.0` and later are **Latest** (stable).
+
+**When:** no releases during Phases 1–7. `0.1.0` when Phase 8 is done (the whole flow works with notifications), `0.2.0` after Phase 9, `0.3.0`, `0.4.0`, … for each closed-test build in Phase 10, `0.x.1` for fixes in between, and `1.0.0` when the app is live on Play. `/phase-report` reminds you when a release is due.
+
 ## Live
 
 - **API health:** <https://nearbae-api.onrender.com/health> (Render free tier; cold start ~1 min)

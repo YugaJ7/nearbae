@@ -347,7 +347,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   Dev["Developer machine<br/>local Nest (:3000) + Atlas (dev DB user)<br/>Android emulator → 10.0.2.2:3000"]
-  GH["GitHub (public, MIT)<br/>Actions CI · release AAB on tag v*"]
+  GH["GitHub (public, MIT)<br/>Actions CI · manual release (tag + GitHub Release with APK)"]
   RenderS["Render free service<br/>render.yaml · Docker (fallback: native Node)"]
   AtlasC["Atlas Free cluster · Mumbai<br/>least-privilege user · TLS · 0.0.0.0/0"]
   FB["Firebase nearbae-in<br/>Auth · FCM · App Check · Hosting · Crashlytics · Analytics"]

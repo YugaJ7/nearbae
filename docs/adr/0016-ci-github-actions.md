@@ -12,7 +12,7 @@ SPEC §2 and §16 call for a public repo, so Actions minutes are free. The check
   2. **Server:** Node 26 and pnpm 12. `pnpm -r lint`, `pnpm -r test`, and `pnpm audit --prod`.
   3. **Contract:** Redocly lint of `docs/api/openapi.yaml`. Regenerate `packages/api_client` with swagger_parser and check the diff.
   4. **Build:** a release-mode APK, signed with the debug key (see the amendment below).
-- **`release.yml`** runs on tag `v*`. It builds a release AAB signed from GitHub secrets and runs a 16 KB alignment check (ADR 0002).
+- **`release.yml`** runs on tag `v*`. It builds a release AAB signed from GitHub secrets and runs a 16 KB alignment check (ADR 0002). *Superseded by ADR 0027: a manual button now creates the tag and a GitHub Release with the APK.*
 - Dependency report: `dart pub outdated` is uploaded as an artifact.
 - Concurrency groups cancel superseded runs.
 

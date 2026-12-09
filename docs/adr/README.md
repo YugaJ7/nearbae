@@ -30,6 +30,7 @@ Format and rules: [0001](0001-record-architecture-decisions.md). **Where an ADR 
 | [0024](0024-circle-verification-trust.md) | Circle verification: anyone creates circles (no approval), admin-only email domains, free-mail blocklist | Accepted | §1.5, §6.3 |
 | [0025](0025-security-hardening.md) | Security hardening from the Phase 0 review | Accepted | §6.2, §13 |
 | [0026](0026-user-entered-delivery-threshold-and-fee.md) | Free-delivery threshold and fee are entered by the user | Accepted | §12, §13, appConfig |
+| [0027](0027-manual-releases.md) | Manual releases: a version button creates the tag and the GitHub Release | Accepted | — |
 
 ## Open verifications (human)
 - Atlas: is a Free cluster offered in Mumbai? (0005)

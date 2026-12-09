@@ -34,4 +34,5 @@ Finish **Phase $ARGUMENTS** and produce the end-of-phase report (spec §0.1).
    - **Questions for the human.**
    - **HUMAN ACTION NEEDED:** if any.
    - **Proposed commits:** small Conventional Commits, each with its message and the exact file list. The human reviews, commits, opens the PR and merges; **do not run `git commit`, `git push` or `gh pr`.**
+   - **Release:** check the schedule in ADR 0027, item 8. Before Phase 8, write "No release yet". From Phase 8 on, name the version due (Phase 8 → `0.1.0`, Phase 9 → `0.2.0`, each Phase 10 closed-test build → the next `0.x.0`, `1.0.0` when live on Play), plus `git tag --sort=-v:refname | head -1` as the last release. Give the human these steps, to run after the PR is merged: Actions → **release** → **Run workflow** → branch `main` → version; or `gh workflow run release.yml --ref main -f version=<version>`; then approve the `release` environment. **Never trigger the workflow or create a tag yourself.**
 7. **STOP** and wait for approval before the next phase.

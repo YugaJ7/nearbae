@@ -1,5 +1,10 @@
-# Signed release build (ADR 0016). Runs on version tags; produces the Play AAB.
-# Required repository secrets (Settings → Secrets and variables → Actions):
+# Manual release (ADR 0027): Actions → release → Run workflow (branch: main) → version.
+#   0.x.y        → GitHub "Pre-release"
+#   1.0.0 and up → "Latest" (stable)
+# After the `release` environment is approved it builds the signed APK and the Play AAB,
+# then creates tag vX.Y.Z and a GitHub Release (notes from the merged PRs) with the APK
+# attached. The AAB is kept as a 30-day Actions artifact only.
+# Secrets (in the `release` environment, Settings → Environments → release):
 #   ANDROID_KEYSTORE_BASE64   base64 of the upload keystore (.jks)
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #   GOOGLE_SERVICES_JSON_BASE64  base64 of apps/mobile/android/app/google-services.json
@@ -7,27 +12,67 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v: 0.1.0 = pre-release, 1.0.0 = stable"
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
   android:
+    name: Build and publish v${{ inputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Signing secrets live in the `release` environment (required reviewer, v* tags only).
+    # Required reviewer + signing secrets. Its deployment branch rule must allow `main`.
     environment: release
+    permissions:
+      contents: write # create the tag and the GitHub Release
+    env:
+      VERSION: ${{ inputs.version }}
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # all tags, for the version check
+
+      - name: Check the version
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run the release from main, not $GITHUB_REF_NAME."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || [ "$VERSION" = "0.0.0" ]; then
+            echo "::error::Version must look like 0.1.0 or 1.0.0 (each number 0-99, no leading v)."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::Tag v$VERSION already exists."
+            exit 1
+          fi
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "${latest#v}" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]; then
+            echo "::error::v$VERSION must be newer than $latest."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$VERSION"
+          # Android versionCode: 0.1.0 → 100, 1.2.3 → 10203; it grows with every newer version.
+          build_number=$((major * 10000 + minor * 100 + patch))
+          prerelease=false
+          if [ "$major" -eq 0 ]; then prerelease=true; fi
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$prerelease" >> "$GITHUB_ENV"
+          echo "Releasing v$VERSION (versionCode $build_number, pre-release: $prerelease)"
 
       - uses: actions/setup-java@v5
         with:
@@ -65,11 +110,17 @@ jobs:
 
       - run: flutter pub get
 
-      - name: Build release AAB
-        run: flutter build appbundle --release --dart-define-from-file=config/release.json
+      - name: Build release AAB (Play upload)
+        run: >-
+          flutter build appbundle --release
+          --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          --dart-define-from-file=config/release.json
 
-      - name: Build release APK for the 16 KB alignment check
-        run: flutter build apk --release --dart-define-from-file=config/release.json
+      - name: Build release APK
+        run: >-
+          flutter build apk --release
+          --build-name="$VERSION" --build-number="$BUILD_NUMBER"
+          --dart-define-from-file=config/release.json
 
       - name: Check 16 KB page alignment (ADR 0002)
         run: |
@@ -78,12 +129,28 @@ jobs:
           "$ZIPALIGN" -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk > zipalign.log
           tail -1 zipalign.log
 
-      - uses: actions/upload-artifact@v4
+      - name: Keep the Play AAB for 30 days (not attached to the release)
+        uses: actions/upload-artifact@v4
         with:
-          name: nearbae-release-${{ github.ref_name }}
+          name: nearbae-v${{ inputs.version }}-aab
           path: apps/mobile/build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
 
+      # Runs only after the build and checks pass, so a failed build leaves no tag.
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk="nearbae-v$VERSION.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          if [ "$PRERELEASE" = true ]; then kind=(--prerelease --latest=false); else kind=(--latest); fi
+          gh release create "v$VERSION" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Nearbae v$VERSION" \
+            --generate-notes \
+            "${kind[@]}"
+
       - name: Remove signing material
         if: always()
-        run: rm -f android/app/upload-keystore.jks android/key.properties android/app/google-services.json config/release.json
+        run: rm -f android/app/upload-keystore.jks android/key.properties android/app/google-services.json config/release.json nearbae-v*.apk
