@@ -5,12 +5,14 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { ConnectionStates, type Connection } from 'mongoose';
 
 import { AppException } from '../common/errors/app-exception';
+import { Public } from '../auth/auth.decorators';
 import { readAppVersion } from './app-version';
 import { HealthDto } from './health.dto';
 import { ShutdownState } from './shutdown-state';
 
 /** Liveness probe for Render and the external pinger. No auth, no DB query, not throttled. */
 @ApiTags('system')
+@Public()
 @SkipThrottle()
 @Controller('health')
 export class HealthController {

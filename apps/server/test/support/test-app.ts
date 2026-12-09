@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
 import { AppModule } from '../../src/app.module';
@@ -10,10 +10,19 @@ import { FakeIdentityVerifier } from './fake-identity-verifier';
  * Boots the real AppModule (with the production HTTP setup) against the in-memory MongoDB, with
  * firebase-admin replaced by {@link FakeIdentityVerifier} (pass one in to mint tokens).
  */
+export interface TestAppOptions {
+  /** Extra test-only controllers mounted behind the real global guards. */
+  readonly controllers?: readonly Type[];
+}
+
 export async function createTestApp(
   identity: FakeIdentityVerifier = new FakeIdentityVerifier(),
+  options: TestAppOptions = {},
 ): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule],
+    controllers: [...(options.controllers ?? [])],
+  })
     .overrideProvider(IDENTITY_VERIFIER)
     .useValue(identity)
     .compile();
