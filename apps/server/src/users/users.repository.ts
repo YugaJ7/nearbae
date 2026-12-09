@@ -1,0 +1,81 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { type Model, mongo } from 'mongoose';
+
+import { USER_MODEL, type User, type UserAvatar } from './user.schema';
+
+/** What a first session stores; everything else comes from schema defaults. */
+export interface NewUser {
+  readonly firebaseUid: string;
+  readonly email: string;
+  readonly emailDomain: string;
+  readonly emailVerified: boolean;
+  readonly avatar: UserAvatar;
+}
+
+export type ProvisionResult =
+  | { readonly kind: 'existing'; readonly user: User }
+  | { readonly kind: 'created'; readonly user: User }
+  /** Another live account (different uid) already holds this email. */
+  | { readonly kind: 'email_taken' };
+
+const DUPLICATE_KEY = 11000;
+
+/** Data access for `users`. Returns plain (lean) documents; no business rules live here. */
+@Injectable()
+export class UsersRepository {
+  constructor(@InjectModel(USER_MODEL) private readonly users: Model<User>) {}
+
+  async findByFirebaseUid(firebaseUid: string): Promise<User | null> {
+    return this.users.findOne({ firebaseUid }).lean<User>().exec();
+  }
+
+  async findById(id: string): Promise<User | null> {
+    return this.users.findById(id).lean<User>().exec();
+  }
+
+  /**
+   * Atomically returns the user with this uid, creating it if absent. Concurrent first sessions for
+   * one uid race on the unique `firebaseUid` index; the loser re-reads the winner's document.
+   */
+  async provision(newUser: NewUser): Promise<ProvisionResult> {
+    try {
+      const result = await this.users
+        .findOneAndUpdate(
+          { firebaseUid: newUser.firebaseUid },
+          { $setOnInsert: newUser },
+          {
+            upsert: true,
+            returnDocument: 'after',
+            includeResultMetadata: true,
+            runValidators: true,
+            lean: true,
+          },
+        )
+        .exec();
+      const user = result.value as User | null;
+      if (user === null) {
+        throw new Error('Upsert returned no document');
+      }
+      return result.lastErrorObject?.updatedExisting === true
+        ? { kind: 'existing', user }
+        : { kind: 'created', user };
+    } catch (error: unknown) {
+      if (!isDuplicateKeyError(error)) {
+        throw error;
+      }
+      if ('email' in (error.keyPattern ?? {})) {
+        return { kind: 'email_taken' };
+      }
+      const winner = await this.findByFirebaseUid(newUser.firebaseUid);
+      if (winner === null) {
+        throw error;
+      }
+      return { kind: 'existing', user: winner };
+    }
+  }
+}
+
+function isDuplicateKeyError(error: unknown): error is mongo.MongoServerError {
+  return error instanceof mongo.MongoServerError && error.code === DUPLICATE_KEY;
+}
