@@ -41,6 +41,8 @@ Golden tests are tagged `--tags golden` and rendered via Alchemist in light/dark
 - `melos run test:ci` — runs CI goldens only (`--dart-define=CI=true`, `test/*/goldens/ci/`).
 - `melos run goldens:update` — regenerates golden files (`flutter test --update-goldens --tags golden`).
 
+CI goldens are made on Windows and checked on the Linux CI runner, where Skia anti-aliases edges very slightly differently. `test/helpers/nb_golden_comparator.dart` therefore ignores differences of at most 24/255 per channel on at most 0.5 % of a golden's pixels; any larger difference fails. Platform goldens stay exact.
+
 ## Icon generation
 
 ```bash

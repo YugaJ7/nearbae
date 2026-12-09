@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
+import 'helpers/nb_golden_comparator.dart';
+
 /// CI runs `flutter test --dart-define=CI=true`.
 const bool _isCi = bool.fromEnvironment('CI');
 
@@ -12,6 +14,13 @@ const bool _isCi = bool.fromEnvironment('CI');
 /// platform goldens are for local visual review and are git-ignored.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // CI goldens are made on one OS and checked on another: ignore
+  // anti-aliasing noise, keep failing on visible changes.
+  if (goldenFileComparator case final LocalFileComparator local) {
+    goldenFileComparator = NbGoldenComparator(
+      local.basedir.resolve('flutter_test_config.dart'),
+    );
+  }
   await _loadNbFonts();
   await AlchemistConfig.runWithConfig(
     config: AlchemistConfig(
