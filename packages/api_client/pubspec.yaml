@@ -6,3 +6,18 @@ environment:
   sdk: ^3.14.0
 
 resolution: workspace
+
+dependencies:
+  dio: ^5.11.1
+  freezed_annotation: ^3.1.0
+  json_annotation: ">=4.12.0 <4.13.0"
+  retrofit: ^4.10.0
+
+dev_dependencies:
+  # Pinned (ADR 0018): 2.17.0 is retracted, 2.17.1 needs build 5, injectable_generator needs build ^4.
+  build_runner: 2.16.2
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
+  retrofit_generator: ^10.3.3
+  swagger_parser: ^2.4.0
+  very_good_analysis: ^11.1.0

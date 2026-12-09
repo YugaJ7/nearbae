@@ -1,3 +1,3 @@
 # Nearbae API Client
 
-GENERATED from `docs/api/openapi.yaml` by `swagger_parser` — never hand-edit.
+Generated — never hand-edit. Regenerate with `melos run codegen:api`.
