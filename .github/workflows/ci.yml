@@ -1,0 +1,244 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dart:
+    name: Dart & Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Activate Melos
+        run: |
+          dart pub global activate melos 8.10.2
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Bootstrap workspace
+        run: melos bootstrap
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed apps/mobile packages
+
+      - name: Check l10n codegen
+        run: |
+          cd apps/mobile && flutter gen-l10n
+          test -z "$(git status --porcelain -- lib/l10n)" || { git status --porcelain -- lib/l10n; exit 1; }
+
+      - name: Check for hardcoded Text string literals
+        shell: bash
+        run: |
+          if [ -d apps/mobile/lib/features ]; then
+            if grep -rnE "Text\(\s*['\"]" apps/mobile/lib/features; then
+              echo "Hardcoded string literal found in Text(...). Use l10n ARB keys instead."
+              exit 1
+            fi
+          fi
+
+      - name: Analyze
+        run: melos run analyze
+
+      - name: Run tests
+        run: melos run test:ci
+
+      - name: Upload test failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-test-failures
+          path: "**/failures/**"
+          if-no-files-found: ignore
+
+      - name: Check outdated dependencies
+        if: always()
+        continue-on-error: true
+        run: dart pub outdated --json > outdated.json
+
+      - name: Upload outdated dependencies report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-pub-outdated
+          path: outdated.json
+          if-no-files-found: ignore
+
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: pnpm
+
+      - name: Cache MongoDB binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: ${{ runner.os }}-mongodb-binaries-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-mongodb-binaries-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm -r lint
+
+      - name: Test
+        run: pnpm -r test
+
+      - name: E2E tests
+        run: pnpm --filter @nearbae/server test:e2e
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+  contract:
+    name: OpenAPI Contract
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+
+      - name: Lint OpenAPI spec
+        run: npx --yes @redocly/cli@2 lint docs/api/openapi.yaml
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Activate Melos
+        run: |
+          dart pub global activate melos 8.10.2
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Bootstrap workspace
+        run: melos bootstrap
+
+      - name: Regenerate API client
+        run: melos run codegen:api
+
+      - name: Verify generated API client is up to date
+        run: |
+          test -z "$(git status --porcelain -- packages/api_client)" || { git status --porcelain -- packages/api_client; exit 1; }
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web
+        run: pnpm --filter @nearbae/web build
+
+      - name: Test web
+        run: pnpm --filter @nearbae/web test
+
+  android-debug:
+    name: Android Debug APK
+    runs-on: ubuntu-latest
+    needs: dart
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+          cache: true
+
+      - name: Write google-services.json from secret
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_B64" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON_BASE64 secret is not set (needed by the Google Services Gradle plugin)"
+            exit 1
+          fi
+          echo "$GOOGLE_SERVICES_B64" | base64 --decode > apps/mobile/android/app/google-services.json
+
+      - name: Build debug APK
+        run: cd apps/mobile && flutter build apk --debug --dart-define-from-file=config/local.example.json
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  secrets-scan:
+    name: Secrets Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

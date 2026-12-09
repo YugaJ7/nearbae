@@ -10,3 +10,8 @@ apps/server/dist
 apps/server/coverage
 apps/server/.env
 apps/server/.env.*
+**/.env*
+**/*.pem
+**/*.key
+**/*.jks
+**/google-services.json

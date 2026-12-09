@@ -1,0 +1,89 @@
+# Signed release build (ADR 0016). Runs on version tags; produces the Play AAB.
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64   base64 of the upload keystore (.jks)
+#   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   GOOGLE_SERVICES_JSON_BASE64  base64 of apps/mobile/android/app/google-services.json
+#   RELEASE_CONFIG_JSON_BASE64   base64 of apps/mobile/config/release.json
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Signing secrets live in the `release` environment (required reviewer, v* tags only).
+    environment: release
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - name: Write signing and config files from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          RELEASE_CONFIG_B64: ${{ secrets.RELEASE_CONFIG_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD GOOGLE_SERVICES_B64 RELEASE_CONFIG_B64; do
+            if [ -z "${!v}" ]; then echo "::error::missing secret for $v"; exit 1; fi
+          done
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storeFile=upload-keystore.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
+          echo "$GOOGLE_SERVICES_B64" | base64 --decode > android/app/google-services.json
+          echo "$RELEASE_CONFIG_B64" | base64 --decode > config/release.json
+
+      - run: flutter pub get
+
+      - name: Build release AAB
+        run: flutter build appbundle --release --dart-define-from-file=config/release.json
+
+      - name: Build release APK for the 16 KB alignment check
+        run: flutter build apk --release --dart-define-from-file=config/release.json
+
+      - name: Check 16 KB page alignment (ADR 0002)
+        run: |
+          set -euo pipefail
+          ZIPALIGN=$(ls "$ANDROID_HOME"/build-tools/*/zipalign | sort -V | tail -1)
+          "$ZIPALIGN" -c -P 16 -v 4 build/app/outputs/flutter-apk/app-release.apk > zipalign.log
+          tail -1 zipalign.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nearbae-release-${{ github.ref_name }}
+          path: apps/mobile/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/key.properties android/app/google-services.json config/release.json
