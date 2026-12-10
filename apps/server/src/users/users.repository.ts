@@ -19,6 +19,14 @@ export type ProvisionResult =
   /** Another live account (different uid) already holds this email. */
   | { readonly kind: 'email_taken' };
 
+/** Fields that `PATCH /v1/me` can set on an active user document. */
+export type ProfileSet = Partial<Pick<User, 'name' | 'gender' | 'avatar' | 'upiId'>> & {
+  'settings.womenOnlyRadar'?: false;
+};
+
+/** Fields that `PATCH /v1/me` can unset on an active user document. */
+export type ProfileUnsetKey = 'upiId';
+
 const DUPLICATE_KEY = 11000;
 
 /** Data access for `users`. Returns plain (lean) documents; no business rules live here. */
@@ -89,6 +97,38 @@ export class UsersRepository {
         { $set: { legal } },
         { returnDocument: 'after', runValidators: true, lean: true },
       )
+      .exec();
+  }
+
+  /**
+   * Updates mutable profile fields on an active user and optionally unsets cleared fields.
+   * Returns the updated user, or `null` if no active user matched.
+   */
+  async updateProfile(
+    userId: Types.ObjectId,
+    set: ProfileSet,
+    unset: readonly ProfileUnsetKey[],
+  ): Promise<User | null> {
+    const update: {
+      $set?: ProfileSet;
+      $unset?: Partial<Record<ProfileUnsetKey, 1>>;
+    } = {};
+    if (Object.keys(set).length > 0) {
+      update.$set = set;
+    }
+    if (unset.length > 0) {
+      const unsetDoc: Partial<Record<ProfileUnsetKey, 1>> = {};
+      for (const key of unset) {
+        unsetDoc[key] = 1;
+      }
+      update.$unset = unsetDoc;
+    }
+    return this.users
+      .findOneAndUpdate({ _id: userId, status: 'active' }, update, {
+        returnDocument: 'after',
+        runValidators: true,
+        lean: true,
+      })
       .exec();
   }
 }

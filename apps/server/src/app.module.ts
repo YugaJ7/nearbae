@@ -12,6 +12,7 @@ import { EnvConfigModule, type EnvService } from './config/env.config';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
 import { HealthModule } from './health/health.module';
 import { LegalModule } from './legal/legal.module';
+import { MeModule } from './me/me.module';
 import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
 
@@ -55,6 +56,7 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     UsersModule,
     SessionModule,
     LegalModule,
+    MeModule,
   ],
 })
 export class AppModule {}
