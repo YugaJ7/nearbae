@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { type Model, mongo } from 'mongoose';
+import { type Model, type Types, mongo } from 'mongoose';
 
 import { USER_MODEL, type User, type UserAvatar } from './user.schema';
 
@@ -73,6 +73,23 @@ export class UsersRepository {
       }
       return { kind: 'existing', user: winner };
     }
+  }
+
+  /**
+   * Records the user's acceptance of the current terms and privacy versions plus 18+ confirmation.
+   * Returns the updated user, or `null` if no active user matched.
+   */
+  async recordLegalAcceptance(
+    userId: Types.ObjectId,
+    legal: NonNullable<User['legal']>,
+  ): Promise<User | null> {
+    return this.users
+      .findOneAndUpdate(
+        { _id: userId, status: 'active' },
+        { $set: { legal } },
+        { returnDocument: 'after', runValidators: true, lean: true },
+      )
+      .exec();
   }
 }
 
