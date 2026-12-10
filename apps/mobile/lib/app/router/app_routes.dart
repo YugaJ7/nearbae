@@ -9,6 +9,15 @@ abstract final class AppRoutes {
   /// Sign-in screen route.
   static const String signIn = '/sign-in';
 
+  /// Legal terms & privacy acceptance gate route.
+  static const String legalAccept = '/legal/accept';
+
+  /// Offline Terms & Conditions viewer route.
+  static const String legalTerms = '/legal/terms';
+
+  /// Offline Privacy Policy viewer route.
+  static const String legalPrivacy = '/legal/privacy';
+
   /// Home screen route.
   static const String home = '/';
 }
