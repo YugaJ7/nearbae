@@ -1,0 +1,46 @@
+import 'package:nearbae/core/errors/app_failure.dart';
+import 'package:nearbae/core/l10n/l10n.dart';
+
+/// Maps an [AppFailure] to its localized user-facing message.
+///
+/// Server-supplied `message` strings are never shown to users; every known
+/// error code resolves to a localized string from [l10n], and unknown codes
+/// fall back to [AppLocalizations.error_unknown].
+String failureMessage(
+  AppLocalizations l10n,
+  AppFailure failure, {
+  required String supportEmail,
+}) {
+  return switch (failure) {
+    NetworkFailure() => l10n.error_network,
+    ServerUnavailableFailure() => l10n.error_server_waking,
+    ApiFailure(:final code) => _apiFailureMessage(
+      l10n,
+      code,
+      supportEmail: supportEmail,
+    ),
+    UnknownFailure() => l10n.error_unknown,
+  };
+}
+
+String _apiFailureMessage(
+  AppLocalizations l10n,
+  String code, {
+  required String supportEmail,
+}) {
+  return switch (code) {
+    'UNAUTHENTICATED' => l10n.error_unauthenticated,
+    'EMAIL_NOT_VERIFIED' => l10n.error_email_not_verified,
+    'APP_CHECK_FAILED' => l10n.error_app_check_failed,
+    'ACCOUNT_SUSPENDED' => l10n.error_account_suspended(supportEmail),
+    'ACCOUNT_DELETED' => l10n.error_account_deleted,
+    'LEGAL_ACCEPTANCE_REQUIRED' => l10n.error_legal_acceptance_required,
+    'LEGAL_VERSION_OUTDATED' => l10n.error_legal_version_outdated,
+    'AGE_CONFIRMATION_REQUIRED' => l10n.error_age_confirmation_required,
+    'INVALID_UPI_ID' => l10n.error_invalid_upi_id,
+    'VALIDATION_FAILED' => l10n.error_validation_failed,
+    'THROTTLED' => l10n.error_throttled,
+    'UPDATE_REQUIRED' => l10n.error_update_required,
+    _ => l10n.error_unknown,
+  };
+}
