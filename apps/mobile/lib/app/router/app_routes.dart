@@ -9,6 +9,12 @@ abstract final class AppRoutes {
   /// Sign-in screen route.
   static const String signIn = '/sign-in';
 
+  /// Email entry screen route for passwordless sign-in.
+  static const String signInEmail = '/sign-in/email';
+
+  /// Check-your-email confirmation route after sending a sign-in link.
+  static const String signInCheck = '/sign-in/check';
+
   /// Legal terms & privacy acceptance gate route.
   static const String legalAccept = '/legal/accept';
 
@@ -17,6 +23,9 @@ abstract final class AppRoutes {
 
   /// Offline Privacy Policy viewer route.
   static const String legalPrivacy = '/legal/privacy';
+
+  /// Profile setup onboarding gate route.
+  static const String profileSetup = '/profile/setup';
 
   /// Home screen route.
   static const String home = '/';

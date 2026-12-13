@@ -20,4 +20,8 @@ abstract interface class SessionRepository {
 
   /// Updates the current user's profile fields.
   Future<Result<SessionUser, AppFailure>> updateProfile(ProfileDraft draft);
+
+  /// Fetches the current terms and privacy policy versions from the server.
+  Future<Result<({String terms, String privacy}), AppFailure>>
+  fetchLegalVersions();
 }

@@ -70,10 +70,14 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i583.MeClient>(
       () => apiModule.meClient(gh<_i583.NearbaeApiClient>()),
     );
+    gh.lazySingleton<_i583.LegalClient>(
+      () => apiModule.legalClient(gh<_i583.NearbaeApiClient>()),
+    );
     gh.lazySingleton<_i58.SessionRepository>(
       () => _i761.ApiSessionRepository(
         gh<_i583.AuthClient>(),
         gh<_i583.MeClient>(),
+        gh<_i583.LegalClient>(),
       ),
     );
     return this;

@@ -9,13 +9,15 @@ import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
 import 'package:nearbae_api_client/nearbae_api_client.dart';
 
-/// [SessionRepository] backed by the generated [AuthClient] and [MeClient].
+/// [SessionRepository] backed by the generated [AuthClient], [MeClient], and
+/// [LegalClient].
 @LazySingleton(as: SessionRepository)
 final class ApiSessionRepository implements SessionRepository {
-  new(this._authClient, this._meClient);
+  new(this._authClient, this._meClient, this._legalClient);
 
   final AuthClient _authClient;
   final MeClient _meClient;
+  final LegalClient _legalClient;
 
   @override
   Future<Result<SessionStart, AppFailure>> startSession() async {
@@ -70,6 +72,20 @@ final class ApiSessionRepository implements SessionRepository {
         ),
       );
       return Ok(response.toDomain());
+    } on DioException catch (e) {
+      return Err(mapDioException(e));
+    }
+  }
+
+  @override
+  Future<Result<({String terms, String privacy}), AppFailure>>
+  fetchLegalVersions() async {
+    try {
+      final response = await _legalClient.getCurrentLegal();
+      return Ok((
+        terms: response.termsVersion,
+        privacy: response.privacyVersion,
+      ));
     } on DioException catch (e) {
       return Err(mapDioException(e));
     }

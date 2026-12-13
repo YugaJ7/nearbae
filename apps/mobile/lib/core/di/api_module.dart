@@ -12,4 +12,7 @@ abstract class ApiModule {
 
   @lazySingleton
   MeClient meClient(NearbaeApiClient api) => api.me;
+
+  @lazySingleton
+  LegalClient legalClient(NearbaeApiClient api) => api.legal;
 }

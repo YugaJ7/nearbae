@@ -12,6 +12,8 @@ class _MockAuthClient extends Mock implements AuthClient;
 
 class _MockMeClient extends Mock implements MeClient;
 
+class _MockLegalClient extends Mock implements LegalClient;
+
 Me _buildMe({
   String? name = 'Asha',
   Gender? gender = Gender.female,
@@ -71,6 +73,7 @@ DioException _networkError() => DioException(
 void main() {
   late _MockAuthClient authClient;
   late _MockMeClient meClient;
+  late _MockLegalClient legalClient;
   late ApiSessionRepository repository;
 
   setUpAll(() {
@@ -87,7 +90,8 @@ void main() {
   setUp(() {
     authClient = _MockAuthClient();
     meClient = _MockMeClient();
-    repository = ApiSessionRepository(authClient, meClient);
+    legalClient = _MockLegalClient();
+    repository = ApiSessionRepository(authClient, meClient, legalClient);
   });
 
   group('startSession', () {
@@ -291,6 +295,58 @@ void main() {
       final result = await repository.updateProfile(draft);
 
       expect(result, const Err<SessionUser, AppFailure>(NetworkFailure()));
+    });
+  });
+
+  group('fetchLegalVersions', () {
+    test('returns Ok with mapped terms and privacy versions', () async {
+      when(() => legalClient.getCurrentLegal()).thenAnswer(
+        (_) async => const LegalCurrent(
+          termsVersion: '2026-01-01',
+          privacyVersion: '2026-02-01',
+          termsUrl: 'https://nearbae.in/terms',
+          privacyUrl: 'https://nearbae.in/privacy',
+          deleteAccountUrl: 'https://nearbae.in/delete',
+        ),
+      );
+
+      final result = await repository.fetchLegalVersions();
+
+      expect(
+        result,
+        const Ok<({String terms, String privacy}), AppFailure>((
+          terms: '2026-01-01',
+          privacy: '2026-02-01',
+        )),
+      );
+    });
+
+    test('returns Err(ApiFailure) on bad response', () async {
+      when(
+        () => legalClient.getCurrentLegal(),
+      ).thenThrow(_apiError(503, 'SERVICE_UNAVAILABLE'));
+
+      final result = await repository.fetchLegalVersions();
+
+      expect(
+        result,
+        const Err<({String terms, String privacy}), AppFailure>(
+          ApiFailure(statusCode: 503, code: 'SERVICE_UNAVAILABLE'),
+        ),
+      );
+    });
+
+    test('returns Err(NetworkFailure) on connection error', () async {
+      when(() => legalClient.getCurrentLegal()).thenThrow(_networkError());
+
+      final result = await repository.fetchLegalVersions();
+
+      expect(
+        result,
+        const Err<({String terms, String privacy}), AppFailure>(
+          NetworkFailure(),
+        ),
+      );
     });
   });
 }
