@@ -229,6 +229,22 @@ jobs:
           fi
           echo "$GOOGLE_SERVICES_B64" | base64 --decode > apps/mobile/android/app/google-services.json
 
+      # Gradle downloads the NDK on demand and has no retry; a truncated download fails the build
+      # ("Error reading Zip content"). Pre-install it with retries. Keep the version equal to
+      # flutter.ndkVersion for FLUTTER_VERSION (shown in the Gradle log when it changes).
+      - name: Install Android NDK (with retries)
+        run: |
+          NDK=28.2.13676358
+          for attempt in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" > /dev/null; then
+              exit 0
+            fi
+            echo "NDK install attempt $attempt failed; retrying"
+            rm -rf "$ANDROID_HOME/ndk/$NDK"
+            sleep 20
+          done
+          exit 1
+
       # Release mode (R8 shrinking + AOT), unlike a debug build. PRs have no upload keystore, so
       # android/app/build.gradle.kts signs it with the debug key: the APK is for testing on a phone
       # only. Play builds come solely from release.yml on v* tags (ADR 0016 amendment).
