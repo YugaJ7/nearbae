@@ -315,4 +315,34 @@ void main() {
       verify(() => authRepo.signOut()).called(1);
     },
   );
+
+  late Completer<Result<SessionUser, AppFailure>> profileGate;
+  blocTest<SessionBloc, SessionState>(
+    'a profile response after sign-out does not revive the session',
+    setUp: () {
+      profileGate = Completer<Result<SessionUser, AppFailure>>();
+      when(() => sessionRepo.updateProfile(_draft))
+          .thenAnswer((_) => profileGate.future);
+    },
+    build: buildBloc,
+    seed: () => const SessionReady(user: _user, onboarding: _onboardingProfile),
+    act: (bloc) async {
+      bloc
+        ..add(const SessionStarted())
+        ..add(const SessionProfileSubmitted(_draft));
+      await Future<void>.delayed(Duration.zero);
+      accountController.add(null);
+      await Future<void>.delayed(Duration.zero);
+      profileGate.complete(const Ok(_updatedUser));
+      await Future<void>.delayed(Duration.zero);
+    },
+    expect: () => [
+      const SessionReady(
+        user: _user,
+        onboarding: _onboardingProfile,
+        isSubmitting: true,
+      ),
+      const SessionSignedOut(),
+    ],
+  );
 }

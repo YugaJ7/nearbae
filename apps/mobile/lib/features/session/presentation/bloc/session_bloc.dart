@@ -117,31 +117,35 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
     emit(current.copyWith(isSubmitting: true, clearActionFailure: true));
     final versionsResult = await _sessionRepository.fetchLegalVersions();
+    final afterVersions = _stillReady(current.user.id);
+    if (afterVersions == null) return;
     switch (versionsResult) {
       case Err<({String terms, String privacy}), AppFailure>(:final error):
-        emit(current.copyWith(isSubmitting: false, actionFailure: error));
+        emit(afterVersions.copyWith(isSubmitting: false, actionFailure: error));
         return;
       case Ok<({String terms, String privacy}), AppFailure>(:final value):
         final acceptResult = await _sessionRepository.acceptLegal(
           termsVersion: value.terms,
           privacyVersion: value.privacy,
         );
+        final latest = _stillReady(current.user.id);
+        if (latest == null) return;
         switch (acceptResult) {
           case Ok<SessionUser, AppFailure>(:final value):
             emit(
-              current.copyWith(
+              latest.copyWith(
                 user: value,
                 onboarding: OnboardingStatus(
                   needsLegal: false,
-                  needsProfile: current.onboarding.needsProfile,
-                  needsCircle: current.onboarding.needsCircle,
+                  needsProfile: latest.onboarding.needsProfile,
+                  needsCircle: latest.onboarding.needsCircle,
                 ),
                 isSubmitting: false,
                 clearActionFailure: true,
               ),
             );
           case Err<SessionUser, AppFailure>(:final error):
-            emit(current.copyWith(isSubmitting: false, actionFailure: error));
+            emit(latest.copyWith(isSubmitting: false, actionFailure: error));
         }
     }
   }
@@ -155,23 +159,32 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
     emit(current.copyWith(isSubmitting: true, clearActionFailure: true));
     final result = await _sessionRepository.updateProfile(event.draft);
+    final latest = _stillReady(current.user.id);
+    if (latest == null) return;
     switch (result) {
       case Ok<SessionUser, AppFailure>(:final value):
         emit(
-          current.copyWith(
+          latest.copyWith(
             user: value,
             onboarding: OnboardingStatus(
-              needsLegal: current.onboarding.needsLegal,
+              needsLegal: latest.onboarding.needsLegal,
               needsProfile: false,
-              needsCircle: current.onboarding.needsCircle,
+              needsCircle: latest.onboarding.needsCircle,
             ),
             isSubmitting: false,
             clearActionFailure: true,
           ),
         );
       case Err<SessionUser, AppFailure>(:final error):
-        emit(current.copyWith(isSubmitting: false, actionFailure: error));
+        emit(latest.copyWith(isSubmitting: false, actionFailure: error));
     }
+  }
+
+  /// The Ready state of [userId] if it is still current after an await, so a
+  /// late response can't revive a session that was signed out meanwhile.
+  SessionReady? _stillReady(String userId) {
+    final latest = state;
+    return latest is SessionReady && latest.user.id == userId ? latest : null;
   }
 
   Future<void> _onSignOutRequested(
