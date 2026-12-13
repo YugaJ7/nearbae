@@ -102,6 +102,22 @@ enum NbIcons {
     'M12 8h.01',
   ]),
 
+  /// Lucide `locate-fixed`.
+  locateFixed([
+    'M2 12L5 12',
+    'M19 12L22 12',
+    'M12 2L12 5',
+    'M12 19L12 22',
+    'M5.0 12.0a7.0 7.0 0 1 0 14.0 0a7.0 7.0 0 1 0 -14.0 0',
+    'M9.0 12.0a3.0 3.0 0 1 0 6.0 0a3.0 3.0 0 1 0 -6.0 0',
+  ]),
+
+  /// Lucide `lock`.
+  lock([
+    'M5.0 11.0h14.0a2.0 2.0 0 0 1 2.0 2.0v7.0a2.0 2.0 0 0 1 -2.0 2.0h-14.0a2.0 2.0 0 0 1 -2.0 -2.0v-7.0a2.0 2.0 0 0 1 2.0 -2.0z',
+    'M7 11V7a5 5 0 0 1 10 0v4',
+  ]),
+
   /// Lucide `log-out`.
   logOut([
     'm16 17 5-5-5-5',
@@ -199,6 +215,14 @@ enum NbIcons {
     'M8.0 7.0a4.0 4.0 0 1 0 8.0 0a4.0 4.0 0 1 0 -8.0 0',
   ]),
 
+  /// Lucide `users`.
+  users([
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+    'M5.0 7.0a4.0 4.0 0 1 0 8.0 0a4.0 4.0 0 1 0 -8.0 0',
+    'M22 21v-2a4 4 0 0 0-3-3.87',
+    'M16 3.13a4 4 0 0 1 0 7.75',
+  ]),
+
   /// Lucide `wifi-off`.
   wifiOff([
     'M12 20h.01',
@@ -214,6 +238,9 @@ enum NbIcons {
   x(['M18 6 6 18', 'm6 6 12 12']);
 
   new(this.paths);
+
+  /// Alias for [mapPin] (Lucide `map-pin`).
+  static const NbIcons pin = mapPin;
 
   /// SVG path data in a 24×24 viewBox, drawn with a round stroke.
   final List<String> paths;

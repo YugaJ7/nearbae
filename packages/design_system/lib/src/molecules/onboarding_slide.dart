@@ -141,7 +141,6 @@ class _ReceiptPainter extends CustomPainter {
   final Color shadowLineColor;
 
   static const int _teeth = 5;
-  static const double _strokeWidth = 2;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -176,14 +175,14 @@ class _ReceiptPainter extends CustomPainter {
         Paint()
           ..color = inkColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = _strokeWidth
+          ..strokeWidth = NbSizes.illustrationStroke
           ..strokeJoin = StrokeJoin.miter,
       );
 
     // Receipt content bars.
     final barPaint = Paint()
       ..color = lineColor
-      ..strokeWidth = 2.4
+      ..strokeWidth = NbSizes.illustrationStroke
       ..strokeCap = StrokeCap.round;
     final barLeft = left + cardWidth * 0.12;
     canvas
@@ -213,7 +212,7 @@ class _ReceiptPainter extends CustomPainter {
     final plusArm = cardWidth * 0.13;
     final plusPaint = Paint()
       ..color = accentColor
-      ..strokeWidth = 2.4
+      ..strokeWidth = NbSizes.illustrationStroke
       ..strokeCap = StrokeCap.round;
     canvas
       ..drawLine(
