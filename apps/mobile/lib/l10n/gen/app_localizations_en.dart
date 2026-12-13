@@ -247,9 +247,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile_setup_header_title => 'Your profile';
 
   @override
-  String get profile_setup_title => 'Your profile';
-
-  @override
   String get profile_setup_avatar_title => 'Choose a colour';
 
   @override
@@ -340,6 +337,274 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home_logout_confirm_action => 'Log out';
 
   @override
+  String get home_join_circle_title => 'Join a circle to get verified';
+
+  @override
+  String get home_join_circle_body =>
+      'Pool orders with neighbours in your hostel, PG or society.';
+
+  @override
+  String get home_join_circle_action => 'Join a circle';
+
+  @override
+  String get circles_choose_header => 'Your circle';
+
+  @override
+  String get circles_choose_title => 'Find your people.';
+
+  @override
+  String get circles_choose_body =>
+      'Choose a hostel, PG or society to pool orders with verified neighbours.';
+
+  @override
+  String get circles_choose_search_label => 'Search circles';
+
+  @override
+  String get circles_choose_search_hint => 'Hostel C';
+
+  @override
+  String circles_choose_tile_subtitle(String city, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verified members',
+      one: '1 verified member',
+    );
+    return '$city · $_temp0';
+  }
+
+  @override
+  String get circles_choose_member_badge => 'Member';
+
+  @override
+  String get circles_choose_women_title => 'Women-only circle';
+
+  @override
+  String get circles_choose_women_subtitle =>
+      'Visible to verified members only';
+
+  @override
+  String get circles_choose_privacy_note =>
+      'Your exact address stays private before a match.';
+
+  @override
+  String get circles_choose_skip => 'Skip, use location only';
+
+  @override
+  String get circles_choose_request_cta =>
+      'Can’t find your circle? Request one';
+
+  @override
+  String get circles_choose_empty_title => 'No circles found';
+
+  @override
+  String get circles_choose_empty_body =>
+      'Try another name or request a new circle for your place.';
+
+  @override
+  String circles_choose_distance(int meters) {
+    return '~$meters m away';
+  }
+
+  @override
+  String get circles_request_header => 'Your circle';
+
+  @override
+  String get circles_request_title => 'Can’t find your circle?';
+
+  @override
+  String get circles_request_body =>
+      'Add your hostel, PG or society. You’ll be its first admin and can invite neighbours with a code.';
+
+  @override
+  String get circles_request_name_label => 'Circle name';
+
+  @override
+  String get circles_request_name_hint => 'e.g. Sunrise PG, Sector 62';
+
+  @override
+  String get circles_request_type_label => 'Type';
+
+  @override
+  String get circles_request_type_hostel => 'Hostel';
+
+  @override
+  String get circles_request_type_pg => 'PG';
+
+  @override
+  String get circles_request_type_society => 'Society';
+
+  @override
+  String get circles_request_type_flat => 'Flat';
+
+  @override
+  String get circles_request_type_office => 'Office';
+
+  @override
+  String get circles_request_city_label => 'City';
+
+  @override
+  String get circles_request_city_hint => 'e.g. Noida';
+
+  @override
+  String get circles_request_landmark_label => 'Landmark · Optional';
+
+  @override
+  String get circles_request_landmark_hint => 'e.g. Gate 2, main road';
+
+  @override
+  String get circles_request_use_location => 'Use current location';
+
+  @override
+  String get circles_request_women_only_label => 'Women-only circle';
+
+  @override
+  String get circles_request_privacy_note =>
+      'Only people with your invite code can join.';
+
+  @override
+  String get circles_request_submit => 'Create circle';
+
+  @override
+  String get circles_request_success => 'Circle created';
+
+  @override
+  String get circles_verify_header => 'Verify your circle';
+
+  @override
+  String circles_verify_title(String circleName) {
+    return 'Join $circleName';
+  }
+
+  @override
+  String get circles_verify_body =>
+      'Ask a resident or circle admin for an invite code.';
+
+  @override
+  String get circles_verify_code_label => 'Invite code';
+
+  @override
+  String get circles_verify_code_hint => 'e.g. 7KQ2M9XR';
+
+  @override
+  String get circles_verify_badge_info =>
+      'You’ll get a verified badge after joining.';
+
+  @override
+  String get circles_verify_badge_note =>
+      'Verified means you’re a member of a circle, not an identity check.';
+
+  @override
+  String get circles_verify_submit => 'Verify & join';
+
+  @override
+  String get circles_women_header => 'Women-only circle';
+
+  @override
+  String get circles_women_title => 'Choose who can see you.';
+
+  @override
+  String get circles_women_body =>
+      'When women-only mode is on, your intent is visible only to verified women in your circle.';
+
+  @override
+  String get circles_women_search_label => 'Women-only search';
+
+  @override
+  String get circles_women_toggle_on => 'On';
+
+  @override
+  String get circles_women_toggle_off => 'Off';
+
+  @override
+  String get circles_women_footnote =>
+      'Matching never shares your room or exact pin.';
+
+  @override
+  String get circles_women_code_label => 'Women-only circle invite code';
+
+  @override
+  String get circles_women_code_hint => 'e.g. 7KQ2M9XR';
+
+  @override
+  String get circles_women_submit => 'Verify & join';
+
+  @override
+  String get circles_women_eligibility_note =>
+      'Only available when your profile gender is Woman.';
+
+  @override
+  String get circles_invite_title => 'Invite neighbours';
+
+  @override
+  String get circles_invite_body =>
+      'Share this code or link with people in your circle so they can join and pool orders.';
+
+  @override
+  String get circles_invite_share => 'Share invite link';
+
+  @override
+  String get circles_invite_copy_code => 'Copy code';
+
+  @override
+  String get circles_invite_code_copied => 'Code copied';
+
+  @override
+  String circles_invite_share_message(String circleName, String url) {
+    return 'Join $circleName on Nearbae: $url';
+  }
+
+  @override
+  String get location_set_header => 'Your location';
+
+  @override
+  String get location_set_title => 'Where are you ordering from?';
+
+  @override
+  String get location_set_body =>
+      'Set a location once to find neighbours nearby.';
+
+  @override
+  String get location_set_landmark_label => 'Nearby landmark';
+
+  @override
+  String get location_set_landmark_hint => 'Hostel C, main entrance';
+
+  @override
+  String get location_set_privacy_note =>
+      'Your location stays on this phone and is only shared, approximately, while you search.';
+
+  @override
+  String get location_set_submit => 'Use this location';
+
+  @override
+  String get location_set_locating => 'Locating…';
+
+  @override
+  String get location_set_permission_rationale =>
+      'Nearbae uses your location to find nearby circles and neighbours while you search.';
+
+  @override
+  String get location_off_title => 'Location is off';
+
+  @override
+  String get location_off_body =>
+      'Turn on location to find circles and neighbours near you.';
+
+  @override
+  String get location_off_enable => 'Turn on location';
+
+  @override
+  String get location_off_open_settings => 'Open settings';
+
+  @override
+  String get location_off_timeout =>
+      'Couldn’t get your location in time. Please try again.';
+
+  @override
+  String get location_off_skip => 'Skip for now';
+
+  @override
   String get common_cancel => 'Cancel';
 
   @override
@@ -390,8 +655,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get error_validation_failed => 'Please check the highlighted fields.';
 
   @override
-  String get error_throttled =>
-      'Too many attempts. Wait a moment and try again.';
+  String get error_throttled => 'Too many tries. Try again later.';
+
+  @override
+  String get error_circle_code_invalid =>
+      'That invite code didn’t work. Check it and try again.';
+
+  @override
+  String get error_invite_attempts_locked =>
+      'Too many wrong codes. Try again later.';
+
+  @override
+  String get error_circle_already_member =>
+      'You’re already a member of this circle.';
+
+  @override
+  String get error_women_only_not_allowed =>
+      'Only available when your profile gender is Woman.';
+
+  @override
+  String get error_email_domain_no_match =>
+      'Your email domain doesn’t match a circle yet.';
+
+  @override
+  String get error_last_admin =>
+      'You’re the last admin of this circle. Add another admin before leaving.';
+
+  @override
+  String get error_not_circle_member => 'You aren’t a member of this circle.';
 
   @override
   String get error_update_required => 'Please update Nearbae to continue.';

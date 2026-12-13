@@ -322,10 +322,6 @@
   "@profile_setup_header_title": {
     "description": "Header bar title shown at the top of the profile setup screen."
   },
-  "profile_setup_title": "Your profile",
-  "@profile_setup_title": {
-    "description": "Title on the profile setup screen."
-  },
   "profile_setup_avatar_title": "Choose a colour",
   "@profile_setup_avatar_title": {
     "description": "Section heading for selecting an avatar background colour on profile setup."
@@ -444,6 +440,350 @@
   "@home_logout_confirm_action": {
     "description": "Confirm button label inside the log out confirmation dialog."
   },
+  "home_join_circle_title": "Join a circle to get verified",
+  "@home_join_circle_title": {
+    "description": "Headline on the home screen prompt encouraging unverified users to join a circle."
+  },
+  "home_join_circle_body": "Pool orders with neighbours in your hostel, PG or society.",
+  "@home_join_circle_body": {
+    "description": "Supporting copy on the home screen prompt encouraging unverified users to join a circle."
+  },
+  "home_join_circle_action": "Join a circle",
+  "@home_join_circle_action": {
+    "description": "Action button on the home screen prompt to open the circle selection flow."
+  },
+  "circles_choose_header": "Your circle",
+  "@circles_choose_header": {
+    "description": "Header bar title on the Choose a circle screen."
+  },
+  "circles_choose_title": "Find your people.",
+  "@circles_choose_title": {
+    "description": "Headline on the Choose a circle screen."
+  },
+  "circles_choose_body": "Choose a hostel, PG or society to pool orders with verified neighbours.",
+  "@circles_choose_body": {
+    "description": "Supporting copy on the Choose a circle screen."
+  },
+  "circles_choose_search_label": "Search circles",
+  "@circles_choose_search_label": {
+    "description": "Label above the search input on the Choose a circle screen."
+  },
+  "circles_choose_search_hint": "Hostel C",
+  "@circles_choose_search_hint": {
+    "description": "Placeholder hint inside the circle search input."
+  },
+  "circles_choose_tile_subtitle": "{city} · {count, plural, =1{1 verified member} other{{count} verified members}}",
+  "@circles_choose_tile_subtitle": {
+    "description": "Subtitle on a circle search result tile showing its city and verified member count.",
+    "placeholders": {
+      "city": {
+        "type": "String",
+        "example": "Delhi NCR"
+      },
+      "count": {
+        "type": "int",
+        "example": "24"
+      }
+    }
+  },
+  "circles_choose_member_badge": "Member",
+  "@circles_choose_member_badge": {
+    "description": "Badge shown on a circle tile when the current user is already a member."
+  },
+  "circles_choose_women_title": "Women-only circle",
+  "@circles_choose_women_title": {
+    "description": "Title of the women-only circle entry tile on the Choose a circle screen."
+  },
+  "circles_choose_women_subtitle": "Visible to verified members only",
+  "@circles_choose_women_subtitle": {
+    "description": "Subtitle of the women-only circle entry tile on the Choose a circle screen."
+  },
+  "circles_choose_privacy_note": "Your exact address stays private before a match.",
+  "@circles_choose_privacy_note": {
+    "description": "Privacy note shown below the circle list on the Choose a circle screen."
+  },
+  "circles_choose_skip": "Skip, use location only",
+  "@circles_choose_skip": {
+    "description": "Secondary button to skip joining a circle and continue using location only."
+  },
+  "circles_choose_request_cta": "Can’t find your circle? Request one",
+  "@circles_choose_request_cta": {
+    "description": "Link or button to open the Request a new circle screen."
+  },
+  "circles_choose_empty_title": "No circles found",
+  "@circles_choose_empty_title": {
+    "description": "Headline shown when a circle search returns no matching circles."
+  },
+  "circles_choose_empty_body": "Try another name or request a new circle for your place.",
+  "@circles_choose_empty_body": {
+    "description": "Supporting copy shown when a circle search returns no matching circles."
+  },
+  "circles_choose_distance": "~{meters} m away",
+  "@circles_choose_distance": {
+    "description": "Approximate distance label shown on a circle search result tile.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "150"
+      }
+    }
+  },
+  "circles_request_header": "Your circle",
+  "@circles_request_header": {
+    "description": "Header bar title on the Request a new circle screen."
+  },
+  "circles_request_title": "Can’t find your circle?",
+  "@circles_request_title": {
+    "description": "Headline on the Request a new circle screen."
+  },
+  "circles_request_body": "Add your hostel, PG or society. You’ll be its first admin and can invite neighbours with a code.",
+  "@circles_request_body": {
+    "description": "Supporting copy on the Request a new circle screen."
+  },
+  "circles_request_name_label": "Circle name",
+  "@circles_request_name_label": {
+    "description": "Label for the circle name input field on the Request a new circle screen."
+  },
+  "circles_request_name_hint": "e.g. Sunrise PG, Sector 62",
+  "@circles_request_name_hint": {
+    "description": "Placeholder hint inside the circle name input field."
+  },
+  "circles_request_type_label": "Type",
+  "@circles_request_type_label": {
+    "description": "Label for the circle type selector on the Request a new circle screen."
+  },
+  "circles_request_type_hostel": "Hostel",
+  "@circles_request_type_hostel": {
+    "description": "Circle type option for a student hostel."
+  },
+  "circles_request_type_pg": "PG",
+  "@circles_request_type_pg": {
+    "description": "Circle type option for a paying guest accommodation."
+  },
+  "circles_request_type_society": "Society",
+  "@circles_request_type_society": {
+    "description": "Circle type option for a residential society."
+  },
+  "circles_request_type_flat": "Flat",
+  "@circles_request_type_flat": {
+    "description": "Circle type option for a flat or apartment."
+  },
+  "circles_request_type_office": "Office",
+  "@circles_request_type_office": {
+    "description": "Circle type option for an office or workplace."
+  },
+  "circles_request_city_label": "City",
+  "@circles_request_city_label": {
+    "description": "Label for the city input field on the Request a new circle screen."
+  },
+  "circles_request_city_hint": "e.g. Noida",
+  "@circles_request_city_hint": {
+    "description": "Placeholder hint inside the city input field."
+  },
+  "circles_request_landmark_label": "Landmark · Optional",
+  "@circles_request_landmark_label": {
+    "description": "Label for the optional landmark input field on the Request a new circle screen."
+  },
+  "circles_request_landmark_hint": "e.g. Gate 2, main road",
+  "@circles_request_landmark_hint": {
+    "description": "Placeholder hint inside the optional landmark input field."
+  },
+  "circles_request_use_location": "Use current location",
+  "@circles_request_use_location": {
+    "description": "Button label to capture the device's current location for the new circle."
+  },
+  "circles_request_women_only_label": "Women-only circle",
+  "@circles_request_women_only_label": {
+    "description": "Toggle label allowing eligible female users to create a women-only circle."
+  },
+  "circles_request_privacy_note": "Only people with your invite code can join.",
+  "@circles_request_privacy_note": {
+    "description": "Privacy note explaining who can join a newly created circle."
+  },
+  "circles_request_submit": "Create circle",
+  "@circles_request_submit": {
+    "description": "Primary submit button on the Request a new circle screen."
+  },
+  "circles_request_success": "Circle created",
+  "@circles_request_success": {
+    "description": "Confirmation message shown after successfully creating a new circle."
+  },
+  "circles_verify_header": "Verify your circle",
+  "@circles_verify_header": {
+    "description": "Header bar title on the Verify your circle screen."
+  },
+  "circles_verify_title": "Join {circleName}",
+  "@circles_verify_title": {
+    "description": "Headline on the Verify your circle screen naming the circle to join.",
+    "placeholders": {
+      "circleName": {
+        "type": "String",
+        "example": "Hostel C"
+      }
+    }
+  },
+  "circles_verify_body": "Ask a resident or circle admin for an invite code.",
+  "@circles_verify_body": {
+    "description": "Supporting copy on the Verify your circle screen explaining how to obtain an invite code."
+  },
+  "circles_verify_code_label": "Invite code",
+  "@circles_verify_code_label": {
+    "description": "Label for the invite code input field on the Verify your circle screen."
+  },
+  "circles_verify_code_hint": "e.g. 7KQ2M9XR",
+  "@circles_verify_code_hint": {
+    "description": "Placeholder hint showing an example 8-character Crockford base32 invite code."
+  },
+  "circles_verify_badge_info": "You’ll get a verified badge after joining.",
+  "@circles_verify_badge_info": {
+    "description": "Info line explaining that joining a circle grants a verified badge."
+  },
+  "circles_verify_badge_note": "Verified means you’re a member of a circle, not an identity check.",
+  "@circles_verify_badge_note": {
+    "description": "Clarifying note explaining that the verified badge indicates circle membership rather than an identity check."
+  },
+  "circles_verify_submit": "Verify & join",
+  "@circles_verify_submit": {
+    "description": "Primary submit button on the Verify your circle screen."
+  },
+  "circles_women_header": "Women-only circle",
+  "@circles_women_header": {
+    "description": "Header bar title on the Women-only circle screen."
+  },
+  "circles_women_title": "Choose who can see you.",
+  "@circles_women_title": {
+    "description": "Headline on the Women-only circle screen."
+  },
+  "circles_women_body": "When women-only mode is on, your intent is visible only to verified women in your circle.",
+  "@circles_women_body": {
+    "description": "Supporting copy explaining how women-only search visibility works."
+  },
+  "circles_women_search_label": "Women-only search",
+  "@circles_women_search_label": {
+    "description": "Label for the women-only search visibility toggle."
+  },
+  "circles_women_toggle_on": "On",
+  "@circles_women_toggle_on": {
+    "description": "State label shown when women-only search is enabled."
+  },
+  "circles_women_toggle_off": "Off",
+  "@circles_women_toggle_off": {
+    "description": "State label shown when women-only search is disabled."
+  },
+  "circles_women_footnote": "Matching never shares your room or exact pin.",
+  "@circles_women_footnote": {
+    "description": "Privacy footnote beneath the women-only search toggle."
+  },
+  "circles_women_code_label": "Women-only circle invite code",
+  "@circles_women_code_label": {
+    "description": "Label for the invite code input field on the Women-only circle screen."
+  },
+  "circles_women_code_hint": "e.g. 7KQ2M9XR",
+  "@circles_women_code_hint": {
+    "description": "Placeholder hint showing an example 8-character Crockford base32 invite code for a women-only circle."
+  },
+  "circles_women_submit": "Verify & join",
+  "@circles_women_submit": {
+    "description": "Primary submit button on the Women-only circle screen."
+  },
+  "circles_women_eligibility_note": "Only available when your profile gender is Woman.",
+  "@circles_women_eligibility_note": {
+    "description": "Note shown explaining who is eligible for women-only circles and search."
+  },
+  "circles_invite_title": "Invite neighbours",
+  "@circles_invite_title": {
+    "description": "Headline on the Invite neighbours screen or sheet."
+  },
+  "circles_invite_body": "Share this code or link with people in your circle so they can join and pool orders.",
+  "@circles_invite_body": {
+    "description": "Supporting copy explaining how to invite neighbours to a circle."
+  },
+  "circles_invite_share": "Share invite link",
+  "@circles_invite_share": {
+    "description": "Primary button to share the circle invite link via the system share sheet."
+  },
+  "circles_invite_copy_code": "Copy code",
+  "@circles_invite_copy_code": {
+    "description": "Button to copy the circle invite code to the clipboard."
+  },
+  "circles_invite_code_copied": "Code copied",
+  "@circles_invite_code_copied": {
+    "description": "Confirmation message shown after copying the circle invite code."
+  },
+  "circles_invite_share_message": "Join {circleName} on Nearbae: {url}",
+  "@circles_invite_share_message": {
+    "description": "Message shared when inviting neighbours to a circle.",
+    "placeholders": {
+      "circleName": {
+        "type": "String",
+        "example": "Hostel C"
+      },
+      "url": {
+        "type": "String",
+        "example": "https://nearbae.in/join/7KQ2M9XR"
+      }
+    }
+  },
+  "location_set_header": "Your location",
+  "@location_set_header": {
+    "description": "Header bar title on the Set your location screen."
+  },
+  "location_set_title": "Where are you ordering from?",
+  "@location_set_title": {
+    "description": "Headline on the Set your location screen."
+  },
+  "location_set_body": "Set a location once to find neighbours nearby.",
+  "@location_set_body": {
+    "description": "Supporting copy on the Set your location screen."
+  },
+  "location_set_landmark_label": "Nearby landmark",
+  "@location_set_landmark_label": {
+    "description": "Label for the nearby landmark input field on the Set your location screen."
+  },
+  "location_set_landmark_hint": "Hostel C, main entrance",
+  "@location_set_landmark_hint": {
+    "description": "Placeholder hint inside the nearby landmark input field."
+  },
+  "location_set_privacy_note": "Your location stays on this phone and is only shared, approximately, while you search.",
+  "@location_set_privacy_note": {
+    "description": "Privacy note explaining that location is stored on-device and only shared approximately during search."
+  },
+  "location_set_submit": "Use this location",
+  "@location_set_submit": {
+    "description": "Primary submit button on the Set your location screen."
+  },
+  "location_set_locating": "Locating\u2026",
+  "@location_set_locating": {
+    "description": "Loading label shown while the app fetches the device's current location."
+  },
+  "location_set_permission_rationale": "Nearbae uses your location to find nearby circles and neighbours while you search.",
+  "@location_set_permission_rationale": {
+    "description": "Rationale text explaining why Nearbae requests location permission."
+  },
+  "location_off_title": "Location is off",
+  "@location_off_title": {
+    "description": "Headline shown when device location services or permission are turned off."
+  },
+  "location_off_body": "Turn on location to find circles and neighbours near you.",
+  "@location_off_body": {
+    "description": "Supporting copy shown when location services or permission are turned off."
+  },
+  "location_off_enable": "Turn on location",
+  "@location_off_enable": {
+    "description": "Button to request location permission or prompt turning on location services."
+  },
+  "location_off_open_settings": "Open settings",
+  "@location_off_open_settings": {
+    "description": "Button to open app settings when location permission is permanently denied."
+  },
+  "location_off_timeout": "Couldn’t get your location in time. Please try again.",
+  "@location_off_timeout": {
+    "description": "Error message shown when fetching the device's location times out."
+  },
+  "location_off_skip": "Skip for now",
+  "@location_off_skip": {
+    "description": "Secondary button on the location off view allowing the user to skip setting location and continue to Home."
+  },
   "common_cancel": "Cancel",
   "@common_cancel": {
     "description": "Generic cancel button label to dismiss a dialog without taking action."
@@ -506,9 +846,37 @@
   "@error_validation_failed": {
     "description": "Generic form validation error message when the server returns a validation failure."
   },
-  "error_throttled": "Too many attempts. Wait a moment and try again.",
+  "error_throttled": "Too many tries. Try again later.",
   "@error_throttled": {
     "description": "Error message when requests are rate-limited."
+  },
+  "error_circle_code_invalid": "That invite code didn’t work. Check it and try again.",
+  "@error_circle_code_invalid": {
+    "description": "Error message when the entered circle invite code is invalid or expired."
+  },
+  "error_invite_attempts_locked": "Too many wrong codes. Try again later.",
+  "@error_invite_attempts_locked": {
+    "description": "Error message when invite code verification is temporarily locked after too many failed attempts."
+  },
+  "error_circle_already_member": "You’re already a member of this circle.",
+  "@error_circle_already_member": {
+    "description": "Error message when the user tries to join a circle they already belong to."
+  },
+  "error_women_only_not_allowed": "Only available when your profile gender is Woman.",
+  "@error_women_only_not_allowed": {
+    "description": "Error message when a user ineligible for women-only circles or search attempts to access them."
+  },
+  "error_email_domain_no_match": "Your email domain doesn’t match a circle yet.",
+  "@error_email_domain_no_match": {
+    "description": "Error message when joining a circle by email domain finds no matching circle."
+  },
+  "error_last_admin": "You’re the last admin of this circle. Add another admin before leaving.",
+  "@error_last_admin": {
+    "description": "Error message when the last remaining admin attempts to leave a circle."
+  },
+  "error_not_circle_member": "You aren’t a member of this circle.",
+  "@error_not_circle_member": {
+    "description": "Error message when an action requires membership in the circle."
   },
   "error_update_required": "Please update Nearbae to continue.",
   "@error_update_required": {

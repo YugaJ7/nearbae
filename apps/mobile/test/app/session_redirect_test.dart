@@ -5,7 +5,17 @@ import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 
-const _user = SessionUser(id: 'u1', email: 'a@example.com', verified: true);
+const _verifiedUser = SessionUser(
+  id: 'u1',
+  email: 'a@example.com',
+  verified: true,
+);
+
+const _unverifiedUser = SessionUser(
+  id: 'u2',
+  email: 'b@example.com',
+  verified: false,
+);
 
 const _publicLocations = <String>[
   AppRoutes.splash,
@@ -19,10 +29,20 @@ const _publicLocations = <String>[
   AppRoutes.legalPrivacy,
 ];
 
+const _circleLocations = <String>[
+  AppRoutes.circles,
+  AppRoutes.circlesRequest,
+  AppRoutes.circlesVerify,
+  AppRoutes.circlesWomenOnly,
+  '/circles/c1/invite',
+];
+
 const _privateLocations = <String>[
   AppRoutes.home,
   AppRoutes.legalAccept,
   AppRoutes.profileSetup,
+  AppRoutes.location,
+  ..._circleLocations,
 ];
 
 void main() {
@@ -91,7 +111,7 @@ void main() {
 
   group('SessionReady', () {
     const needsLegal = SessionReady(
-      user: _user,
+      user: _unverifiedUser,
       onboarding: OnboardingStatus(
         needsLegal: true,
         needsProfile: true,
@@ -100,7 +120,7 @@ void main() {
     );
 
     const needsProfile = SessionReady(
-      user: _user,
+      user: _unverifiedUser,
       onboarding: OnboardingStatus(
         needsLegal: false,
         needsProfile: true,
@@ -108,8 +128,17 @@ void main() {
       ),
     );
 
-    const readyHome = SessionReady(
-      user: _user,
+    const readyUnverified = SessionReady(
+      user: _unverifiedUser,
+      onboarding: OnboardingStatus(
+        needsLegal: false,
+        needsProfile: false,
+        needsCircle: true,
+      ),
+    );
+
+    const readyVerified = SessionReady(
+      user: _verifiedUser,
       onboarding: OnboardingStatus(
         needsLegal: false,
         needsProfile: false,
@@ -128,6 +157,7 @@ void main() {
             location: loc,
             session: needsLegal,
             onboardingSeen: true,
+            pendingInviteCode: 'ABCD2345',
           ),
           isNull,
         );
@@ -144,6 +174,8 @@ void main() {
         AppRoutes.signInLinkConfirm,
         AppRoutes.signInLinkInvalid,
         AppRoutes.profileSetup,
+        AppRoutes.location,
+        ..._circleLocations,
         AppRoutes.home,
       ]) {
         expect(
@@ -151,24 +183,28 @@ void main() {
             location: loc,
             session: needsLegal,
             onboardingSeen: true,
+            pendingInviteCode: 'ABCD2345',
           ),
           AppRoutes.legalAccept,
         );
       }
     });
 
-    test('needsProfile allows profileSetup only', () {
+    test('needsProfile allows profileSetup only (wins over invite)', () {
       expect(
         sessionRedirect(
           location: AppRoutes.profileSetup,
           session: needsProfile,
           onboardingSeen: true,
+          pendingInviteCode: 'ABCD2345',
         ),
         isNull,
       );
       for (final loc in [
         ..._publicLocations,
         AppRoutes.legalAccept,
+        AppRoutes.location,
+        ..._circleLocations,
         AppRoutes.home,
       ]) {
         expect(
@@ -176,15 +212,223 @@ void main() {
             location: loc,
             session: needsProfile,
             onboardingSeen: true,
+            pendingInviteCode: 'ABCD2345',
           ),
           AppRoutes.profileSetup,
         );
       }
     });
 
+    test('pending invite wins over circle and location steps', () {
+      for (final session in [readyUnverified, readyVerified]) {
+        for (final circleSkipped in [false, true]) {
+          for (final hasLocation in [false, true]) {
+            expect(
+              sessionRedirect(
+                location: AppRoutes.circlesVerify,
+                session: session,
+                onboardingSeen: true,
+                circleSkipped: circleSkipped,
+                hasLocation: hasLocation,
+                pendingInviteCode: 'ABCD2345',
+              ),
+              isNull,
+              reason: 'no loop when already on /circles/verify',
+            );
+
+            for (final loc in [
+              AppRoutes.home,
+              AppRoutes.circles,
+              AppRoutes.circlesRequest,
+              AppRoutes.circlesWomenOnly,
+              AppRoutes.location,
+              AppRoutes.signIn,
+            ]) {
+              expect(
+                sessionRedirect(
+                  location: loc,
+                  session: session,
+                  onboardingSeen: true,
+                  circleSkipped: circleSkipped,
+                  hasLocation: hasLocation,
+                  pendingInviteCode: 'ABCD2345',
+                ),
+                '/circles/verify?code=ABCD2345',
+                reason:
+                    'loc=$loc verified=${session.user.verified} '
+                    'skipped=$circleSkipped hasLocation=$hasLocation',
+              );
+            }
+
+            for (final legalDoc in [
+              AppRoutes.legalTerms,
+              AppRoutes.legalPrivacy,
+            ]) {
+              expect(
+                sessionRedirect(
+                  location: legalDoc,
+                  session: session,
+                  onboardingSeen: true,
+                  circleSkipped: circleSkipped,
+                  hasLocation: hasLocation,
+                  pendingInviteCode: 'ABCD2345',
+                ),
+                isNull,
+              );
+            }
+          }
+        }
+      }
+    });
+
+    test('unverified and not skipped redirects to /circles', () {
+      for (final hasLocation in [false, true]) {
+        for (final loc in [
+          ..._publicLocations.where(
+            (l) => l != AppRoutes.legalTerms && l != AppRoutes.legalPrivacy,
+          ),
+          AppRoutes.legalAccept,
+          AppRoutes.profileSetup,
+          AppRoutes.location,
+          AppRoutes.home,
+        ]) {
+          expect(
+            sessionRedirect(
+              location: loc,
+              session: readyUnverified,
+              onboardingSeen: true,
+              hasLocation: hasLocation,
+            ),
+            AppRoutes.circles,
+            reason: 'loc=$loc hasLocation=$hasLocation',
+          );
+        }
+
+        for (final loc in _circleLocations) {
+          expect(
+            sessionRedirect(
+              location: loc,
+              session: readyUnverified,
+              onboardingSeen: true,
+              hasLocation: hasLocation,
+            ),
+            isNull,
+            reason: 'circle route $loc must stay reachable',
+          );
+        }
+      }
+    });
+
+    test('skipped or verified without location redirects to /location', () {
+      for (final (session, skipped) in [
+        (readyUnverified, true),
+        (readyVerified, false),
+        (readyVerified, true),
+      ]) {
+        expect(
+          sessionRedirect(
+            location: AppRoutes.location,
+            session: session,
+            onboardingSeen: true,
+            circleSkipped: skipped,
+          ),
+          isNull,
+          reason: 'no loop on /location',
+        );
+
+        for (final loc in [
+          ..._publicLocations.where(
+            (l) => l != AppRoutes.legalTerms && l != AppRoutes.legalPrivacy,
+          ),
+          AppRoutes.legalAccept,
+          AppRoutes.profileSetup,
+          AppRoutes.home,
+        ]) {
+          expect(
+            sessionRedirect(
+              location: loc,
+              session: session,
+              onboardingSeen: true,
+              circleSkipped: skipped,
+            ),
+            AppRoutes.location,
+            reason: 'loc=$loc verified=${session.user.verified} skip=$skipped',
+          );
+        }
+
+        // Circle routes stay reachable (e.g. invite page right after create).
+        for (final loc in _circleLocations) {
+          expect(
+            sessionRedirect(
+              location: loc,
+              session: session,
+              onboardingSeen: true,
+              circleSkipped: skipped,
+            ),
+            isNull,
+            reason: 'circle route $loc stays reachable without location',
+          );
+        }
+      }
+    });
+
     test(
-      'fully onboarded redirects auth pages, legalAccept, profileSetup home',
+      'skipped or verified with location redirects auth/legal/profile home',
       () {
+        for (final (session, skipped) in [
+          (readyUnverified, true),
+          (readyVerified, false),
+          (readyVerified, true),
+        ]) {
+          for (final loc in [
+            ..._publicLocations.where(
+              (l) => l != AppRoutes.legalTerms && l != AppRoutes.legalPrivacy,
+            ),
+            AppRoutes.legalAccept,
+            AppRoutes.profileSetup,
+          ]) {
+            expect(
+              sessionRedirect(
+                location: loc,
+                session: session,
+                onboardingSeen: true,
+                circleSkipped: skipped,
+                hasLocation: true,
+              ),
+              AppRoutes.home,
+            );
+          }
+        }
+      },
+    );
+
+    test('locationSkipped allows home and redirects auth/legal/profile home '
+        'without trapping on /location', () {
+      for (final (session, circleSkipped) in [
+        (readyUnverified, true),
+        (readyVerified, false),
+        (readyVerified, true),
+      ]) {
+        expect(
+          sessionRedirect(
+            location: AppRoutes.home,
+            session: session,
+            onboardingSeen: true,
+            circleSkipped: circleSkipped,
+            locationSkipped: true,
+          ),
+          isNull,
+        );
+        expect(
+          sessionRedirect(
+            location: AppRoutes.location,
+            session: session,
+            onboardingSeen: true,
+            circleSkipped: circleSkipped,
+            locationSkipped: true,
+          ),
+          isNull,
+        );
         for (final loc in [
           ..._publicLocations.where(
             (l) => l != AppRoutes.legalTerms && l != AppRoutes.legalPrivacy,
@@ -195,52 +439,37 @@ void main() {
           expect(
             sessionRedirect(
               location: loc,
-              session: readyHome,
+              session: session,
               onboardingSeen: true,
+              circleSkipped: circleSkipped,
+              locationSkipped: true,
             ),
             AppRoutes.home,
           );
         }
-      },
-    );
-
-    test('fully onboarded allows home and other private routes', () {
-      expect(
-        sessionRedirect(
-          location: AppRoutes.home,
-          session: readyHome,
-          onboardingSeen: true,
-        ),
-        isNull,
-      );
-      expect(
-        sessionRedirect(
-          location: '/circles/123',
-          session: readyHome,
-          onboardingSeen: true,
-        ),
-        isNull,
-      );
+      }
     });
-  });
 
-  test('a fully onboarded user can still open Terms and Privacy', () {
-    for (final location in [AppRoutes.legalTerms, AppRoutes.legalPrivacy]) {
-      expect(
-        sessionRedirect(
-          location: location,
-          session: const SessionReady(
-            user: _user,
-            onboarding: OnboardingStatus(
-              needsLegal: false,
-              needsProfile: false,
-              needsCircle: false,
-            ),
+    test('fully onboarded keeps home, circle routes, location, and legal docs '
+        'reachable without loops', () {
+      for (final loc in [
+        AppRoutes.home,
+        AppRoutes.location,
+        ..._circleLocations,
+        AppRoutes.legalTerms,
+        AppRoutes.legalPrivacy,
+      ]) {
+        expect(
+          sessionRedirect(
+            location: loc,
+            session: readyVerified,
+            onboardingSeen: true,
+            hasLocation: true,
           ),
-          onboardingSeen: true,
-        ),
-        isNull,
-      );
-    }
+          isNull,
+          reason: 'loc=$loc should stay reachable',
+        );
+      }
+    });
   });
 }

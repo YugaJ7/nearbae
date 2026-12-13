@@ -32,6 +32,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionRetryRequested>(_onRetryRequested, transformer: droppable());
     on<SessionLegalAccepted>(_onLegalAccepted, transformer: droppable());
     on<SessionProfileSubmitted>(_onProfileSubmitted, transformer: droppable());
+    on<SessionRefreshRequested>(_onRefreshRequested, transformer: droppable());
     on<SessionSignOutRequested>(_onSignOutRequested, transformer: droppable());
   }
 
@@ -185,6 +186,41 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
   SessionReady? _stillReady(String userId) {
     final latest = state;
     return latest is SessionReady && latest.user.id == userId ? latest : null;
+  }
+
+  Future<void> _onRefreshRequested(
+    SessionRefreshRequested event,
+    Emitter<SessionState> emit,
+  ) async {
+    try {
+      final current = state;
+      if (current is! SessionReady) return;
+
+      final result = await _sessionRepository.fetchMe();
+      final latest = _stillReady(current.user.id);
+      if (latest == null) return;
+      switch (result) {
+        case Ok<SessionUser, AppFailure>(:final value):
+          emit(
+            latest.copyWith(
+              user: value,
+              onboarding: OnboardingStatus(
+                needsLegal: latest.onboarding.needsLegal,
+                needsProfile: latest.onboarding.needsProfile,
+                needsCircle: !value.verified,
+              ),
+            ),
+          );
+        case Err<SessionUser, AppFailure>():
+          // Keep the current SessionReady state on transient refresh errors.
+          return;
+      }
+    } finally {
+      final completer = event.completer;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
+    }
   }
 
   Future<void> _onSignOutRequested(

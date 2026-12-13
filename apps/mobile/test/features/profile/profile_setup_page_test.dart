@@ -254,13 +254,13 @@ void main() {
     final inputs = tester.widgetList<NbInput>(find.byType(NbInput)).toList();
     expect(inputs, hasLength(2));
     expect(inputs[0].leadingIcon, NbIcons.user);
-    expect(inputs[1].leadingIcon, NbIcons.send);
+    expect(inputs[1].leadingIcon, NbIcons.pin);
 
     final privacyIcons = tester
         .widgetList<NbIcon>(find.byType(NbIcon))
         .map((w) => w.icon)
         .toList();
-    expect(privacyIcons, contains(NbIcons.shieldCheck));
+    expect(privacyIcons, contains(NbIcons.lock));
   });
 
   testWidgets('gender chip selected state is visible and exclusive', (

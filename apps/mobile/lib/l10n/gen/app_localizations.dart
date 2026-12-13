@@ -511,12 +511,6 @@ abstract class AppLocalizations {
   /// **'Your profile'**
   String get profile_setup_header_title;
 
-  /// Title on the profile setup screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Your profile'**
-  String get profile_setup_title;
-
   /// Section heading for selecting an avatar background colour on profile setup.
   ///
   /// In en, this message translates to:
@@ -685,6 +679,474 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get home_logout_confirm_action;
 
+  /// Headline on the home screen prompt encouraging unverified users to join a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a circle to get verified'**
+  String get home_join_circle_title;
+
+  /// Supporting copy on the home screen prompt encouraging unverified users to join a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pool orders with neighbours in your hostel, PG or society.'**
+  String get home_join_circle_body;
+
+  /// Action button on the home screen prompt to open the circle selection flow.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a circle'**
+  String get home_join_circle_action;
+
+  /// Header bar title on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your circle'**
+  String get circles_choose_header;
+
+  /// Headline on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Find your people.'**
+  String get circles_choose_title;
+
+  /// Supporting copy on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a hostel, PG or society to pool orders with verified neighbours.'**
+  String get circles_choose_body;
+
+  /// Label above the search input on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Search circles'**
+  String get circles_choose_search_label;
+
+  /// Placeholder hint inside the circle search input.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel C'**
+  String get circles_choose_search_hint;
+
+  /// Subtitle on a circle search result tile showing its city and verified member count.
+  ///
+  /// In en, this message translates to:
+  /// **'{city} · {count, plural, =1{1 verified member} other{{count} verified members}}'**
+  String circles_choose_tile_subtitle(String city, int count);
+
+  /// Badge shown on a circle tile when the current user is already a member.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get circles_choose_member_badge;
+
+  /// Title of the women-only circle entry tile on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Women-only circle'**
+  String get circles_choose_women_title;
+
+  /// Subtitle of the women-only circle entry tile on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible to verified members only'**
+  String get circles_choose_women_subtitle;
+
+  /// Privacy note shown below the circle list on the Choose a circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your exact address stays private before a match.'**
+  String get circles_choose_privacy_note;
+
+  /// Secondary button to skip joining a circle and continue using location only.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip, use location only'**
+  String get circles_choose_skip;
+
+  /// Link or button to open the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t find your circle? Request one'**
+  String get circles_choose_request_cta;
+
+  /// Headline shown when a circle search returns no matching circles.
+  ///
+  /// In en, this message translates to:
+  /// **'No circles found'**
+  String get circles_choose_empty_title;
+
+  /// Supporting copy shown when a circle search returns no matching circles.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another name or request a new circle for your place.'**
+  String get circles_choose_empty_body;
+
+  /// Approximate distance label shown on a circle search result tile.
+  ///
+  /// In en, this message translates to:
+  /// **'~{meters} m away'**
+  String circles_choose_distance(int meters);
+
+  /// Header bar title on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your circle'**
+  String get circles_request_header;
+
+  /// Headline on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t find your circle?'**
+  String get circles_request_title;
+
+  /// Supporting copy on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your hostel, PG or society. You’ll be its first admin and can invite neighbours with a code.'**
+  String get circles_request_body;
+
+  /// Label for the circle name input field on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle name'**
+  String get circles_request_name_label;
+
+  /// Placeholder hint inside the circle name input field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sunrise PG, Sector 62'**
+  String get circles_request_name_hint;
+
+  /// Label for the circle type selector on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get circles_request_type_label;
+
+  /// Circle type option for a student hostel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel'**
+  String get circles_request_type_hostel;
+
+  /// Circle type option for a paying guest accommodation.
+  ///
+  /// In en, this message translates to:
+  /// **'PG'**
+  String get circles_request_type_pg;
+
+  /// Circle type option for a residential society.
+  ///
+  /// In en, this message translates to:
+  /// **'Society'**
+  String get circles_request_type_society;
+
+  /// Circle type option for a flat or apartment.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get circles_request_type_flat;
+
+  /// Circle type option for an office or workplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Office'**
+  String get circles_request_type_office;
+
+  /// Label for the city input field on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get circles_request_city_label;
+
+  /// Placeholder hint inside the city input field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Noida'**
+  String get circles_request_city_hint;
+
+  /// Label for the optional landmark input field on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark · Optional'**
+  String get circles_request_landmark_label;
+
+  /// Placeholder hint inside the optional landmark input field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Gate 2, main road'**
+  String get circles_request_landmark_hint;
+
+  /// Button label to capture the device's current location for the new circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use current location'**
+  String get circles_request_use_location;
+
+  /// Toggle label allowing eligible female users to create a women-only circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Women-only circle'**
+  String get circles_request_women_only_label;
+
+  /// Privacy note explaining who can join a newly created circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people with your invite code can join.'**
+  String get circles_request_privacy_note;
+
+  /// Primary submit button on the Request a new circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Create circle'**
+  String get circles_request_submit;
+
+  /// Confirmation message shown after successfully creating a new circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle created'**
+  String get circles_request_success;
+
+  /// Header bar title on the Verify your circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your circle'**
+  String get circles_verify_header;
+
+  /// Headline on the Verify your circle screen naming the circle to join.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {circleName}'**
+  String circles_verify_title(String circleName);
+
+  /// Supporting copy on the Verify your circle screen explaining how to obtain an invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a resident or circle admin for an invite code.'**
+  String get circles_verify_body;
+
+  /// Label for the invite code input field on the Verify your circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get circles_verify_code_label;
+
+  /// Placeholder hint showing an example 8-character Crockford base32 invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 7KQ2M9XR'**
+  String get circles_verify_code_hint;
+
+  /// Info line explaining that joining a circle grants a verified badge.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll get a verified badge after joining.'**
+  String get circles_verify_badge_info;
+
+  /// Clarifying note explaining that the verified badge indicates circle membership rather than an identity check.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified means you’re a member of a circle, not an identity check.'**
+  String get circles_verify_badge_note;
+
+  /// Primary submit button on the Verify your circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & join'**
+  String get circles_verify_submit;
+
+  /// Header bar title on the Women-only circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Women-only circle'**
+  String get circles_women_header;
+
+  /// Headline on the Women-only circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who can see you.'**
+  String get circles_women_title;
+
+  /// Supporting copy explaining how women-only search visibility works.
+  ///
+  /// In en, this message translates to:
+  /// **'When women-only mode is on, your intent is visible only to verified women in your circle.'**
+  String get circles_women_body;
+
+  /// Label for the women-only search visibility toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Women-only search'**
+  String get circles_women_search_label;
+
+  /// State label shown when women-only search is enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get circles_women_toggle_on;
+
+  /// State label shown when women-only search is disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get circles_women_toggle_off;
+
+  /// Privacy footnote beneath the women-only search toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching never shares your room or exact pin.'**
+  String get circles_women_footnote;
+
+  /// Label for the invite code input field on the Women-only circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Women-only circle invite code'**
+  String get circles_women_code_label;
+
+  /// Placeholder hint showing an example 8-character Crockford base32 invite code for a women-only circle.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 7KQ2M9XR'**
+  String get circles_women_code_hint;
+
+  /// Primary submit button on the Women-only circle screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & join'**
+  String get circles_women_submit;
+
+  /// Note shown explaining who is eligible for women-only circles and search.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available when your profile gender is Woman.'**
+  String get circles_women_eligibility_note;
+
+  /// Headline on the Invite neighbours screen or sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite neighbours'**
+  String get circles_invite_title;
+
+  /// Supporting copy explaining how to invite neighbours to a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code or link with people in your circle so they can join and pool orders.'**
+  String get circles_invite_body;
+
+  /// Primary button to share the circle invite link via the system share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invite link'**
+  String get circles_invite_share;
+
+  /// Button to copy the circle invite code to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get circles_invite_copy_code;
+
+  /// Confirmation message shown after copying the circle invite code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get circles_invite_code_copied;
+
+  /// Message shared when inviting neighbours to a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {circleName} on Nearbae: {url}'**
+  String circles_invite_share_message(String circleName, String url);
+
+  /// Header bar title on the Set your location screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location'**
+  String get location_set_header;
+
+  /// Headline on the Set your location screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you ordering from?'**
+  String get location_set_title;
+
+  /// Supporting copy on the Set your location screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a location once to find neighbours nearby.'**
+  String get location_set_body;
+
+  /// Label for the nearby landmark input field on the Set your location screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby landmark'**
+  String get location_set_landmark_label;
+
+  /// Placeholder hint inside the nearby landmark input field.
+  ///
+  /// In en, this message translates to:
+  /// **'Hostel C, main entrance'**
+  String get location_set_landmark_hint;
+
+  /// Privacy note explaining that location is stored on-device and only shared approximately during search.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location stays on this phone and is only shared, approximately, while you search.'**
+  String get location_set_privacy_note;
+
+  /// Primary submit button on the Set your location screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this location'**
+  String get location_set_submit;
+
+  /// Loading label shown while the app fetches the device's current location.
+  ///
+  /// In en, this message translates to:
+  /// **'Locating…'**
+  String get location_set_locating;
+
+  /// Rationale text explaining why Nearbae requests location permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae uses your location to find nearby circles and neighbours while you search.'**
+  String get location_set_permission_rationale;
+
+  /// Headline shown when device location services or permission are turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off'**
+  String get location_off_title;
+
+  /// Supporting copy shown when location services or permission are turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to find circles and neighbours near you.'**
+  String get location_off_body;
+
+  /// Button to request location permission or prompt turning on location services.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location'**
+  String get location_off_enable;
+
+  /// Button to open app settings when location permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get location_off_open_settings;
+
+  /// Error message shown when fetching the device's location times out.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t get your location in time. Please try again.'**
+  String get location_off_timeout;
+
+  /// Secondary button on the location off view allowing the user to skip setting location and continue to Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get location_off_skip;
+
   /// Generic cancel button label to dismiss a dialog without taking action.
   ///
   /// In en, this message translates to:
@@ -772,8 +1234,50 @@ abstract class AppLocalizations {
   /// Error message when requests are rate-limited.
   ///
   /// In en, this message translates to:
-  /// **'Too many attempts. Wait a moment and try again.'**
+  /// **'Too many tries. Try again later.'**
   String get error_throttled;
+
+  /// Error message when the entered circle invite code is invalid or expired.
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code didn’t work. Check it and try again.'**
+  String get error_circle_code_invalid;
+
+  /// Error message when invite code verification is temporarily locked after too many failed attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong codes. Try again later.'**
+  String get error_invite_attempts_locked;
+
+  /// Error message when the user tries to join a circle they already belong to.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re already a member of this circle.'**
+  String get error_circle_already_member;
+
+  /// Error message when a user ineligible for women-only circles or search attempts to access them.
+  ///
+  /// In en, this message translates to:
+  /// **'Only available when your profile gender is Woman.'**
+  String get error_women_only_not_allowed;
+
+  /// Error message when joining a circle by email domain finds no matching circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email domain doesn’t match a circle yet.'**
+  String get error_email_domain_no_match;
+
+  /// Error message when the last remaining admin attempts to leave a circle.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re the last admin of this circle. Add another admin before leaving.'**
+  String get error_last_admin;
+
+  /// Error message when an action requires membership in the circle.
+  ///
+  /// In en, this message translates to:
+  /// **'You aren’t a member of this circle.'**
+  String get error_not_circle_member;
 
   /// Error message when the app version is no longer supported and must be updated.
   ///

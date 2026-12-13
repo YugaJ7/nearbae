@@ -10,6 +10,8 @@ import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
 import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/location/domain/location_service.dart';
+import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 
 class _MockStorage extends Mock implements Storage;
@@ -19,6 +21,8 @@ class _MockAuthRepository extends Mock implements AuthRepository;
 class _MockSessionRepository extends Mock implements SessionRepository;
 
 class _MockAppLinks extends Mock implements AppLinks;
+
+class _MockLocationService extends Mock implements LocationService;
 
 void main() {
   late Storage storage;
@@ -57,7 +61,10 @@ void main() {
       ..registerSingleton<ServerStatusCubit>(serverStatusCubit)
       ..registerSingleton<AuthRepository>(authRepo)
       ..registerSingleton<SessionRepository>(sessionRepo)
-      ..registerSingleton<AppLinks>(appLinks);
+      ..registerSingleton<AppLinks>(appLinks)
+      ..registerFactory<LocationCubit>(
+        () => LocationCubit(_MockLocationService()),
+      );
   });
 
   tearDown(() async {

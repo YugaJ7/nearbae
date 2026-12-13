@@ -33,6 +33,35 @@ abstract final class AppRoutes {
   /// Profile setup onboarding gate route.
   static const String profileSetup = '/profile/setup';
 
+  /// Choose or search a circle route.
+  static const String circles = '/circles';
+
+  /// Request (create) a new circle route.
+  static const String circlesRequest = '/circles/request';
+
+  /// Verify an invite code to join a circle route.
+  static const String circlesVerify = '/circles/verify';
+
+  /// Women-only circles route.
+  static const String circlesWomenOnly = '/circles/women-only';
+
+  /// Invite friends to a circle route template.
+  static const String circlesInvite = '/circles/:circleId/invite';
+
+  /// Device location setup route.
+  static const String location = '/location';
+
+  /// Builds the invite friends route path for [circleId] and optional [name].
+  static String circlesInvitePath(String circleId, {String? name}) {
+    final encodedId = Uri.encodeComponent(circleId);
+    final path = '/circles/$encodedId/invite';
+    if (name == null || name.isEmpty) return path;
+    return Uri(
+      path: path,
+      queryParameters: <String, String>{'name': name},
+    ).toString();
+  }
+
   /// Home screen route.
   static const String home = '/';
 }
