@@ -36,6 +36,8 @@ info:
       except `GET /v1/app/config`, `GET /v1/legal/current` and `DELETE /v1/me` returns **426 `UPDATE_REQUIRED`**.
     - **Onboarding gate**: until legal acceptance, profile and ≥ 1 verified circle are complete, endpoints not marked
       `x-onboarding: allowed` return 403 `LEGAL_ACCEPTANCE_REQUIRED` or `ONBOARDING_INCOMPLETE`.
+    - **Session first**: a valid token whose user has no profile yet returns 401 `UNAUTHENTICATED` with
+      `details.reason = "session_required"`; the app then calls `POST /v1/auth/session` and retries.
     - **IDs** are 24-char hex ObjectIds. **Times** are ISO-8601 UTC. **Money** is whole rupees (`…Inr`, integer).
     - **Errors** always use the envelope `{ "error": { "code", "message", "details" } }`; `code` is one of
       `ErrorCode` and is stable. `message` is English developer text — the app shows localized text keyed by `code`.
@@ -190,7 +192,11 @@ paths:
       summary: Start a session
       description: |
         Verifies the Firebase ID token, creates the user on first sign-in (Google or email link) and returns the
-        private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email.
+        private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email
+        (`autoJoinedCircleIds` stays empty until the circles module ships). The email is stored lowercased. A token
+        whose email is not verified returns 401 `EMAIL_NOT_VERIFIED`. A `suspended` or `deleted` user is never
+        re-created (ADR 0025). An email already held by another account returns 403 `FORBIDDEN` with
+        `details.reason = "email_in_use"`.
       x-onboarding: allowed
       responses:
         "200":
@@ -214,9 +220,11 @@ paths:
       x-error-codes:
         [
           UNAUTHENTICATED,
+          EMAIL_NOT_VERIFIED,
           APP_CHECK_FAILED,
           ACCOUNT_SUSPENDED,
           ACCOUNT_DELETED,
+          FORBIDDEN,
           UPDATE_REQUIRED,
           THROTTLED,
         ]
@@ -256,7 +264,9 @@ paths:
       summary: Update name, avatar, gender or UPI ID
       description: |
         `upiId: null` removes it. Gender changes away from `female` switch off `womenOnlyRadar` and are rejected while
-        the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`).
+        the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`). Requires the current terms and privacy
+        versions to be accepted first (403 `LEGAL_ACCEPTANCE_REQUIRED`, ADR 0028: consent before collecting gender or
+        UPI ID). `name` is trimmed before validation.
       x-onboarding: allowed
       requestBody:
         required: true
@@ -287,7 +297,9 @@ paths:
           VALIDATION_FAILED,
           INVALID_UPI_ID,
           WOMEN_ONLY_NOT_ALLOWED,
+          LEGAL_ACCEPTANCE_REQUIRED,
           UNAUTHENTICATED,
+          APP_CHECK_FAILED,
           ACCOUNT_SUSPENDED,
           UPDATE_REQUIRED,
         ]
@@ -315,6 +327,10 @@ paths:
       tags: [me, legal]
       operationId: acceptLegal
       summary: Record terms/privacy acceptance and 18+ confirmation
+      description: |
+        `ageConfirmed` other than `true` returns 400 `AGE_CONFIRMATION_REQUIRED`. If either version is not the current
+        one, returns 409 `LEGAL_VERSION_OUTDATED` with `details: { termsVersion, privacyVersion }` holding the current
+        versions, so the app can reload and ask again. Accepting clears `needsOnboarding.legal`.
       x-onboarding: allowed
       requestBody:
         required: true
@@ -2716,7 +2732,7 @@ components:
           {
             type: string,
             maxLength: 32,
-            description: Colour token id (initial) or preset id.,
+            description: "Colour id for `initial`: one of blue, amber, teal, coral, neutral (mapped to design tokens). `preset` is reserved until preset artwork exists and is rejected with VALIDATION_FAILED (ADR 0028).",
           }
     UserStats:
       type: object

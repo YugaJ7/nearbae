@@ -22,7 +22,7 @@ class const Avatar({
   )
   required final AvatarType type,
 
-  /// Colour token id (initial) or preset id.
+  /// Colour id for `initial`: one of blue, amber, teal, coral, neutral (mapped to design tokens). `preset` is reserved until preset artwork exists and is rejected with VALIDATION_FAILED (ADR 0028).
   @JsonKey(required: true, disallowNullValue: true) required final String value,
 
   @JsonKey(

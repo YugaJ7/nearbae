@@ -7,6 +7,15 @@ abstract final class NbSizes {
   static const double chipHeight = 48;
   static const double inputHeight = 52;
 
+  /// Visual box size of an NbCheckbox inside its 48 px tap target.
+  static const double checkbox = 24;
+
+  /// Diameter of an inactive NbPageDots dot and height of the active pill.
+  static const double pageDotSize = 8;
+
+  /// Width of the active NbPageDots pill.
+  static const double pageDotActiveWidth = 24;
+
   static const double avatarSm = 32;
   static const double avatarMd = 42;
   static const double avatarLg = 48;

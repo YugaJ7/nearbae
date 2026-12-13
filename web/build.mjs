@@ -94,32 +94,50 @@ function renderMarkdown(markdown) {
 /**
  * Fill the shared HTML layout template.
  * @param {string} layout
- * @param {{ title: string, description: string, canonicalPath: string, content: string }} page
+ * @param {{ title: string, description: string, canonicalPath: string, content: string, noindex?: boolean }} page
  * @returns {string}
  */
-function applyLayout(layout, { title, description, canonicalPath, content }) {
+function applyLayout(
+  layout,
+  {
+    title,
+    description,
+    canonicalPath,
+    content,
+    noindex = false,
+    linksOnly = false,
+  },
+) {
   const canonical = `${SITE_ORIGIN}${canonicalPath}`;
-  return layout
+  let html = layout
     .replaceAll("{{TITLE}}", () => escapeHtml(title))
     .replaceAll("{{DESCRIPTION}}", () => escapeHtml(description))
     .replaceAll("{{CANONICAL}}", () => escapeHtml(canonical))
     .replaceAll("{{CONTENT}}", () => content);
+
+  if (linksOnly) {
+    html = html
+      .replace(/\s*<nav class="site-nav"[\s\S]*?<\/nav>/, "")
+      .replace(/\s*<nav class="footer-links"[\s\S]*?<\/nav>/, "");
+  }
+
+  if (noindex) {
+    html = html.replace(
+      "</head>",
+      '    <meta name="robots" content="noindex" />\n  </head>',
+    );
+  }
+
+  return html;
 }
 
 /**
- * Build the static Nearbae website into `outDir`.
- * @param {string} [outDir]
+ * Copy shared static assets (`logo.svg` and `site.css`) into `outDir/assets`.
+ * @param {string} outDir
  */
-export async function build(outDir = path.join(__dirname, "public")) {
-  const templatesDir = path.join(__dirname, "templates");
-  const legalDir = path.join(__dirname, "legal");
+async function copyStaticAssets(outDir) {
   const assetsOutDir = path.join(outDir, "assets");
-
   await fs.mkdir(assetsOutDir, { recursive: true });
-  await fs.mkdir(path.join(outDir, "terms"), { recursive: true });
-  await fs.mkdir(path.join(outDir, "privacy"), { recursive: true });
-  await fs.mkdir(path.join(outDir, "delete-account"), { recursive: true });
-
   await Promise.all([
     fs.copyFile(
       path.join(REPO_ROOT, "brand", "nearbae-logo.svg"),
@@ -129,6 +147,22 @@ export async function build(outDir = path.join(__dirname, "public")) {
       path.join(__dirname, "assets", "site.css"),
       path.join(assetsOutDir, "site.css"),
     ),
+  ]);
+}
+
+/**
+ * Build the static Nearbae website into `outDir`.
+ * @param {string} [outDir]
+ */
+export async function build(outDir = path.join(__dirname, "public")) {
+  const templatesDir = path.join(__dirname, "templates");
+  const legalDir = path.join(__dirname, "legal");
+
+  await Promise.all([
+    copyStaticAssets(outDir),
+    fs.mkdir(path.join(outDir, "terms"), { recursive: true }),
+    fs.mkdir(path.join(outDir, "privacy"), { recursive: true }),
+    fs.mkdir(path.join(outDir, "delete-account"), { recursive: true }),
   ]);
 
   const [layout, indexTpl, deleteTpl, notFoundTpl, termsRaw, privacyRaw] =
@@ -191,10 +225,127 @@ export async function build(outDir = path.join(__dirname, "public")) {
   );
 }
 
+const SHA256_FINGERPRINT_RE = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+
+/**
+ * Validate `web/assetlinks.config.json` before building link-only Hosting output.
+ * @param {{ packageName?: unknown, sha256CertFingerprints?: unknown }} config
+ */
+export function validateAssetLinksConfig(config) {
+  if (
+    !config ||
+    typeof config !== "object" ||
+    typeof config.packageName !== "string" ||
+    config.packageName.trim() === ""
+  ) {
+    throw new Error(
+      "Invalid packageName in web/assetlinks.config.json: expected a non-empty string.",
+    );
+  }
+
+  if (
+    !Array.isArray(config.sha256CertFingerprints) ||
+    config.sha256CertFingerprints.length === 0
+  ) {
+    throw new Error(
+      "Invalid sha256CertFingerprints in web/assetlinks.config.json: expected a non-empty array of SHA-256 fingerprints.",
+    );
+  }
+
+  for (const fp of config.sha256CertFingerprints) {
+    if (typeof fp !== "string" || !SHA256_FINGERPRINT_RE.test(fp)) {
+      throw new Error(
+        `Invalid SHA-256 fingerprint "${String(fp)}" in web/assetlinks.config.json. Replace placeholders with uppercase colon-separated 32-byte SHA-256 fingerprints.`,
+      );
+    }
+  }
+}
+
+/**
+ * Build Phase 2 links-only Firebase Hosting output into `outDir`.
+ * Empties `outDir` and writes ONLY `/.well-known/assetlinks.json`,
+ * `/auth/email-link/index.html`, `/404.html`, and shared `/assets/*`.
+ * @param {{ outDir?: string, configPath?: string }} [options]
+ */
+export async function buildLinksOnly({
+  outDir = path.join(__dirname, "public"),
+  configPath = path.join(__dirname, "assetlinks.config.json"),
+} = {}) {
+  const rawConfig = await fs.readFile(configPath, "utf8");
+  const config = JSON.parse(rawConfig);
+  validateAssetLinksConfig(config);
+
+  const templatesDir = path.join(__dirname, "templates");
+  const [layout, emailLinkTpl, notFoundTpl] = await Promise.all([
+    fs.readFile(path.join(templatesDir, "layout.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "email-link.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "404.html"), "utf8"),
+  ]);
+
+  await fs.rm(outDir, { recursive: true, force: true });
+  await Promise.all([
+    copyStaticAssets(outDir),
+    fs.mkdir(path.join(outDir, ".well-known"), { recursive: true }),
+    fs.mkdir(path.join(outDir, "auth", "email-link"), { recursive: true }),
+  ]);
+
+  const assetLinks = [
+    {
+      relation: ["delegate_permission/common.handle_all_urls"],
+      target: {
+        namespace: "android_app",
+        package_name: config.packageName,
+        sha256_cert_fingerprints: config.sha256CertFingerprints,
+      },
+    },
+  ];
+
+  const linksOnlyNotFoundContent = notFoundTpl.replace(
+    /\s*<a\b[^>]*href="\/(?:terms|privacy|delete-account)"[^>]*>[\s\S]*?<\/a>/g,
+    "",
+  );
+
+  await Promise.all([
+    fs.writeFile(
+      path.join(outDir, ".well-known", "assetlinks.json"),
+      `${JSON.stringify(assetLinks, null, 2)}\n`,
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(outDir, "auth", "email-link", "index.html"),
+      applyLayout(layout, {
+        title: "Open Nearbae on your phone",
+        description:
+          "Open your Nearbae sign-in link in the Nearbae app on your phone.",
+        canonicalPath: "/auth/email-link",
+        content: emailLinkTpl,
+        noindex: true,
+        linksOnly: true,
+      }),
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(outDir, "404.html"),
+      applyLayout(layout, {
+        title: "Page not found — Nearbae",
+        description: "The requested page could not be found.",
+        canonicalPath: "/404.html",
+        content: linksOnlyNotFoundContent,
+        linksOnly: true,
+      }),
+      "utf8",
+    ),
+  ]);
+}
+
 const isDirectRun =
   Boolean(process.argv[1]) &&
   pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isDirectRun) {
-  await build();
+  if (process.argv.includes("--links-only")) {
+    await buildLinksOnly();
+  } else {
+    await build();
+  }
 }

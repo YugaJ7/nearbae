@@ -4,8 +4,9 @@ import type { PlatformConfigDto, PlatformVersionsDto } from './app-config.dto';
  * Static Phase 1 app configuration. data-model.md §2.16 moves this into the seeded `appConfig`
  * document later; until then these constants are the single source.
  */
-export const MIN_SUPPORTED_VERSION: PlatformVersionsDto = { android: '1.0.0' };
-export const LATEST_VERSION: PlatformVersionsDto = { android: '1.0.0' };
+// 0.x pre-releases until 1.0.0 (ADR 0027); raise only to force an update.
+export const MIN_SUPPORTED_VERSION: PlatformVersionsDto = { android: '0.0.1' };
+export const LATEST_VERSION: PlatformVersionsDto = { android: '0.0.1' };
 
 export const FEATURE_FLAGS: Readonly<Record<string, boolean>> = {};
 

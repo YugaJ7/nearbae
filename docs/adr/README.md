@@ -31,6 +31,8 @@ Format and rules: [0001](0001-record-architecture-decisions.md). **Where an ADR 
 | [0025](0025-security-hardening.md) | Security hardening from the Phase 0 review | Accepted | §6.2, §13 |
 | [0026](0026-user-entered-delivery-threshold-and-fee.md) | Free-delivery threshold and fee are entered by the user | Accepted | §12, §13, appConfig |
 | [0027](0027-manual-releases.md) | Manual releases: a version button creates the tag and the GitHub Release | Accepted | — |
+| [0028](0028-phase-2-auth-onboarding-decisions.md) | Phase 2: auth, legal and profile onboarding decisions | Accepted | §8.6, §12, §15; ADR 0022, 0025 |
+| [0029](0029-phase-2-report-follow-ups.md) | Phase 2 report follow-ups | Accepted | §15; ADR 0025, 0028 |
 
 ## Open verifications (human)
 - Atlas: is a Free cluster offered in Mumbai? (0005)

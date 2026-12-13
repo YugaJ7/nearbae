@@ -2,11 +2,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
+import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Phase 1 placeholder home screen showing brand, copy, and theme switcher.
 class HomePlaceholderPage extends StatelessWidget {
   const new({super.key});
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final l10n = context.l10n;
+
+    final confirmed = await NbConfirmDialog.show(
+      context,
+      title: l10n.home_logout_confirm_title,
+      message: l10n.home_logout_confirm_body,
+      cancelLabel: l10n.common_cancel,
+      confirmLabel: l10n.home_logout_confirm_action,
+      destructive: true,
+    );
+
+    if ((confirmed ?? false) && context.mounted) {
+      context.read<SessionBloc>().add(const SessionSignOutRequested());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +76,14 @@ class HomePlaceholderPage extends StatelessWidget {
                     onSelected: () => context.read<ThemeCubit>().setMode(mode),
                   ),
               ],
+            ),
+            const SizedBox(height: NbSpacing.sectionGap),
+            NbButton(
+              label: l10n.home_placeholder_logout,
+              variant: NbButtonVariant.secondary,
+              leadingIcon: NbIcons.logOut,
+              isDestructive: true,
+              onPressed: () => _confirmSignOut(context),
             ),
           ],
         ),

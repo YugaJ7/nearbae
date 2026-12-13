@@ -10,14 +10,29 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
+import 'package:app_links/app_links.dart' as _i327;
 import 'package:dio/dio.dart' as _i361;
+import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
+import 'package:google_sign_in/google_sign_in.dart' as _i116;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:nearbae/app/theme/theme_cubit.dart' as _i247;
 import 'package:nearbae/core/config/app_env.dart' as _i532;
 import 'package:nearbae/core/config/app_info.dart' as _i645;
+import 'package:nearbae/core/di/api_module.dart' as _i460;
+import 'package:nearbae/core/di/firebase_module.dart' as _i231;
+import 'package:nearbae/core/di/links_module.dart' as _i731;
 import 'package:nearbae/core/di/network_module.dart' as _i229;
+import 'package:nearbae/core/network/auth_interceptor.dart' as _i425;
 import 'package:nearbae/core/status/server_status_cubit.dart' as _i934;
+import 'package:nearbae/features/auth/data/firebase_auth_repository.dart'
+    as _i632;
+import 'package:nearbae/features/auth/domain/auth_repository.dart' as _i115;
+import 'package:nearbae/features/session/data/api_session_repository.dart'
+    as _i761;
+import 'package:nearbae/features/session/domain/session_repository.dart'
+    as _i58;
+import 'package:nearbae_api_client/nearbae_api_client.dart' as _i583;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
@@ -26,18 +41,57 @@ extension GetItInjectableX on _i174.GetIt {
     _i526.EnvironmentFilter? environmentFilter,
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
+    final firebaseModule = _$FirebaseModule();
+    final linksModule = _$LinksModule();
     final networkModule = _$NetworkModule();
+    final apiModule = _$ApiModule();
     gh.lazySingleton<_i247.ThemeCubit>(() => _i247.ThemeCubit());
+    gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
+    gh.lazySingleton<_i116.GoogleSignIn>(() => firebaseModule.googleSignIn);
+    gh.lazySingleton<_i327.AppLinks>(() => linksModule.appLinks);
     gh.lazySingleton<_i934.ServerStatusCubit>(() => _i934.ServerStatusCubit());
+    gh.lazySingleton<_i115.AuthRepository>(
+      () => _i632.FirebaseAuthRepository(
+        gh<_i59.FirebaseAuth>(),
+        gh<_i116.GoogleSignIn>(),
+        gh<_i532.AppEnv>(),
+      ),
+    );
     gh.lazySingleton<_i361.Dio>(
       () => networkModule.dio(
         gh<_i532.AppEnv>(),
         gh<_i645.AppInfo>(),
         gh<_i934.ServerStatusCubit>(),
+        gh<_i425.RequestCredentials>(),
+      ),
+    );
+    gh.lazySingleton<_i583.NearbaeApiClient>(
+      () => apiModule.nearbaeApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i583.AuthClient>(
+      () => apiModule.authClient(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i583.MeClient>(
+      () => apiModule.meClient(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i583.LegalClient>(
+      () => apiModule.legalClient(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i58.SessionRepository>(
+      () => _i761.ApiSessionRepository(
+        gh<_i583.AuthClient>(),
+        gh<_i583.MeClient>(),
+        gh<_i583.LegalClient>(),
       ),
     );
     return this;
   }
 }
 
+class _$FirebaseModule extends _i231.FirebaseModule {}
+
+class _$LinksModule extends _i731.LinksModule {}
+
 class _$NetworkModule extends _i229.NetworkModule {}
+
+class _$ApiModule extends _i460.ApiModule {}

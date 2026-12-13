@@ -110,6 +110,20 @@ jobs:
 
       - run: flutter pub get
 
+      # Same NDK pre-install as ci.yml: Gradle's on-demand download has no retry.
+      - name: Install Android NDK (with retries)
+        run: |
+          NDK=28.2.13676358
+          for attempt in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" > /dev/null; then
+              exit 0
+            fi
+            echo "NDK install attempt $attempt failed; retrying"
+            rm -rf "$ANDROID_HOME/ndk/$NDK"
+            sleep 20
+          done
+          exit 1
+
       - name: Build release AAB (Play upload)
         run: >-
           flutter build appbundle --release

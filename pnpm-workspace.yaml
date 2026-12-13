@@ -4,6 +4,9 @@ packages:
 allowBuilds:
   "@parcel/watcher": false
   "@scarf/scarf": false
+  # firebase-admin transitive deps: their postinstall scripts are optional.
+  "@firebase/util": false
+  protobufjs: false
   mongodb-memory-server: false
 minimumReleaseAgeExclude:
   - eslint-config-prettier@10.2.0

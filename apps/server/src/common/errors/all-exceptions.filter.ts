@@ -110,9 +110,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         return { status, code, message: messageOf(exception), details: {} };
       }
     }
-    this.logger.error(
-      exception instanceof Error ? (exception.stack ?? exception.message) : String(exception),
-    );
+    this.logger.error(describeUnknown(exception));
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       code: 'INTERNAL_ERROR',
@@ -120,4 +118,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       details: {},
     };
   }
+}
+
+/**
+ * Error name plus stack frames, never the message: driver messages can carry
+ * document values (e.g. an E11000 duplicate-key email), and logs hold no PII.
+ */
+function describeUnknown(exception: unknown): string {
+  if (!(exception instanceof Error)) {
+    return `Non-Error thrown (${typeof exception})`;
+  }
+  const frames = (exception.stack ?? '').split('\n').slice(1).join('\n');
+  return frames.length > 0 ? `${exception.name}\n${frames}` : exception.name;
 }

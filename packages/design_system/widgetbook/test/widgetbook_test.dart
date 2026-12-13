@@ -19,8 +19,8 @@ void main() {
 
   test('every design-system layer is catalogued', () {
     expect(tokenComponents(), hasLength(5));
-    expect(atomComponents(), hasLength(12));
-    expect(moleculeComponents(), hasLength(11));
+    expect(atomComponents(), hasLength(13));
+    expect(moleculeComponents(), hasLength(19));
     expect(templateComponents(), hasLength(5));
   });
 }

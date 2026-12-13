@@ -1,6 +1,6 @@
 # 02 — First-time Onboarding
 
-Guides a new user through legal acceptance (18+ and Terms/Privacy), profile setup, circle verification (via invite code or verified email-domain auto-join), location permission, and notification registration before reaching Home.
+Guides a new user through legal acceptance (18+ and Terms/Privacy) and profile setup (implemented in Phase 2). Circle verification, location permission, notification registration, and Socket.IO connect are planned for later phases before reaching the full Home experience.
 
 ```mermaid
 sequenceDiagram
@@ -12,6 +12,8 @@ sequenceDiagram
     participant SIO as Socket.IO
 
     Note over U,App: Triggered when POST /v1/auth/session returns needsOnboarding flags
+
+    Note over U,App: Phase 2 implemented steps (needsLegal, needsProfile)
 
     App->>API: GET /v1/legal/current
     API-->>App: 200 LegalCurrent (termsVersion, privacyVersion)
@@ -26,6 +28,8 @@ sequenceDiagram
     API->>DB: Update user profile
     DB-->>API: Updated user
     API-->>App: 200 Me
+
+    Note over U,SIO: Planned for later phases (not yet wired in Phase 2)
 
     alt Join via email domain auto-join (when email_verified is true)
         App->>API: POST /v1/circles/join-by-email

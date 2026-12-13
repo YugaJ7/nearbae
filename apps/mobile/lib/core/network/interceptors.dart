@@ -40,6 +40,7 @@ class ServerStatusInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    _timers.remove(options)?.cancel(); // a replay reuses the same options
     _timers[options] = Timer(threshold, listener.serverSlow);
     handler.next(options);
   }

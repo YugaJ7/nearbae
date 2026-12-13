@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–100 m to split delivery and small-cart fees. Users post live intents or join scheduled circle order runs, match in a temporary group chat, coordinate who hosts the order, settle directly via UPI or cash, and hand over items at a public meeting point.
 
-**Status:** Phase 1 — foundation
+**Status:** Phase 2 — auth & onboarding (Google + email link, App Check, session, legal accept, profile setup)
 
 ## Repository layout
 

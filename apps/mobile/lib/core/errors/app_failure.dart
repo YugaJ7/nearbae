@@ -59,6 +59,38 @@ final class ApiFailure extends AppFailure {
   int get hashCode => Object.hash(statusCode, code);
 }
 
+/// Why a sign-in step with the identity provider failed.
+enum AuthFailureReason {
+  /// The user closed the Google sheet; show nothing.
+  cancelled,
+
+  /// Email link malformed, already used or expired (ADR 0007).
+  invalidLink,
+
+  /// The provider is rate limiting this device.
+  throttled,
+
+  /// The Firebase account is disabled.
+  accountDisabled,
+
+  /// Any other provider error.
+  unknown,
+}
+
+/// A Firebase Auth or Google Sign-In failure (before our API is involved).
+final class AuthFailure extends AppFailure {
+  const new(this.reason);
+
+  final AuthFailureReason reason;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AuthFailure && other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(AuthFailure, reason);
+}
+
 /// Anything unexpected (bad JSON, a bug). Logged to Crashlytics later.
 final class UnknownFailure extends AppFailure {
   const new([this.cause]);

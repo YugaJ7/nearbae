@@ -8,10 +8,13 @@ From `apps/mobile/`:
 
 ```bash
 cp config/local.example.json config/local.json
+# Fill GOOGLE_SERVER_CLIENT_ID (Firebase Console → Auth → Google → Web SDK config)
 # On a USB Android device, forward the local API port first:
 adb reverse tcp:3000 tcp:3000
 flutter run --dart-define-from-file=config/local.json
 ```
+
+On Windows, if `adb` is not on `PATH`, run it from `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`.
 
 ## Folder structure
 
@@ -28,7 +31,12 @@ lib/
 │  ├─ observability/          # Firebase bootstrap, Crashlytics, Analytics
 │  └─ status/                 # Server status cubit (cold-start banner)
 ├─ features/                  # Feature-first modules (data/domain/presentation)
-│  └─ home/                   # Phase 1 placeholder screen
+│  ├─ auth/                   # Google + email-link sign-in (SignInCubit, EmailLinkCubit)
+│  ├─ home/                   # Home screen (Phase 1 placeholder)
+│  ├─ legal/                  # Terms, Privacy, and legal acceptance gate
+│  ├─ onboarding/             # First-run intro slides
+│  ├─ profile/                # Profile setup screen
+│  └─ session/                # Backend session bootstrap & gates (SessionBloc)
 └─ l10n/                      # app_en.arb + generated localizations (gen/)
 ```
 
@@ -54,7 +62,14 @@ Or from the repo root: `melos run codegen`.
 ## Firebase & observability
 
 - Android reads git-ignored `android/app/google-services.json` (never committed; decoded from `GOOGLE_SERVICES_JSON_BASE64` in CI).
-- `initFirebase()` (`lib/core/observability/firebase_bootstrap.dart`) disables Crashlytics and Analytics collection in debug mode (`!kDebugMode`).
+- `initFirebase()` (`lib/core/observability/firebase_bootstrap.dart`) activates App Check (`AndroidDebugProvider` in debug, `AndroidPlayIntegrityProvider` in profile/release) and disables Crashlytics and Analytics collection in debug mode (`!kDebugMode`).
+- **App Check debug token (debug builds only):** on first run, find the token in logcat by searching for `Firebase App Check debug token:`. Register it in Firebase Console → **App Check** → **Manage debug tokens** (one named token per developer device, ADR 0025). Never commit debug tokens.
+
+## Auth & onboarding flow (Phase 2)
+
+- Sign-in supports **Google** (`google_sign_in` 7, lazily initialized with `GOOGLE_SERVER_CLIENT_ID`) and **passwordless email link** (Android App Link via `nearbae-in.firebaseapp.com/__/auth/links`; links-only Hosting deploy in `web/README.md`).
+- When Firebase emits a signed-in user, `SessionBloc` calls `POST /v1/auth/session` with the Bearer ID token and `X-Firebase-AppCheck` (attached to the API origin only by `AuthInterceptor`, with one shared forced token refresh on `401 UNAUTHENTICATED`).
+- `sessionRedirect` (`lib/app/router/session_redirect.dart`) gates navigation based on `SessionState` and `needsOnboarding`: legal acceptance (`GET /v1/legal/current` → `POST /v1/me/legal-acceptance`), then profile setup (`PATCH /v1/me`), then Home. Circle verification, location, and push registration arrive in later phases.
 
 ## Icons & splash
 
