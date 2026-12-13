@@ -155,6 +155,8 @@ describe('AllExceptionsFilter', () => {
     });
     expect(JSON.stringify(result.body)).not.toContain('hunter2');
     expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('hunter2');
+    expect(JSON.stringify(errorSpy.mock.calls)).toContain('Error');
   });
 
   it('handles non-Error throwables', () => {
