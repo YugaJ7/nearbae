@@ -1,6 +1,6 @@
 # 01 — Sign-in (Google & Email Link)
 
-Authenticates the user with Firebase Auth (either via `google_sign_in` v7 or passwordless email link), exchanges the Firebase ID token for a backend session at `POST /v1/auth/session`, checks legal versions, registers the FCM device token, and connects Socket.IO.
+Authenticates the user with Firebase Auth (either via `google_sign_in` v7 or passwordless email link) and exchanges the Firebase ID token for a backend session at `POST /v1/auth/session`. Legal acceptance and profile setup are shown when `needsOnboarding` flags are set (see [02-onboarding.md](02-onboarding.md)). FCM device registration and Socket.IO `/v1` connect are planned for later phases.
 
 ```mermaid
 sequenceDiagram
@@ -16,7 +16,7 @@ sequenceDiagram
     API-->>App: 200 AppConfig (minSupportedVersion, webUrls)
 
     alt Google sign-in (google_sign_in 7)
-        Note over App: GoogleSignIn.instance.initialize(serverClientId) at bootstrap
+        Note over App: GoogleSignIn.instance.initialize(serverClientId) lazily on first sign-in
         U->>App: Tap "Continue with Google"
         App->>App: GoogleSignIn.instance.authenticate() -> idToken
         App->>FA: signInWithCredential(GoogleAuthProvider.credential(idToken))
@@ -25,16 +25,16 @@ sequenceDiagram
         U->>App: Enter email and tap "Continue with email"
         App->>FA: sendSignInLinkToEmail(url: https://nearbae-in.web.app/auth/email-link, handleCodeInApp: true)
         FA-->>U: Email with link (served from nearbae-in.firebaseapp.com/__/auth/links)
-        App->>App: Store pending email in secure storage
+        App->>App: Store pending email (PendingEmailCubit / secure storage)
         U->>App: Tap link -> Android App Link opens App
         App->>FA: isSignInWithEmailLink(link)
         alt Invalid or expired link
             App-->>U: Show link expired / invalid screen
         else Valid link
             alt Pending email present on device
-                App->>App: Read pending email from secure storage
+                App->>App: Read pending email from PendingEmailCubit
             else Opened on another device (no pending email)
-                App-->>U: Ask for email again
+                App-->>U: EmailLinkNeedsEmail -> ask for email again
                 U->>App: Re-enter email
             end
             App->>FA: signInWithEmailLink(email, link)
@@ -45,20 +45,11 @@ sequenceDiagram
     App->>API: POST /v1/auth/session (Bearer Firebase ID token, X-Firebase-AppCheck)
     API->>FA: verifyIdToken(token, checkRevoked: true)
     FA-->>API: Decoded token (uid, email, email_verified, sign_in_provider)
-    API->>DB: Find or create user by firebaseUid and auto-join circles if email_verified
+    API->>DB: Find or create user by firebaseUid (requires verified email; rejects suspended/deleted)
     DB-->>API: User doc + needsOnboarding flags
-    API-->>App: 200 / 201 SessionResponse (profile, needsOnboarding)
+    API-->>App: 200 (existing) / 201 (new) SessionResponse (user, needsOnboarding, isNewUser, autoJoinedCircleIds: [])
 
-    App->>API: GET /v1/legal/current
-    API-->>App: 200 LegalCurrent (termsVersion, privacyVersion)
-
-    opt needsOnboarding is false and legal versions match
-        App->>API: POST /v1/me/devices (FCM token)
-        API->>DB: Upsert deviceTokens
-        API-->>App: 204 No Content
-        App->>SIO: Connect WSS /v1 (auth: token, appCheck)
-        SIO-->>App: Connected (joined user:{userId}, and group:{groupId} if active)
-    end
+    Note over App: Phase 2 stops here; needsLegal/needsProfile drive onboarding (02-onboarding.md).<br/>FCM registration (POST /v1/me/devices) and Socket.IO /v1 are wired in later phases.
 ```
 
 ## References

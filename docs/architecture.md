@@ -33,7 +33,7 @@ flowchart LR
       DRIFT["drift DB<br/>cache + chat outbox"]
       SEC["flutter_secure_storage"]
       FCMC["firebase_messaging<br/>+ local notifications"]
-      GLOBAL["Global blocs: AuthBloc · SessionBloc ·<br/>ThemeCubit · ConnectivityCubit · ServerStatusCubit"]
+      GLOBAL["Global state: SessionBloc · ThemeCubit ·<br/>ConnectivityCubit · ServerStatusCubit<br/>(auth feature: SignInCubit · EmailLinkCubit)"]
     end
     UI --> DOM --> DATA --> CORE
   end
@@ -144,15 +144,16 @@ sequenceDiagram
   B->>B: map failure.code → ARB message → state
 ```
 
-**Interceptor chain (app, in order):**
+**Interceptor chain (app, in order — `lib/core/network/dio_factory.dart`):**
 
 | # | Interceptor | Behaviour |
 |---|---|---|
-| 1 | RequestId | Adds `X-Request-Id` (UUID v7). It is logged on both sides and attached to Crashlytics non-fatals. |
-| 2 | Auth | Attaches the Firebase ID token. On `401 UNAUTHENTICATED`, it force-refreshes the token and **retries once**. If that fails, `AuthBloc` signs the user out. |
-| 3 | AppCheck | Attaches `X-Firebase-AppCheck` (debug provider in debug builds, Play Integrity in profile/release). |
-| 4 | Retry | Retries network errors, timeouts, 502/503/504 and `SERVER_WAKING` with exponential backoff and jitter (1, 2, 4, 8, 16, 29 s ≈ 60 s total). It retries only **idempotent** calls: GET/PUT/DELETE, and POSTs that carry an `Idempotency-Key` or `clientMessageId`. It notifies `ServerStatusCubit`. |
-| 5 | Logging | Debug builds only. Redacts the `Authorization` and App Check headers and the body fields `upiId`, `email`, `location`. |
+| 1 | `RequestHeadersInterceptor` | Adds `X-App-Version` and a random `X-Request-Id` (32 hex chars) unless the caller set one. |
+| 2 | `AuthInterceptor` | Strips auth headers first, then attaches `Authorization: Bearer <ID token>` and `X-Firebase-AppCheck` **to the API origin only**. On `401 UNAUTHENTICATED` (when not already replayed and body is not `FormData`/`Stream`), performs **one** forced ID token refresh (shared across concurrent 401s) and replays the request. |
+| 3 | `ServerStatusInterceptor` | Reports slow/unreachable responses to `ServerStatusCubit`. |
+| 4 | `RetryInterceptor` | Retries connection errors, timeouts and 502/503/504 with backoff 1, 2, 4, 8, 16 s for up to 60 s (Render cold start). Only GET/HEAD/OPTIONS or requests with an `Idempotency-Key`; 4xx never. |
+
+No logging interceptor is installed (tokens and PII must never be logged).
 
 **Server cross-cutting (spec §6.2):**
 - **Error format:** `{ "error": { "code", "message", "details" } }`. Codes are stable and listed in OpenAPI `ErrorCode`.
@@ -179,7 +180,7 @@ flowchart TD
   Signed -- no --> SignIn[Sign in screen]
   SignIn --> G[Continue with Google]
   SignIn --> E[Continue with email]
-  G --> GI["GoogleSignIn.instance.initialize(serverClientId) once at bootstrap<br/>authenticate() → idToken"]
+  G --> GI["GoogleSignIn.instance.initialize(serverClientId) lazily on first sign-in<br/>authenticate() → idToken"]
   GI --> GC["GoogleAuthProvider.credential(idToken) → signInWithCredential"]
   E --> EM["Enter email → sendSignInLinkToEmail(ActionCodeSettings:<br/>url=https://nearbae-in.web.app/auth/email-link, handleCodeInApp=true,<br/>androidPackageName=com.nearbae.app; linkDomain omitted)"]
   EM --> Store["Store pending email (secure storage)"] --> Check["Check your email<br/>(Open mail app · resend after 30 s)"]
@@ -200,6 +201,16 @@ flowchart TD
   Flags -- none --> Home([Home])
   Legal --> Profile --> Circle --> Loc --> Home
 ```
+
+**Client state & redirect rules (Phase 2):**
+- **Auth cubits (`features/auth`):** `SignInCubit` drives Google sign-in; `EmailLinkCubit` handles incoming email links (reading pending email from `PendingEmailCubit` or emitting `EmailLinkNeedsEmail` on another device).
+- **`SessionBloc` states (`features/session`):** `SessionUnknown` → `SessionSignedOut` | `SessionStarting` → `SessionReady(user, onboarding, isSubmitting, actionFailure)` | `SessionFailed(failure)`. Backend errors `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DELETED`, `EMAIL_NOT_VERIFIED`, and `FORBIDDEN` trigger Firebase sign-out while keeping `SessionFailed` visible.
+- **Redirect rules (`sessionRedirect`):**
+  - `SessionUnknown` → `/splash`.
+  - `SessionSignedOut` / `SessionFailed` / `SessionStarting` → stay on public routes (splash, onboarding, sign-in, email entry, check email, link confirm/invalid, legal terms/privacy); otherwise → `/sign-in`.
+  - `SessionReady` with `needsLegal` → legal gate (`/legal/accept`, `/legal/terms`, `/legal/privacy`).
+  - `SessionReady` with `needsProfile` → `/profile/setup`.
+  - `SessionReady` (gates cleared) → legal Terms/Privacy stay readable; public/gate routes redirect to home (`/`).
 
 **Details:**
 - The server **never** trusts client claims. It reads `email`, `email_verified`, `firebase.sign_in_provider` and the custom claim `admin` from the verified token. The `admin` claim counts only if the UID is also in the server env `ADMIN_UIDS` (ADR 0025).
