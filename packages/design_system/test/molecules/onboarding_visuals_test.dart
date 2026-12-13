@@ -62,6 +62,13 @@ void main() {
           of: find.byType(NbRadarPing),
           matching: find.byType(CustomPaint),
         );
+        expect(
+          find.descendant(
+            of: find.byType(NbRadarPing),
+            matching: find.byType(RepaintBoundary),
+          ),
+          findsWidgets,
+        );
         final initialPainter = tester.widget<CustomPaint>(paintFinder).painter;
 
         await tester.pump(const Duration(milliseconds: 1200));

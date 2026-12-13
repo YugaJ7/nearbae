@@ -105,11 +105,8 @@ class _OnboardingViewState extends State<_OnboardingView> {
                   ),
                 ),
                 if (!isLast)
-                  NbButton(
+                  _SkipButton(
                     label: l10n.onboarding_skip,
-                    variant: NbButtonVariant.text,
-                    isExpanded: false,
-                    compact: true,
                     onPressed: widget.onFinished,
                   ),
               ],
@@ -129,12 +126,22 @@ class _OnboardingViewState extends State<_OnboardingView> {
                   title: l10n.onboarding_neighbours_title,
                   body: l10n.onboarding_neighbours_body,
                   hint: l10n.onboarding_neighbours_hint,
+                  hintIcon: NbIcon(
+                    NbIcons.mapPin,
+                    size: NbSizes.iconSm,
+                    color: c.textWarning,
+                  ),
                 ),
                 NbOnboardingSlide(
                   illustration: const SafetyIllustration(),
                   title: l10n.onboarding_safely_title,
                   body: l10n.onboarding_safely_body,
                   hint: l10n.onboarding_safely_hint,
+                  hintIcon: NbIcon(
+                    NbIcons.shieldCheck,
+                    size: NbSizes.iconSm,
+                    color: c.textWarning,
+                  ),
                 ),
               ],
             ),
@@ -147,6 +154,48 @@ class _OnboardingViewState extends State<_OnboardingView> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SkipButton extends StatelessWidget {
+  const new({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nbColors;
+    final t = context.nbText;
+
+    return Semantics(
+      button: true,
+      enabled: true,
+      child: NbPressable(
+        onTap: onPressed,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: NbSizes.minTapTarget,
+            minWidth: NbSizes.minTapTarget,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: NbSpacing.md,
+              vertical: NbSpacing.sm,
+            ),
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: t.bodyStrong.copyWith(color: c.textPrimary),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

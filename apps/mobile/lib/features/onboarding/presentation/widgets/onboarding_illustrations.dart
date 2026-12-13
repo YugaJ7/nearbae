@@ -7,82 +7,24 @@ class FeeIllustration extends StatelessWidget {
   /// Creates the receipt illustration.
   const new({super.key});
 
-  static const double _receiptWidth = 156;
-  static const double _receiptHeight = 132;
-  static const double _lineHeight = 8;
-  static const double _lineWideFactor = 0.72;
-  static const double _lineNarrowFactor = 0.48;
-  static const double _strokeWidth = 2;
+  static const double _maxHeight = 290;
+  static const double _aspectRatio = 342 / _maxHeight;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.nbColors;
     final l10n = context.l10n;
 
     return Semantics(
       label: l10n.onboarding_fee_illustration_label,
       image: true,
       child: ExcludeSemantics(
-        child: NbMapBackdrop(
-          child: Center(
-            child: Container(
-              width: _receiptWidth,
-              height: _receiptHeight,
-              padding: const EdgeInsets.all(NbSpacing.lg),
-              decoration: BoxDecoration(
-                color: c.illustrationPaper,
-                borderRadius: NbRadius.all(NbRadius.md),
-                border: Border.all(
-                  color: c.illustrationInk,
-                  width: _strokeWidth,
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Align(
-                    alignment: Alignment.topRight,
-                    child: NbIcon(
-                      NbIcons.plus,
-                      color: c.illustrationCoral,
-                    ),
-                  ),
-                  _ReceiptBar(color: c.borderDefault, factor: _lineWideFactor),
-                  _ReceiptBar(
-                    color: c.borderDefault,
-                    factor: _lineNarrowFactor,
-                  ),
-                  _ReceiptBar(
-                    color: c.illustrationCoral,
-                    factor: _lineWideFactor,
-                  ),
-                ],
-              ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: _maxHeight),
+          child: const NbMapBackdrop(
+            aspectRatio: _aspectRatio,
+            child: Center(
+              child: NbReceiptIllustration(),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ReceiptBar extends StatelessWidget {
-  const new({required this.color, required this.factor});
-
-  final Color color;
-  final double factor;
-
-  @override
-  Widget build(BuildContext context) {
-    return FractionallySizedBox(
-      widthFactor: factor,
-      child: SizedBox(
-        height: FeeIllustration._lineHeight,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: NbRadius.all(NbRadius.full),
           ),
         ),
       ),
