@@ -5,10 +5,7 @@ import 'package:meta/meta.dart';
 @immutable
 final class LegalAcceptanceState {
   /// Creates a [LegalAcceptanceState].
-  const new({
-    this.ageConfirmed = false,
-    this.termsAccepted = false,
-  });
+  const new({this.ageConfirmed = false, this.termsAccepted = false});
 
   /// Whether the user has confirmed they are 18 years or older.
   final bool ageConfirmed;
@@ -20,10 +17,7 @@ final class LegalAcceptanceState {
   bool get canContinue => ageConfirmed && termsAccepted;
 
   /// Returns a copy with the specified fields updated.
-  LegalAcceptanceState copyWith({
-    bool? ageConfirmed,
-    bool? termsAccepted,
-  }) {
+  LegalAcceptanceState copyWith({bool? ageConfirmed, bool? termsAccepted}) {
     return LegalAcceptanceState(
       ageConfirmed: ageConfirmed ?? this.ageConfirmed,
       termsAccepted: termsAccepted ?? this.termsAccepted,

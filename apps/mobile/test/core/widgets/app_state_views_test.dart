@@ -145,9 +145,7 @@ void main() {
       (tester) async {
         var retryCount = 0;
         await tester.pumpWidget(
-          _wrap(
-            child: ServerWakingStateView(onRetry: () => retryCount++),
-          ),
+          _wrap(child: ServerWakingStateView(onRetry: () => retryCount++)),
         );
         await tester.pumpAndSettle();
 

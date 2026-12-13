@@ -157,8 +157,8 @@ effective_date: "1 Jan 2026"
 
     test('parses real web/legal/terms.md and privacy.md', () {
       final termsSource = File('../../web/legal/terms.md').readAsStringSync();
-      final privacySource =
-          File('../../web/legal/privacy.md').readAsStringSync();
+      final privacySource = File('../../web/legal/privacy.md')
+          .readAsStringSync();
 
       final terms = parseLegalMarkdown(termsSource);
       final privacy = parseLegalMarkdown(privacySource);

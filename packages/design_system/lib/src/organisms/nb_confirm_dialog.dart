@@ -75,14 +75,8 @@ class NbConfirmDialog extends StatelessWidget {
         NbSpacing.lg,
         NbSpacing.md,
       ),
-      title: Text(
-        title,
-        style: t.titleLarge.copyWith(color: c.textPrimary),
-      ),
-      content: Text(
-        message,
-        style: t.bodyDefault.copyWith(color: c.textMuted),
-      ),
+      title: Text(title, style: t.titleLarge.copyWith(color: c.textPrimary)),
+      content: Text(message, style: t.bodyDefault.copyWith(color: c.textMuted)),
       actions: [
         NbButton(
           label: cancelLabel,

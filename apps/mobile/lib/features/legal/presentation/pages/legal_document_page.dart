@@ -12,11 +12,7 @@ class LegalDocumentPage extends StatefulWidget {
   ///
   /// An optional [bundle] may be provided for testing; defaults to
   /// [DefaultAssetBundle.of].
-  const new({
-    required this.document,
-    this.bundle,
-    super.key,
-  });
+  const new({required this.document, this.bundle, super.key});
 
   /// Which legal document to load and display.
   final LegalDocument document;

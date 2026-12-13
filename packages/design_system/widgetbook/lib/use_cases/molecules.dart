@@ -288,15 +288,8 @@ List<WidgetbookComponent> moleculeComponents() => [
   component('NbPageDots', [
     useCase('Playground', (context) {
       final k = context.knobs;
-      final count = k.int.slider(
-        label: 'count',
-        initialValue: 3,
-        max: 5,
-      );
-      final index = k.int.slider(
-        label: 'index',
-        max: 4,
-      );
+      final count = k.int.slider(label: 'count', initialValue: 3, max: 5);
+      final index = k.int.slider(label: 'index', max: 4);
       return NbPageDots(
         count: count,
         index: index,
@@ -429,10 +422,7 @@ List<WidgetbookComponent> moleculeComponents() => [
           ),
           const SizedBox(height: NbSpacing.lg),
           const NbChoiceChipGroup<String>(
-            options: [
-              ('a', 'Option A'),
-              ('b', 'Option B'),
-            ],
+            options: [('a', 'Option A'), ('b', 'Option B')],
             selected: 'a',
             onSelected: null,
           ),
@@ -444,9 +434,7 @@ List<WidgetbookComponent> moleculeComponents() => [
     useCase(
       'With logo overlay',
       (_) => const NbMapBackdrop(
-        child: Center(
-          child: NbLogo(semanticLabel: 'Nearbae'),
-        ),
+        child: Center(child: NbLogo(semanticLabel: 'Nearbae')),
       ),
     ),
   ]),
@@ -454,9 +442,7 @@ List<WidgetbookComponent> moleculeComponents() => [
     useCase(
       'Around logo',
       (_) => const Center(
-        child: NbRadarPing(
-          child: NbLogo(semanticLabel: 'Nearbae'),
-        ),
+        child: NbRadarPing(child: NbLogo(semanticLabel: 'Nearbae')),
       ),
     ),
   ]),

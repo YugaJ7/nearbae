@@ -9,10 +9,6 @@ void main() {
   mobileScreenGoldenTest(
     'ProfileSetupPage',
     fileName: 'profile_setup_page',
-    scenarios: {
-      'default': () => const ProfileSetupPage(
-        onSubmit: _noopDraft,
-      ),
-    },
+    scenarios: {'default': () => const ProfileSetupPage(onSubmit: _noopDraft)},
   );
 }

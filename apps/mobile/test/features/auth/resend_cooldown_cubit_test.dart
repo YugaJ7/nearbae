@@ -16,9 +16,7 @@ void main() {
 
     test('counts down 1 s at a time to 0 and enables canResend', () {
       fakeAsync((async) {
-        final cubit = ResendCooldownCubit(
-          cooldown: const Duration(seconds: 3),
-        );
+        final cubit = ResendCooldownCubit(cooldown: const Duration(seconds: 3));
         addTearDown(cubit.close);
 
         cubit.start();
@@ -45,9 +43,7 @@ void main() {
 
     test('re-arms cooldown when start is called again', () {
       fakeAsync((async) {
-        final cubit = ResendCooldownCubit(
-          cooldown: const Duration(seconds: 3),
-        );
+        final cubit = ResendCooldownCubit(cooldown: const Duration(seconds: 3));
         addTearDown(cubit.close);
 
         cubit.start();
@@ -70,9 +66,7 @@ void main() {
     test('cancels active subscription in close()', () {
       fakeAsync((async) {
         final emissions = <int>[];
-        final cubit = ResendCooldownCubit(
-          cooldown: const Duration(seconds: 5),
-        );
+        final cubit = ResendCooldownCubit(cooldown: const Duration(seconds: 5));
         final sub = cubit.stream.listen(emissions.add);
         addTearDown(sub.cancel);
 

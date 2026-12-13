@@ -17,10 +17,8 @@ Widget _wrapSignInPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
     home: SignInPage(
@@ -118,9 +116,7 @@ void main() {
     });
 
     testWidgets('meets tap target and header semantics', (tester) async {
-      await tester.pumpWidget(
-        _wrapSignInPage(onGoogle: () {}, onEmail: () {}),
-      );
+      await tester.pumpWidget(_wrapSignInPage(onGoogle: () {}, onEmail: () {}));
       await tester.pumpAndSettle();
 
       final headerSemantics = tester.getSemantics(

@@ -7,10 +7,7 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 class LinkInvalidPage extends StatelessWidget {
   /// Creates a [LinkInvalidPage] that calls [onSendNewLink] when the user
   /// requests a fresh sign-in link.
-  const new({
-    required this.onSendNewLink,
-    super.key,
-  });
+  const new({required this.onSendNewLink, super.key});
 
   /// Called when the user taps Send a new link.
   final VoidCallback onSendNewLink;

@@ -31,10 +31,8 @@ void main() {
     blocTest<LegalAcceptanceCubit, LegalAcceptanceState>(
       'toggling either checkbox off makes canContinue false',
       build: LegalAcceptanceCubit.new,
-      seed: () => const LegalAcceptanceState(
-        ageConfirmed: true,
-        termsAccepted: true,
-      ),
+      seed: () =>
+          const LegalAcceptanceState(ageConfirmed: true, termsAccepted: true),
       act: (cubit) {
         cubit
           ..setAgeConfirmed(false)

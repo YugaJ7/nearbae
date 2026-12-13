@@ -14,9 +14,8 @@ Widget _wrapSplash({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: disableAnimations,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: disableAnimations),
       child: child!,
     ),
     home: SplashPage(onGetStarted: onGetStarted),
@@ -32,10 +31,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nearbae'), findsOneWidget);
-    expect(
-      find.text('Your ₹50 craving, without the ₹30 fee.'),
-      findsOneWidget,
-    );
+    expect(find.text('Your ₹50 craving, without the ₹30 fee.'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
 
     await tester.tap(find.text('Get started'));

@@ -18,10 +18,8 @@ Widget _wrapEmailEntryPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
     home: EmailEntryPage(
@@ -48,10 +46,8 @@ Widget _wrapCheckEmailPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
     home: CheckEmailPage(
@@ -72,9 +68,7 @@ void main() {
     ) async {
       final submitted = <String>[];
 
-      await tester.pumpWidget(
-        _wrapEmailEntryPage(onSubmit: submitted.add),
-      );
+      await tester.pumpWidget(_wrapEmailEntryPage(onSubmit: submitted.add));
       await tester.pumpAndSettle();
 
       expect(find.text('Enter a valid email address.'), findsNothing);
@@ -92,9 +86,7 @@ void main() {
     ) async {
       final submitted = <String>[];
 
-      await tester.pumpWidget(
-        _wrapEmailEntryPage(onSubmit: submitted.add),
-      );
+      await tester.pumpWidget(_wrapEmailEntryPage(onSubmit: submitted.add));
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(NbInput), '  Asha@Nearbae.IN  ');
@@ -322,9 +314,7 @@ void main() {
 
         expect(
           tester
-              .getSize(
-                find.widgetWithText(NbButton, l10n.auth_check_open_mail),
-              )
+              .getSize(find.widgetWithText(NbButton, l10n.auth_check_open_mail))
               .height,
           greaterThanOrEqualTo(48),
         );

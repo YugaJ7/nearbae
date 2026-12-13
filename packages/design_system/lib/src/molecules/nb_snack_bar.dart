@@ -9,10 +9,7 @@ import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 /// nearest [ScaffoldMessenger].
 abstract final class NbSnackBar {
   /// Builds a tokenized floating [SnackBar] displaying [message].
-  static SnackBar build(
-    BuildContext context, {
-    required String message,
-  }) {
+  static SnackBar build(BuildContext context, {required String message}) {
     final c = context.nbColors;
     final t = context.nbText;
 
@@ -20,9 +17,7 @@ abstract final class NbSnackBar {
       behavior: SnackBarBehavior.floating,
       elevation: 0,
       backgroundColor: c.bgInverse,
-      shape: RoundedRectangleBorder(
-        borderRadius: NbRadius.all(NbRadius.lg),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: NbRadius.all(NbRadius.lg)),
       padding: const EdgeInsets.symmetric(
         horizontal: NbSpacing.lg,
         vertical: NbSpacing.md,

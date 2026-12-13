@@ -7,10 +7,7 @@ import 'package:nearbae/features/auth/domain/auth_repository.dart';
 /// State for the Google sign-in action on the sign-in screen.
 @immutable
 final class SignInState {
-  const new({
-    this.isBusy = false,
-    this.failure,
-  });
+  const new({this.isBusy = false, this.failure});
 
   /// Whether a sign-in request is currently running.
   final bool isBusy;

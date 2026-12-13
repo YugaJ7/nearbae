@@ -124,9 +124,8 @@ void main() {
     });
 
     test('returns Err(ApiFailure) on 4xx response', () async {
-      when(
-        () => authClient.createSession(),
-      ).thenThrow(_apiError(401, 'UNAUTHENTICATED'));
+      when(() => authClient.createSession())
+          .thenThrow(_apiError(401, 'UNAUTHENTICATED'));
 
       final result = await repository.startSession();
 
@@ -154,10 +153,7 @@ void main() {
       final result = await repository.fetchMe();
 
       expect(result, isA<Ok<SessionUser, AppFailure>>());
-      expect(
-        (result as Ok<SessionUser, AppFailure>).value.displayName,
-        'Asha',
-      );
+      expect((result as Ok<SessionUser, AppFailure>).value.displayName, 'Asha');
     });
 
     test('returns Err(ApiFailure) on 4xx response', () async {
@@ -184,9 +180,8 @@ void main() {
 
   group('acceptLegal', () {
     test('sends ageConfirmed true and returns Ok(SessionUser)', () async {
-      when(
-        () => meClient.acceptLegal(body: any(named: 'body')),
-      ).thenAnswer((_) async => _buildMe());
+      when(() => meClient.acceptLegal(body: any(named: 'body')))
+          .thenAnswer((_) async => _buildMe());
 
       final result = await repository.acceptLegal(
         termsVersion: '2026-01-01',
@@ -194,21 +189,19 @@ void main() {
       );
 
       expect(result, isA<Ok<SessionUser, AppFailure>>());
-      final captured = verify(
-        () => meClient.acceptLegal(body: captureAny(named: 'body')),
-      ).captured.single as LegalAcceptanceRequest;
+      final captured =
+          verify(() => meClient.acceptLegal(body: captureAny(named: 'body')))
+                  .captured
+                  .single
+              as LegalAcceptanceRequest;
       expect(captured.termsVersion, '2026-01-01');
       expect(captured.privacyVersion, '2026-01-02');
-      expect(
-        captured.ageConfirmed,
-        LegalAcceptanceRequestAgeConfirmed.true2,
-      );
+      expect(captured.ageConfirmed, LegalAcceptanceRequestAgeConfirmed.true2);
     });
 
     test('returns Err(ApiFailure) on 409 outdated version', () async {
-      when(
-        () => meClient.acceptLegal(body: any(named: 'body')),
-      ).thenThrow(_apiError(409, 'LEGAL_VERSION_OUTDATED'));
+      when(() => meClient.acceptLegal(body: any(named: 'body')))
+          .thenThrow(_apiError(409, 'LEGAL_VERSION_OUTDATED'));
 
       final result = await repository.acceptLegal(
         termsVersion: 'old',
@@ -224,9 +217,8 @@ void main() {
     });
 
     test('returns Err(NetworkFailure) on connection error', () async {
-      when(
-        () => meClient.acceptLegal(body: any(named: 'body')),
-      ).thenThrow(_networkError());
+      when(() => meClient.acceptLegal(body: any(named: 'body')))
+          .thenThrow(_networkError());
 
       final result = await repository.acceptLegal(
         termsVersion: 'v1',
@@ -246,9 +238,7 @@ void main() {
     );
 
     test('sends mapped UpdateMeRequest and returns Ok(SessionUser)', () async {
-      when(
-        () => meClient.updateMe(body: any(named: 'body')),
-      ).thenAnswer(
+      when(() => meClient.updateMe(body: any(named: 'body'))).thenAnswer(
         (_) async => _buildMe(
           name: 'Riya',
           gender: Gender.preferNot,
@@ -260,9 +250,11 @@ void main() {
       final result = await repository.updateProfile(draft);
 
       expect(result, isA<Ok<SessionUser, AppFailure>>());
-      final captured = verify(
-        () => meClient.updateMe(body: captureAny(named: 'body')),
-      ).captured.single as UpdateMeRequest;
+      final captured =
+          verify(() => meClient.updateMe(body: captureAny(named: 'body')))
+                  .captured
+                  .single
+              as UpdateMeRequest;
       expect(captured.name, 'Riya');
       expect(captured.gender, Gender.preferNot);
       expect(
@@ -273,9 +265,8 @@ void main() {
     });
 
     test('returns Err(ApiFailure) on 403 response', () async {
-      when(
-        () => meClient.updateMe(body: any(named: 'body')),
-      ).thenThrow(_apiError(403, 'LEGAL_ACCEPTANCE_REQUIRED'));
+      when(() => meClient.updateMe(body: any(named: 'body')))
+          .thenThrow(_apiError(403, 'LEGAL_ACCEPTANCE_REQUIRED'));
 
       final result = await repository.updateProfile(draft);
 
@@ -288,9 +279,8 @@ void main() {
     });
 
     test('returns Err(NetworkFailure) on connection error', () async {
-      when(
-        () => meClient.updateMe(body: any(named: 'body')),
-      ).thenThrow(_networkError());
+      when(() => meClient.updateMe(body: any(named: 'body')))
+          .thenThrow(_networkError());
 
       final result = await repository.updateProfile(draft);
 
@@ -322,9 +312,8 @@ void main() {
     });
 
     test('returns Err(ApiFailure) on bad response', () async {
-      when(
-        () => legalClient.getCurrentLegal(),
-      ).thenThrow(_apiError(503, 'SERVICE_UNAVAILABLE'));
+      when(() => legalClient.getCurrentLegal())
+          .thenThrow(_apiError(503, 'SERVICE_UNAVAILABLE'));
 
       final result = await repository.fetchLegalVersions();
 

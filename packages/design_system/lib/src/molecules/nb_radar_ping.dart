@@ -8,11 +8,7 @@ import 'package:nearbae_design_system/src/tokens/nb_motion.dart';
 /// motion is enabled, a single static faint ring is drawn and no ticker runs.
 class NbRadarPing extends StatefulWidget {
   /// Creates an animated radar ping surrounding [child].
-  const new({
-    required this.child,
-    this.size = defaultSize,
-    super.key,
-  });
+  const new({required this.child, this.size = defaultSize, super.key});
 
   /// Default diameter of the radar ping area.
   static const double defaultSize = 220;
@@ -34,10 +30,7 @@ class _NbRadarPingState extends State<NbRadarPing>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: NbMotion.radar,
-    );
+    _controller = AnimationController(vsync: this, duration: NbMotion.radar);
   }
 
   @override

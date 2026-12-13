@@ -1,4 +1,5 @@
 import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -18,10 +19,8 @@ Widget _wrapPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) {
-      final data = MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      );
+      final data = MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler);
       return MediaQuery(data: data, child: child!);
     },
     home: ProfileSetupPage(
@@ -54,9 +53,7 @@ void main() {
     );
     expect(find.text('UPI ID · Optional'), findsOneWidget);
     expect(
-      find.text(
-        'Payments go directly to the host in your chosen UPI app.',
-      ),
+      find.text('Payments go directly to the host in your chosen UPI app.'),
       findsOneWidget,
     );
     expect(find.text('Continue'), findsOneWidget);
@@ -130,10 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(submittedCount, 0);
-    expect(
-      find.text('Enter a valid UPI ID, like name@bank.'),
-      findsOneWidget,
-    );
+    expect(find.text('Enter a valid UPI ID, like name@bank.'), findsOneWidget);
   });
 
   testWidgets('avatar initial follows the typed name', (tester) async {
@@ -181,10 +175,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      _wrapPage(
-        onSubmit: (_) {},
-        textScaler: const TextScaler.linear(1.3),
-      ),
+      _wrapPage(onSubmit: (_) {}, textScaler: const TextScaler.linear(1.3)),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

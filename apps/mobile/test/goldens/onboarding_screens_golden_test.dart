@@ -10,20 +10,12 @@ void main() {
     'SplashPage',
     fileName: 'splash_page',
     hasInfiniteAnimation: true,
-    scenarios: {
-      'default': () => const SplashPage(
-        onGetStarted: _noop,
-      ),
-    },
+    scenarios: {'default': () => const SplashPage(onGetStarted: _noop)},
   );
 
   mobileScreenGoldenTest(
     'OnboardingPage',
     fileName: 'onboarding_page',
-    scenarios: {
-      'default': () => const OnboardingPage(
-        onFinished: _noop,
-      ),
-    },
+    scenarios: {'default': () => const OnboardingPage(onFinished: _noop)},
   );
 }

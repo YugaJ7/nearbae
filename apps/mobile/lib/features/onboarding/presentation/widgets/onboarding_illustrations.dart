@@ -22,9 +22,7 @@ class FeeIllustration extends StatelessWidget {
           constraints: const BoxConstraints(maxHeight: _maxHeight),
           child: const NbMapBackdrop(
             aspectRatio: _aspectRatio,
-            child: Center(
-              child: NbReceiptIllustration(),
-            ),
+            child: Center(child: NbReceiptIllustration()),
           ),
         ),
       ),

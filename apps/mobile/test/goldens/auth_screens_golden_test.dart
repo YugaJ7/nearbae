@@ -14,21 +14,14 @@ void main() {
     'SignInPage',
     fileName: 'sign_in_page',
     scenarios: {
-      'default': () => const SignInPage(
-        onGoogle: _noop,
-        onEmail: _noop,
-      ),
+      'default': () => const SignInPage(onGoogle: _noop, onEmail: _noop),
     },
   );
 
   mobileScreenGoldenTest(
     'EmailEntryPage',
     fileName: 'email_entry_page',
-    scenarios: {
-      'default': () => const EmailEntryPage(
-        onSubmit: _noopString,
-      ),
-    },
+    scenarios: {'default': () => const EmailEntryPage(onSubmit: _noopString)},
   );
 
   mobileScreenGoldenTest(
@@ -47,20 +40,14 @@ void main() {
   mobileScreenGoldenTest(
     'LinkInvalidPage',
     fileName: 'link_invalid_page',
-    scenarios: {
-      'default': () => const LinkInvalidPage(
-        onSendNewLink: _noop,
-      ),
-    },
+    scenarios: {'default': () => const LinkInvalidPage(onSendNewLink: _noop)},
   );
 
   mobileScreenGoldenTest(
     'LinkConfirmEmailPage',
     fileName: 'link_confirm_email_page',
     scenarios: {
-      'default': () => const LinkConfirmEmailPage(
-        onSubmit: _noopString,
-      ),
+      'default': () => const LinkConfirmEmailPage(onSubmit: _noopString),
     },
   );
 }

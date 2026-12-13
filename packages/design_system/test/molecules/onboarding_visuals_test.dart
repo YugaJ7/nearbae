@@ -12,9 +12,7 @@ void main() {
     testWidgets('NbMapBackdrop renders its child overlay', (tester) async {
       await tester.pumpWidget(
         nbTestApp(
-          const NbMapBackdrop(
-            child: Center(child: Text('Map Overlay')),
-          ),
+          const NbMapBackdrop(child: Center(child: Text('Map Overlay'))),
         ),
       );
 
@@ -29,9 +27,7 @@ void main() {
           nbTestApp(
             const MediaQuery(
               data: MediaQueryData(disableAnimations: true),
-              child: NbRadarPing(
-                child: NbLogo(semanticLabel: 'Nearbae'),
-              ),
+              child: NbRadarPing(child: NbLogo(semanticLabel: 'Nearbae')),
             ),
           ),
         );
@@ -49,9 +45,7 @@ void main() {
           nbTestApp(
             const MediaQuery(
               data: MediaQueryData(),
-              child: NbRadarPing(
-                child: NbLogo(semanticLabel: 'Nearbae'),
-              ),
+              child: NbRadarPing(child: NbLogo(semanticLabel: 'Nearbae')),
             ),
           ),
         );
@@ -75,10 +69,7 @@ void main() {
 
         final updatedPainter = tester.widget<CustomPaint>(paintFinder).painter;
         expect(updatedPainter, isNotNull);
-        expect(
-          updatedPainter!.shouldRepaint(initialPainter!),
-          isTrue,
-        );
+        expect(updatedPainter!.shouldRepaint(initialPainter!), isTrue);
 
         // Unmount and verify controller disposes without exceptions.
         await tester.pumpWidget(const SizedBox.shrink());
@@ -93,9 +84,7 @@ void main() {
       fileName: 'onboarding_map_backdrop',
       scenarios: {
         'with logo': () => const NbMapBackdrop(
-          child: Center(
-            child: NbLogo(semanticLabel: 'Nearbae'),
-          ),
+          child: Center(child: NbLogo(semanticLabel: 'Nearbae')),
         ),
       },
     );
@@ -108,9 +97,7 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: true),
             child: const Center(
-              child: NbRadarPing(
-                child: NbLogo(semanticLabel: 'Nearbae'),
-              ),
+              child: NbRadarPing(child: NbLogo(semanticLabel: 'Nearbae')),
             ),
           ),
         ),

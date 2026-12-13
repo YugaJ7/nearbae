@@ -51,9 +51,7 @@ Future<void> _loadNbFonts() async {
   for (final MapEntry(:key, :value) in families.entries) {
     final loader = FontLoader('packages/$nbPackage/$key');
     for (final file in value) {
-      loader.addFont(
-        rootBundle.load('packages/$nbPackage/assets/fonts/$file'),
-      );
+      loader.addFont(rootBundle.load('packages/$nbPackage/assets/fonts/$file'));
     }
     await loader.load();
   }

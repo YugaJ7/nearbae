@@ -265,9 +265,8 @@ void main() {
     blocTest<SessionBloc, SessionState>(
       'emits actionFailure when acceptLegal fails during SessionLegalAccepted',
       setUp: () {
-        when(() => sessionRepo.fetchLegalVersions()).thenAnswer(
-          (_) async => const Ok((terms: '1.0', privacy: '1.0')),
-        );
+        when(() => sessionRepo.fetchLegalVersions())
+            .thenAnswer((_) async => const Ok((terms: '1.0', privacy: '1.0')));
         when(
           () => sessionRepo.acceptLegal(
             termsVersion: '1.0',
@@ -276,8 +275,7 @@ void main() {
         ).thenAnswer((_) async => const Err(_failure));
       },
       build: buildBloc,
-      seed: () =>
-          const SessionReady(user: _user, onboarding: _onboardingLegal),
+      seed: () => const SessionReady(user: _user, onboarding: _onboardingLegal),
       act: (bloc) => bloc.add(const SessionLegalAccepted()),
       expect: () => [
         const SessionReady(

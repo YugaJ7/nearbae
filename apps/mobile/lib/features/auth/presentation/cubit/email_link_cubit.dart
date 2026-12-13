@@ -14,10 +14,8 @@ export 'package:nearbae/features/auth/presentation/cubit/email_link_state.dart';
 /// Drops concurrent submissions while a sign-in request is in flight.
 /// Never logs email addresses or link URIs.
 final class EmailLinkCubit extends Cubit<EmailLinkState> {
-  new({
-    required this._authRepository,
-    required this._pendingEmailCubit,
-  }) : super(const EmailLinkIdle());
+  new({required this._authRepository, required this._pendingEmailCubit})
+    : super(const EmailLinkIdle());
 
   final AuthRepository _authRepository;
   final PendingEmailCubit _pendingEmailCubit;

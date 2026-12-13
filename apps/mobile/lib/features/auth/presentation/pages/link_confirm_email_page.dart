@@ -11,11 +11,7 @@ class LinkConfirmEmailPage extends StatelessWidget {
   ///
   /// Calls [onSubmit] with a trimmed, lowercased valid email address. Shows a
   /// loading indicator and disables input while [isBusy] is true.
-  const new({
-    required this.onSubmit,
-    this.isBusy = false,
-    super.key,
-  });
+  const new({required this.onSubmit, this.isBusy = false, super.key});
 
   /// Called with the validated, trimmed, lowercased email address.
   final ValueChanged<String> onSubmit;
@@ -27,19 +23,13 @@ class LinkConfirmEmailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<EmailFormCubit>(
       create: (_) => EmailFormCubit(),
-      child: _LinkConfirmEmailView(
-        onSubmit: onSubmit,
-        isBusy: isBusy,
-      ),
+      child: _LinkConfirmEmailView(onSubmit: onSubmit, isBusy: isBusy),
     );
   }
 }
 
 class _LinkConfirmEmailView extends StatefulWidget {
-  const new({
-    required this.onSubmit,
-    required this.isBusy,
-  });
+  const new({required this.onSubmit, required this.isBusy});
 
   final ValueChanged<String> onSubmit;
   final bool isBusy;

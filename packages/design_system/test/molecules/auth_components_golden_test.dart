@@ -128,16 +128,10 @@ void main() {
       'NbPageDots',
       fileName: 'auth_page_dots',
       scenarios: {
-        'first of 3': () => const NbPageDots(
-          count: 3,
-          index: 0,
-          semanticLabel: 'Page 1 of 3',
-        ),
-        'middle of 3': () => const NbPageDots(
-          count: 3,
-          index: 1,
-          semanticLabel: 'Page 2 of 3',
-        ),
+        'first of 3': () =>
+            const NbPageDots(count: 3, index: 0, semanticLabel: 'Page 1 of 3'),
+        'middle of 3': () =>
+            const NbPageDots(count: 3, index: 1, semanticLabel: 'Page 2 of 3'),
       },
     );
 

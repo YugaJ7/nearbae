@@ -27,11 +27,7 @@ final class LegalText {
 @immutable
 final class LegalSpan {
   /// Creates a [LegalSpan].
-  const new({
-    required this.text,
-    this.bold = false,
-    this.linkUrl,
-  });
+  const new({required this.text, this.bold = false, this.linkUrl});
 
   /// Visible text content.
   final String text;
@@ -315,9 +311,7 @@ List<LegalSpan> _parseInline(String input, {bool bold = false}) {
           final linkText = input.substring(i + 1, mid);
           final url = input.substring(mid + 2, end);
           flushPlain();
-          spans.add(
-            LegalSpan(text: linkText, bold: bold, linkUrl: url),
-          );
+          spans.add(LegalSpan(text: linkText, bold: bold, linkUrl: url));
           i = end + 1;
           continue;
         }

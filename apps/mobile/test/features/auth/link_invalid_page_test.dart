@@ -14,10 +14,8 @@ Widget _wrapPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
     home: LinkInvalidPage(onSendNewLink: onSendNewLink),

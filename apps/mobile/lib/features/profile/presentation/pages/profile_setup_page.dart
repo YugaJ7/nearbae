@@ -297,14 +297,12 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
         NbAvatarColor.neutral => AvatarColorId.neutral,
       };
 
-  static String _avatarColorLabel(
-    AppLocalizations l10n,
-    NbAvatarColor color,
-  ) => switch (color) {
-    NbAvatarColor.blue => l10n.profile_avatar_colour_blue,
-    NbAvatarColor.amber => l10n.profile_avatar_colour_amber,
-    NbAvatarColor.teal => l10n.profile_avatar_colour_teal,
-    NbAvatarColor.coral => l10n.profile_avatar_colour_coral,
-    NbAvatarColor.neutral => l10n.profile_avatar_colour_neutral,
-  };
+  static String _avatarColorLabel(AppLocalizations l10n, NbAvatarColor color) =>
+      switch (color) {
+        NbAvatarColor.blue => l10n.profile_avatar_colour_blue,
+        NbAvatarColor.amber => l10n.profile_avatar_colour_amber,
+        NbAvatarColor.teal => l10n.profile_avatar_colour_teal,
+        NbAvatarColor.coral => l10n.profile_avatar_colour_coral,
+        NbAvatarColor.neutral => l10n.profile_avatar_colour_neutral,
+      };
 }

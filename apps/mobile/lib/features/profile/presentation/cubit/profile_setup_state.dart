@@ -69,6 +69,5 @@ final class ProfileSetupState {
           showErrors == other.showErrors);
 
   @override
-  int get hashCode =>
-      Object.hash(name, gender, avatarColor, upiId, showErrors);
+  int get hashCode => Object.hash(name, gender, avatarColor, upiId, showErrors);
 }

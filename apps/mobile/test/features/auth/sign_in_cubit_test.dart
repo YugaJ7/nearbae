@@ -18,16 +18,12 @@ void main() {
   blocTest<SignInCubit, SignInState>(
     'emits busy then idle on Google sign-in success',
     setUp: () {
-      when(() => authRepo.signInWithGoogle()).thenAnswer(
-        (_) async => const Ok(null),
-      );
+      when(() => authRepo.signInWithGoogle())
+          .thenAnswer((_) async => const Ok(null));
     },
     build: () => SignInCubit(authRepo),
     act: (cubit) => cubit.google(),
-    expect: () => [
-      const SignInState(isBusy: true),
-      const SignInState(),
-    ],
+    expect: () => [const SignInState(isBusy: true), const SignInState()],
   );
 
   blocTest<SignInCubit, SignInState>(
@@ -39,18 +35,14 @@ void main() {
     },
     build: () => SignInCubit(authRepo),
     act: (cubit) => cubit.google(),
-    expect: () => [
-      const SignInState(isBusy: true),
-      const SignInState(),
-    ],
+    expect: () => [const SignInState(isBusy: true), const SignInState()],
   );
 
   blocTest<SignInCubit, SignInState>(
     'emits busy then failure on non-cancelled error',
     setUp: () {
-      when(() => authRepo.signInWithGoogle()).thenAnswer(
-        (_) async => const Err(NetworkFailure()),
-      );
+      when(() => authRepo.signInWithGoogle())
+          .thenAnswer((_) async => const Err(NetworkFailure()));
     },
     build: () => SignInCubit(authRepo),
     act: (cubit) => cubit.google(),

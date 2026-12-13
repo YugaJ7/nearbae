@@ -71,10 +71,7 @@ void main() {
       final opened = <LegalDocument>[];
 
       await tester.pumpWidget(
-        _wrapAcceptancePage(
-          onAccepted: () {},
-          onOpenDocument: opened.add,
-        ),
+        _wrapAcceptancePage(onAccepted: () {}, onOpenDocument: opened.add),
       );
       await tester.pumpAndSettle();
 

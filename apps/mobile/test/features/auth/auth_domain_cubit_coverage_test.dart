@@ -16,10 +16,7 @@ void main() {
         const EmailLinkIdle().hashCode,
         equals(const EmailLinkIdle().hashCode),
       );
-      expect(
-        const EmailLinkSubmitting(),
-        equals(const EmailLinkSubmitting()),
-      );
+      expect(const EmailLinkSubmitting(), equals(const EmailLinkSubmitting()));
       expect(
         const EmailLinkSubmitting().hashCode,
         equals(const EmailLinkSubmitting().hashCode),

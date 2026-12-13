@@ -38,10 +38,7 @@ void mobileScreenGoldenTest(
                 child: SizedBox(
                   width: mobileGoldenSize.width,
                   height: mobileGoldenSize.height,
-                  child: GoldenScreenApp(
-                    theme: theme,
-                    child: value(),
-                  ),
+                  child: GoldenScreenApp(theme: theme, child: value()),
                 ),
               ),
         ],
@@ -78,10 +75,8 @@ class GoldenScreenApp extends StatelessWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, inner) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(
-          disableAnimations: true,
-          textScaler: textScaler,
-        ),
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: true, textScaler: textScaler),
         child: inner!,
       ),
       home: child,

@@ -192,52 +192,53 @@ void main() {
     testWidgets(
       'selects chip, exposes selected semantics, and disables when null',
       (tester) async {
-      final handle = tester.ensureSemantics();
-      String? picked;
+        final handle = tester.ensureSemantics();
+        String? picked;
 
-      await tester.pumpWidget(
-        nbTestApp(
-          NbChoiceChipGroup<String>(
-            options: const [
-              ('w', 'Woman'),
-              ('m', 'Man'),
-              ('nb', 'Non-binary'),
-              ('p', 'Prefer not to say'),
-            ],
-            selected: 'm',
-            onSelected: (v) => picked = v,
+        await tester.pumpWidget(
+          nbTestApp(
+            NbChoiceChipGroup<String>(
+              options: const [
+                ('w', 'Woman'),
+                ('m', 'Man'),
+                ('nb', 'Non-binary'),
+                ('p', 'Prefer not to say'),
+              ],
+              selected: 'm',
+              onSelected: (v) => picked = v,
+            ),
           ),
-        ),
-      );
+        );
 
-      final womanData = tester
-          .getSemantics(find.bySemanticsLabel('Woman'))
-          .getSemanticsData();
-      final manData = tester
-          .getSemantics(find.bySemanticsLabel('Man'))
-          .getSemanticsData();
+        final womanData = tester
+            .getSemantics(find.bySemanticsLabel('Woman'))
+            .getSemanticsData();
+        final manData = tester
+            .getSemantics(find.bySemanticsLabel('Man'))
+            .getSemanticsData();
 
-      expect(womanData.flagsCollection.isSelected, Tristate.isFalse);
-      expect(manData.flagsCollection.isSelected, Tristate.isTrue);
+        expect(womanData.flagsCollection.isSelected, Tristate.isFalse);
+        expect(manData.flagsCollection.isSelected, Tristate.isTrue);
 
-      await tester.tap(find.text('Woman'));
-      expect(picked, 'w');
+        await tester.tap(find.text('Woman'));
+        expect(picked, 'w');
 
-      // Disabled when onSelected is null.
-      picked = null;
-      await tester.pumpWidget(
-        nbTestApp(
-          const NbChoiceChipGroup<String>(
-            options: [('w', 'Woman'), ('m', 'Man')],
-            selected: 'm',
-            onSelected: null,
+        // Disabled when onSelected is null.
+        picked = null;
+        await tester.pumpWidget(
+          nbTestApp(
+            const NbChoiceChipGroup<String>(
+              options: [('w', 'Woman'), ('m', 'Man')],
+              selected: 'm',
+              onSelected: null,
+            ),
           ),
-        ),
-      );
-      await tester.tap(find.text('Woman'));
-      expect(picked, isNull);
-      handle.dispose();
-    });
+        );
+        await tester.tap(find.text('Woman'));
+        expect(picked, isNull);
+        handle.dispose();
+      },
+    );
   });
 
   group('NbAvatarColorPicker', () {
@@ -320,40 +321,29 @@ void main() {
     testWidgets(
       'uses passed semanticLabel and builds nothing when count == 0',
       (tester) async {
-      await tester.pumpWidget(
-        nbTestApp(
-          const NbPageDots(
-            count: 3,
-            index: 1,
-            semanticLabel: 'Page 2 of 3',
+        await tester.pumpWidget(
+          nbTestApp(
+            const NbPageDots(count: 3, index: 1, semanticLabel: 'Page 2 of 3'),
           ),
-        ),
-      );
-      expect(find.bySemanticsLabel('Page 2 of 3'), findsOneWidget);
+        );
+        expect(find.bySemanticsLabel('Page 2 of 3'), findsOneWidget);
 
-      await tester.pumpWidget(
-        nbTestApp(
-          const NbPageDots(
-            count: 0,
-            index: 0,
-            semanticLabel: 'No pages',
+        await tester.pumpWidget(
+          nbTestApp(
+            const NbPageDots(count: 0, index: 0, semanticLabel: 'No pages'),
           ),
-        ),
-      );
-      expect(find.byType(SizedBox), findsOneWidget);
-      expect(find.bySemanticsLabel('No pages'), findsNothing);
-    });
+        );
+        expect(find.byType(SizedBox), findsOneWidget);
+        expect(find.bySemanticsLabel('No pages'), findsNothing);
+      },
+    );
   });
 
   group('No overflow at 360 px width and 1.3x text scale', () {
     testWidgets('NbCheckbox does not overflow', (tester) async {
       await tester.pumpWidget(
         _constrained360(
-          NbCheckbox(
-            value: true,
-            onChanged: (_) {},
-            semanticLabel: 'Consent',
-          ),
+          NbCheckbox(value: true, onChanged: (_) {}, semanticLabel: 'Consent'),
         ),
       );
       expect(tester.takeException(), isNull);
@@ -399,19 +389,15 @@ void main() {
     testWidgets('NbPageDots does not overflow', (tester) async {
       await tester.pumpWidget(
         _constrained360(
-          const NbPageDots(
-            count: 5,
-            index: 2,
-            semanticLabel: 'Page 3 of 5',
-          ),
+          const NbPageDots(count: 5, index: 2, semanticLabel: 'Page 3 of 5'),
         ),
       );
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets(
-      'NbOnboardingSlide with long text and hint does not overflow',
-      (tester) async {
+    testWidgets('NbOnboardingSlide with long text and hint does not overflow', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _constrained360(
           const SizedBox(

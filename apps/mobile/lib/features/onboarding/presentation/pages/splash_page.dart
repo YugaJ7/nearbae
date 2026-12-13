@@ -39,9 +39,7 @@ class SplashPage extends StatelessWidget {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(NbSpacing.md),
-                          child: NbLogo(
-                            semanticLabel: l10n.splash_logo_label,
-                          ),
+                          child: NbLogo(semanticLabel: l10n.splash_logo_label),
                         ),
                       ),
                     ),

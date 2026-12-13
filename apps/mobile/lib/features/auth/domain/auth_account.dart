@@ -4,11 +4,7 @@ import 'package:meta/meta.dart';
 @immutable
 final class AuthAccount {
   /// Creates an immutable [AuthAccount].
-  const new({
-    required this.uid,
-    required this.emailVerified,
-    this.email,
-  });
+  const new({required this.uid, required this.emailVerified, this.email});
 
   final String uid;
   final String? email;

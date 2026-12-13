@@ -42,10 +42,8 @@ final class EmailLinkSendState {
 
 /// Sends passwordless sign-in links via [AuthRepository.sendEmailLink].
 final class EmailLinkSendCubit extends Cubit<EmailLinkSendState> {
-  new(
-    this._authRepository, {
-    this._pendingEmailCubit,
-  }) : super(const EmailLinkSendState());
+  new(this._authRepository, {this._pendingEmailCubit})
+    : super(const EmailLinkSendState());
 
   final AuthRepository _authRepository;
   final PendingEmailCubit? _pendingEmailCubit;
@@ -65,10 +63,7 @@ final class EmailLinkSendCubit extends Cubit<EmailLinkSendState> {
       case Ok<void, AppFailure>():
         _pendingEmailCubit?.save(email);
         emit(
-          EmailLinkSendState(
-            sentEmail: email,
-            sentCount: state.sentCount + 1,
-          ),
+          EmailLinkSendState(sentEmail: email, sentCount: state.sentCount + 1),
         );
       case Err<void, AppFailure>(:final error):
         emit(

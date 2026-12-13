@@ -15,10 +15,8 @@ Widget _wrapLinkInvalidPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
     home: LinkInvalidPage(onSendNewLink: onSendNewLink),
@@ -36,16 +34,11 @@ Widget _wrapLinkConfirmEmailPage({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        disableAnimations: true,
-        textScaler: textScaler,
-      ),
+      data: MediaQuery.of(context)
+          .copyWith(disableAnimations: true, textScaler: textScaler),
       child: child!,
     ),
-    home: LinkConfirmEmailPage(
-      onSubmit: onSubmit,
-      isBusy: isBusy,
-    ),
+    home: LinkConfirmEmailPage(onSubmit: onSubmit, isBusy: isBusy),
   );
 }
 
@@ -126,38 +119,36 @@ void main() {
     testWidgets(
       'validates email before calling onSubmit with normalized value',
       (tester) async {
-      final submitted = <String>[];
+        final submitted = <String>[];
 
-      await tester.pumpWidget(
-        _wrapLinkConfirmEmailPage(onSubmit: submitted.add),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          _wrapLinkConfirmEmailPage(onSubmit: submitted.add),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Confirm your email'), findsOneWidget);
-      expect(
-        find.text(
-          'This link was opened on a different device. '
-          'Enter the email you used to request it.',
-        ),
-        findsOneWidget,
-      );
+        expect(find.text('Confirm your email'), findsOneWidget);
+        expect(
+          find.text(
+            'This link was opened on a different device. '
+            'Enter the email you used to request it.',
+          ),
+          findsOneWidget,
+        );
 
-      await tester.enterText(find.byType(NbInput), 'invalid');
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(NbInput), 'invalid');
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
 
-      expect(submitted, isEmpty);
-      expect(find.text('Enter a valid email address.'), findsOneWidget);
+        expect(submitted, isEmpty);
+        expect(find.text('Enter a valid email address.'), findsOneWidget);
 
-      await tester.enterText(
-        find.byType(NbInput),
-        '  User@Example.COM ',
-      );
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(NbInput), '  User@Example.COM ');
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
 
-      expect(submitted, ['user@example.com']);
-    });
+        expect(submitted, ['user@example.com']);
+      },
+    );
 
     testWidgets('isBusy disables submit and shows loading spinner', (
       tester,
@@ -165,10 +156,7 @@ void main() {
       final submitted = <String>[];
 
       await tester.pumpWidget(
-        _wrapLinkConfirmEmailPage(
-          onSubmit: submitted.add,
-          isBusy: true,
-        ),
+        _wrapLinkConfirmEmailPage(onSubmit: submitted.add, isBusy: true),
       );
       await tester.pump();
 
@@ -178,12 +166,8 @@ void main() {
       expect(submitted, isEmpty);
     });
 
-    testWidgets('meets header and button tap target semantics', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrapLinkConfirmEmailPage(onSubmit: (_) {}),
-      );
+    testWidgets('meets header and button tap target semantics', (tester) async {
+      await tester.pumpWidget(_wrapLinkConfirmEmailPage(onSubmit: (_) {}));
       await tester.pumpAndSettle();
 
       final l10n = tester.element(find.byType(LinkConfirmEmailPage)).l10n;

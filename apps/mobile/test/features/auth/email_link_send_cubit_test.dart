@@ -40,10 +40,8 @@ void main() {
       when(() => authRepo.sendEmailLink('user@example.com'))
           .thenAnswer((_) async => const Ok(null));
     },
-    build: () => EmailLinkSendCubit(
-      authRepo,
-      pendingEmailCubit: pendingEmailCubit,
-    ),
+    build: () =>
+        EmailLinkSendCubit(authRepo, pendingEmailCubit: pendingEmailCubit),
     act: (cubit) => cubit.send('user@example.com'),
     expect: () => const [
       EmailLinkSendState(isSending: true),
@@ -60,10 +58,8 @@ void main() {
       when(() => authRepo.sendEmailLink('user@example.com'))
           .thenAnswer((_) async => const Err(NetworkFailure()));
     },
-    build: () => EmailLinkSendCubit(
-      authRepo,
-      pendingEmailCubit: pendingEmailCubit,
-    ),
+    build: () =>
+        EmailLinkSendCubit(authRepo, pendingEmailCubit: pendingEmailCubit),
     act: (cubit) => cubit.send('user@example.com'),
     expect: () => const [
       EmailLinkSendState(isSending: true),

@@ -27,11 +27,7 @@ void main() {
       () => const SignInPage(onGoogle: _noop, onEmail: _noop),
       true,
     ),
-    (
-      'EmailEntryPage',
-      () => const EmailEntryPage(onSubmit: _noopString),
-      true,
-    ),
+    ('EmailEntryPage', () => const EmailEntryPage(onSubmit: _noopString), true),
     (
       'CheckEmailPage',
       () => const CheckEmailPage(
@@ -65,16 +61,8 @@ void main() {
       () => const ProfileSetupPage(onSubmit: _noopDraft),
       true,
     ),
-    (
-      'SplashPage',
-      () => const SplashPage(onGetStarted: _noop),
-      false,
-    ),
-    (
-      'OnboardingPage',
-      () => const OnboardingPage(onFinished: _noop),
-      true,
-    ),
+    ('SplashPage', () => const SplashPage(onGetStarted: _noop), false),
+    ('OnboardingPage', () => const OnboardingPage(onFinished: _noop), true),
   ];
 
   group('Phase 2 pages overflow at 360x640 with 1.3x text scale', () {

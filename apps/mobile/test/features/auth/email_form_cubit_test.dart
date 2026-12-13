@@ -25,9 +25,7 @@ void main() {
       'keeps showError false while editing before first submit',
       build: EmailFormCubit.new,
       act: (cubit) => cubit.emailChanged('invalid'),
-      expect: () => [
-        const EmailFormState(email: 'invalid'),
-      ],
+      expect: () => [const EmailFormState(email: 'invalid')],
       verify: (cubit) {
         expect(cubit.state.showError, isFalse);
         expect(cubit.state.hasError, isFalse);

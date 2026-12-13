@@ -65,10 +65,7 @@ class NbOnboardingSlide extends StatelessWidget {
             const SizedBox(height: NbSpacing.md),
             Row(
               children: [
-                hintIcon ??
-                    NbOnboardingBagIcon(
-                      color: c.textWarning,
-                    ),
+                hintIcon ?? NbOnboardingBagIcon(color: c.textWarning),
                 const SizedBox(width: NbSpacing.sm),
                 Expanded(
                   child: Text(
@@ -260,11 +257,7 @@ class _ReceiptPainter extends CustomPainter {
 /// Stroked shopping bag icon used by default in [NbOnboardingSlide] hint rows.
 class NbOnboardingBagIcon extends StatelessWidget {
   /// Creates a stroked shopping bag icon.
-  const new({
-    required this.color,
-    this.size = NbSizes.iconSm,
-    super.key,
-  });
+  const new({required this.color, this.size = NbSizes.iconSm, super.key});
 
   /// Stroke colour token.
   final Color color;
@@ -319,6 +312,5 @@ class _BagIconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BagIconPainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(_BagIconPainter oldDelegate) => oldDelegate.color != color;
 }

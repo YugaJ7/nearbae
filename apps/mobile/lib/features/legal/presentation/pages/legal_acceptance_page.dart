@@ -78,10 +78,7 @@ class _LegalAcceptanceView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: NbSpacing.md),
-              Text(
-                body,
-                style: t.bodyDefault.copyWith(color: c.textMuted),
-              ),
+              Text(body, style: t.bodyDefault.copyWith(color: c.textMuted)),
               const SizedBox(height: NbSpacing.xl),
               ConsentCheckRow(
                 value: state.ageConfirmed,

@@ -7,10 +7,7 @@ import 'package:nearbae/features/auth/domain/email_address.dart';
 final class EmailFormState {
   /// Creates an [EmailFormState] with optional initial [email] and
   /// [showError] flag.
-  const new({
-    this.email = '',
-    this.showError = false,
-  });
+  const new({this.email = '', this.showError = false});
 
   /// Current raw email input.
   final String email;
@@ -25,10 +22,7 @@ final class EmailFormState {
   bool get hasError => showError && !isValid;
 
   /// Returns a copy of this state with the given fields replaced.
-  EmailFormState copyWith({
-    String? email,
-    bool? showError,
-  }) {
+  EmailFormState copyWith({String? email, bool? showError}) {
     return EmailFormState(
       email: email ?? this.email,
       showError: showError ?? this.showError,
