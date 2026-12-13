@@ -193,7 +193,7 @@ paths:
       description: |
         Verifies the Firebase ID token, creates the user on first sign-in (Google or email link) and returns the
         private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email
-        (`autoJoinedCircleIds` stays empty until the circles module ships). The email is stored lowercased. A token
+        (ADR 0030 #7; public webmail domains never match). The email is stored lowercased. A token
         whose email is not verified returns 401 `EMAIL_NOT_VERIFIED`. A `suspended` or `deleted` user is never
         re-created (ADR 0025). An email already held by another account returns 403 `FORBIDDEN` with
         `details.reason = "email_in_use"`.
@@ -512,6 +512,8 @@ paths:
         The creator becomes circle admin and a verified member (`verifiedBy: admin`); an invite code is generated.
         `emailDomains` cannot be set here; only a platform admin sets them (`PATCH /v1/admin/circles/{circleId}`, ADR 0024).
         No platform approval: the creator is a verified member immediately (ADR 0024, human decision 2026-12-08).
+        At most 3 circles per user per rolling 24 h; the 4th returns 429 `THROTTLED` (ADR 0030 #6).
+        The location comes from the creator's current position and is rounded to 4 decimals; it is never returned.
       x-onboarding: allowed
       requestBody:
         required: true
@@ -575,7 +577,7 @@ paths:
       tags: [circles]
       operationId: previewInvite
       summary: Preview a circle from an invite code
-      description: Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour.
+      description: Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour. A women-only circle returns 403 `WOMEN_ONLY_NOT_ALLOWED` to users whose gender is not `female` (ADR 0019 #10).
       x-onboarding: allowed
       responses:
         "200":
@@ -585,6 +587,8 @@ paths:
               schema: { $ref: "#/components/schemas/Circle" }
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "429":
@@ -592,6 +596,7 @@ paths:
       x-error-codes:
         [
           CIRCLE_CODE_INVALID,
+          WOMEN_ONLY_NOT_ALLOWED,
           INVITE_ATTEMPTS_LOCKED,
           UNAUTHENTICATED,
           THROTTLED,

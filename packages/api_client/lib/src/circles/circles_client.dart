@@ -243,6 +243,8 @@ abstract class CirclesClient {
   /// The creator becomes circle admin and a verified member (`verifiedBy: admin`); an invite code is generated.
   /// `emailDomains` cannot be set here; only a platform admin sets them (`PATCH /v1/admin/circles/{circleId}`, ADR 0024).
   /// No platform approval: the creator is a verified member immediately (ADR 0024, human decision 2026-12-08).
+  /// At most 3 circles per user per rolling 24 h; the 4th returns 429 `THROTTLED` (ADR 0030 #6).
+  /// The location comes from the creator's current position and is rounded to 4 decimals; it is never returned.
   @POST('/v1/circles')
   @Headers({'Content-Type': 'application/json'})
   Future<CircleDetail> createCircle({
