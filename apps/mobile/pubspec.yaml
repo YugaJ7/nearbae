@@ -35,6 +35,8 @@ dependencies:
   intl: any
   material_ui: ^1.13.0
   meta: any
+  nearbae_api_client:
+    path: ../../packages/api_client
   nearbae_design_system:
     path: ../../packages/design_system
   package_info_plus: ^10.2.2

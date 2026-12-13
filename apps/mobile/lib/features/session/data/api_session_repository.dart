@@ -1,0 +1,77 @@
+import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
+import 'package:nearbae/core/errors/app_failure.dart';
+import 'package:nearbae/core/errors/result.dart';
+import 'package:nearbae/core/network/failure_mapper.dart';
+import 'package:nearbae/features/profile/domain/profile_draft.dart';
+import 'package:nearbae/features/session/data/session_mapper.dart';
+import 'package:nearbae/features/session/domain/session_repository.dart';
+import 'package:nearbae/features/session/domain/session_user.dart';
+import 'package:nearbae_api_client/nearbae_api_client.dart';
+
+/// [SessionRepository] backed by the generated [AuthClient] and [MeClient].
+@LazySingleton(as: SessionRepository)
+final class ApiSessionRepository implements SessionRepository {
+  new(this._authClient, this._meClient);
+
+  final AuthClient _authClient;
+  final MeClient _meClient;
+
+  @override
+  Future<Result<SessionStart, AppFailure>> startSession() async {
+    try {
+      final response = await _authClient.createSession();
+      return Ok(response.toDomain());
+    } on DioException catch (e) {
+      return Err(mapDioException(e));
+    }
+  }
+
+  @override
+  Future<Result<SessionUser, AppFailure>> fetchMe() async {
+    try {
+      final response = await _meClient.getMe();
+      return Ok(response.toDomain());
+    } on DioException catch (e) {
+      return Err(mapDioException(e));
+    }
+  }
+
+  @override
+  Future<Result<SessionUser, AppFailure>> acceptLegal({
+    required String termsVersion,
+    required String privacyVersion,
+  }) async {
+    try {
+      final response = await _meClient.acceptLegal(
+        body: LegalAcceptanceRequest(
+          termsVersion: termsVersion,
+          privacyVersion: privacyVersion,
+          ageConfirmed: LegalAcceptanceRequestAgeConfirmed.true2,
+        ),
+      );
+      return Ok(response.toDomain());
+    } on DioException catch (e) {
+      return Err(mapDioException(e));
+    }
+  }
+
+  @override
+  Future<Result<SessionUser, AppFailure>> updateProfile(
+    ProfileDraft draft,
+  ) async {
+    try {
+      final response = await _meClient.updateMe(
+        body: UpdateMeRequest(
+          name: draft.name,
+          gender: draft.gender.toApi(),
+          avatar: draft.avatarColor.toApi(),
+          upiId: draft.upiId,
+        ),
+      );
+      return Ok(response.toDomain());
+    } on DioException catch (e) {
+      return Err(mapDioException(e));
+    }
+  }
+}

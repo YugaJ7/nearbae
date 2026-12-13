@@ -7,27 +7,40 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 /// App-wide skeleton loading placeholder built from [NbSkeleton] blocks.
 ///
 /// [NbSkeleton] automatically stops its pulse animation when platform reduce
-/// motion is enabled.
+/// motion is enabled. Announces loading to screen readers via a [Semantics]
+/// live region while excluding the decorative skeleton blocks.
 class LoadingStateView extends StatelessWidget {
   /// Creates a loading state view with [itemCount] placeholder blocks.
-  const new({super.key, this.itemCount = 3});
+  const new({super.key, this.itemCount = 3, this.semanticLabel});
 
   /// Number of skeleton placeholder rows to display.
   final int itemCount;
 
+  /// Optional screen-reader label overriding the default localized label.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(NbSpacing.screenHorizontal),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const NbSkeleton(height: NbSizes.stateIconTile, radius: NbRadius.md),
-          for (var i = 0; i < itemCount; i++) ...[
-            const SizedBox(height: NbSpacing.sectionGap),
-            const _SkeletonRow(),
-          ],
-        ],
+    return Semantics(
+      label: semanticLabel ?? context.l10n.common_loading_label,
+      liveRegion: true,
+      child: ExcludeSemantics(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(NbSpacing.screenHorizontal),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const NbSkeleton(
+                height: NbSizes.stateIconTile,
+                radius: NbRadius.md,
+              ),
+              for (var i = 0; i < itemCount; i++) ...[
+                const SizedBox(height: NbSpacing.sectionGap),
+                const _SkeletonRow(),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -177,7 +190,7 @@ class FailureStateView extends StatelessWidget {
     return switch (failure) {
       NetworkFailure() => OfflineStateView(onRetry: onRetry),
       ServerUnavailableFailure() => ServerWakingStateView(onRetry: onRetry),
-      ApiFailure() || UnknownFailure() => ErrorStateView(
+      ApiFailure() || AuthFailure() || UnknownFailure() => ErrorStateView(
         message: failureMessage(
           context.l10n,
           failure,

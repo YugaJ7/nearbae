@@ -19,6 +19,15 @@ String failureMessage(
       code,
       supportEmail: supportEmail,
     ),
+    AuthFailure(:final reason) => switch (reason) {
+      AuthFailureReason.invalidLink => l10n.auth_link_invalid_title,
+      AuthFailureReason.throttled => l10n.error_throttled,
+      AuthFailureReason.accountDisabled => l10n.error_account_suspended(
+        supportEmail,
+      ),
+      AuthFailureReason.cancelled ||
+      AuthFailureReason.unknown => l10n.error_unknown,
+    },
     UnknownFailure() => l10n.error_unknown,
   };
 }
