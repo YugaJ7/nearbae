@@ -68,9 +68,12 @@ class SplashPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: NbSpacing.xl),
-            Text(
-              l10n.app_title,
-              style: t.displayScreen.copyWith(color: c.textPrimary),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.app_title,
+                style: t.displayScreen.copyWith(color: c.textPrimary),
+              ),
             ),
             const SizedBox(height: NbSpacing.sm),
             Text(

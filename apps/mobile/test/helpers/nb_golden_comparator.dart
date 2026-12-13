@@ -1,0 +1,135 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show FlutterError;
+import 'package:flutter_test/flutter_test.dart';
+
+/// Largest per-channel difference (0–255) that still counts as anti-aliasing
+/// noise.
+const int nbGoldenNoiseChannelDelta = 24;
+
+/// Largest share of pixels that may differ by noise alone.
+const double nbGoldenNoiseBudget = 0.005;
+
+/// Pixel differences between a rendered golden and its master image.
+final class GoldenPixelDiff {
+  /// Creates a summary of the differing pixels.
+  const new({
+    required this.totalPixels,
+    required this.noisyPixels,
+    required this.visiblePixels,
+  });
+
+  /// Pixels in each image.
+  final int totalPixels;
+
+  /// Pixels that differ by at most [nbGoldenNoiseChannelDelta] on every
+  /// channel.
+  final int noisyPixels;
+
+  /// Pixels that differ by more than [nbGoldenNoiseChannelDelta] on at least
+  /// one channel.
+  final int visiblePixels;
+
+  /// Whether the images differ only by sparse, low-amplitude edge noise.
+  bool get isNoiseOnly =>
+      visiblePixels == 0 && noisyPixels <= totalPixels * nbGoldenNoiseBudget;
+}
+
+/// Compares two encoded images pixel by pixel.
+///
+/// Returns `null` when the images have different sizes.
+Future<GoldenPixelDiff?> measureGoldenDiff(
+  List<int> test,
+  List<int> master,
+) async {
+  final a = await _decodeRgba(test);
+  final b = await _decodeRgba(master);
+  if (a.width != b.width || a.height != b.height) return null;
+
+  var noisy = 0;
+  var visible = 0;
+  for (var i = 0; i < a.pixels.length; i += 4) {
+    var delta = 0;
+    for (var channel = i; channel < i + 4; channel++) {
+      final d = (a.pixels[channel] - b.pixels[channel]).abs();
+      if (d > delta) delta = d;
+    }
+    if (delta > nbGoldenNoiseChannelDelta) {
+      visible++;
+    } else if (delta > 0) {
+      noisy++;
+    }
+  }
+  return GoldenPixelDiff(
+    totalPixels: a.width * a.height,
+    noisyPixels: noisy,
+    visiblePixels: visible,
+  );
+}
+
+Future<({int width, int height, Uint8List pixels})> _decodeRgba(
+  List<int> encoded,
+) async {
+  final codec = await ui.instantiateImageCodec(Uint8List.fromList(encoded));
+  final frame = await codec.getNextFrame();
+  final image = frame.image;
+  try {
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    if (data == null) {
+      throw StateError('Could not read the pixels of a golden image.');
+    }
+    return (
+      width: image.width,
+      height: image.height,
+      pixels: data.buffer.asUint8List(),
+    );
+  } finally {
+    image.dispose();
+    codec.dispose();
+  }
+}
+
+/// [LocalFileComparator] that tolerates anti-aliasing noise in CI goldens.
+///
+/// CI goldens (`goldens/ci/`) are committed from one OS and checked on
+/// another, so their edges may differ by a few levels. Platform goldens are
+/// only compared on the machine that made them and stay exact.
+class NbGoldenComparator extends LocalFileComparator {
+  /// Creates a comparator for the golden files next to [testFile].
+  new(super.testFile);
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final goldenBytes = await getGoldenBytes(golden);
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      goldenBytes,
+    );
+    try {
+      if (result.passed ||
+          await _isCiNoise(result, imageBytes, goldenBytes, golden)) {
+        return true;
+      }
+      throw FlutterError(await generateFailureOutput(result, golden, basedir));
+    } finally {
+      result.dispose();
+    }
+  }
+
+  Future<bool> _isCiNoise(
+    ComparisonResult result,
+    List<int> test,
+    List<int> master,
+    Uri golden,
+  ) async {
+    if (!golden.pathSegments.contains('ci') ||
+        result.diffPercent > nbGoldenNoiseBudget) {
+      return false;
+    }
+    final diff = await measureGoldenDiff(test, master);
+    return diff?.isNoiseOnly ?? false;
+  }
+}

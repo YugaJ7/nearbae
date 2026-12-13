@@ -112,9 +112,12 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: NbSpacing.lg),
-              Text(
-                l10n.profile_setup_title,
-                style: t.titleLarge.copyWith(color: c.textPrimary),
+              Semantics(
+                header: true,
+                child: Text(
+                  l10n.profile_setup_title,
+                  style: t.titleLarge.copyWith(color: c.textPrimary),
+                ),
               ),
               const SizedBox(height: NbSpacing.sectionGap),
               Text(
@@ -181,9 +184,12 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
               ),
               if (showGenderError) ...[
                 const SizedBox(height: NbSpacing.xs),
-                Text(
-                  l10n.profile_setup_gender_required,
-                  style: t.captionDefault.copyWith(color: c.textDanger),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.profile_setup_gender_required,
+                    style: t.captionDefault.copyWith(color: c.textDanger),
+                  ),
                 ),
               ],
               const SizedBox(height: NbSpacing.xs),
