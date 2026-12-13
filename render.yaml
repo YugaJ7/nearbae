@@ -1,4 +1,5 @@
-# Render Blueprint — https://render.com/docs/blueprint-spec (checked 2026-12-09).
+# Render Blueprint — https://render.com/docs/blueprint-spec (checked 2026-12-14).
+# Service recreated from this Blueprint on `main` on 2026-12-14.
 # One free web service for the API (ADR 0009). Render has no India region; Singapore is the
 # closest to Atlas Mumbai (ADR 0009 amendment).
 services:
