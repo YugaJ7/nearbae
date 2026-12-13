@@ -1,14 +1,16 @@
 import 'package:dio/dio.dart';
+import 'package:nearbae/core/network/auth_interceptor.dart';
 import 'package:nearbae/core/network/interceptors.dart';
 import 'package:nearbae/core/network/server_status_listener.dart';
 
 /// Builds the app's [Dio] client.
 ///
-/// Auth (Firebase ID token) and App Check interceptors are added in Phase 2.
+/// [credentials] adds the Firebase ID token and App Check token (ADR 0025).
 Dio createDio({
   required String baseUrl,
   required String appVersion,
   required ServerStatusListener statusListener,
+  RequestCredentials credentials = const NoRequestCredentials(),
 }) {
   final dio = Dio(
     BaseOptions(
@@ -17,10 +19,13 @@ Dio createDio({
       receiveTimeout: const Duration(seconds: 20),
       sendTimeout: const Duration(seconds: 20),
       contentType: Headers.jsonContentType,
+      // The API never redirects; following one could leak auth headers.
+      followRedirects: false,
     ),
   );
   dio.interceptors.addAll([
     RequestHeadersInterceptor(appVersion: appVersion),
+    AuthInterceptor(dio: dio, credentials: credentials),
     ServerStatusInterceptor(listener: statusListener),
     RetryInterceptor(dio: dio, listener: statusListener),
   ]);
