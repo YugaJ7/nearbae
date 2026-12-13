@@ -11,6 +11,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
   - GeoJSON `Point { type: "Point", coordinates: [lng, lat] }`. Longitude comes first.
   - Coordinates are rounded **on write** to 4 decimal places, which is about 11 m N–S and about 10 m E–W at 28°N.
   - Coordinates are **never** returned to other users. The API exposes only `distanceM` rounded to 5 m, the landmark and the circle name.
+  - **No user location on the server (ADR 0030 #1).** The app keeps the user's last location on the device, rounded to 4 decimal places, plus the landmark. It sends it only as `near=` on circle search and, from Phase 4, with intents.
 - **Enums** are snake_case strings and are canonical for the API (§1). Mongoose schemas use `enum:` validation.
 - **Strings** are trimmed. Free-text limits are enforced by DTOs and the schema (`maxlength`).
 - **TTL indexes:**
@@ -453,6 +454,32 @@ Stores replies for `Idempotency-Key` POSTs (requests, payments, reports).
 **Indexes:** `{userId: 1, route: 1, key: 1}` unique; `{createdAt: 1}` **TTL 24 h** (`expireAfterSeconds: 86400`).
 **Size:** about 0.5 KB; short-lived.
 
+### 2.19 `inviteAttempts` (Phase 3; ADR 0025 #11)
+Counts failed invite-code attempts per user per clock hour (shared by join and preview). Source: `apps/server/src/circles/verification/verification.schemas.ts`. No Mongoose timestamps (`versionKey: false`).
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| userId | String | yes | User ID string |
+| window | Number | yes | Hour index: `floor(ms / 3_600_000)`. Lockout lasts for the rest of that hour |
+| failures | Number | yes | Default `0`; incremented atomically (`$inc`) on each failed attempt; locked at 10 |
+| expiresAt | Date | yes | End of the hour window (`(window + 1) * 3_600_000`) |
+
+**Indexes:**
+- `{userId: 1, window: 1}` unique
+- `{expiresAt: 1}` **TTL** (`expireAfterSeconds: 0`)
+
+### 2.20 `circleCreations` (Phase 3; ADR 0030 #6)
+Records one row per circle-creation attempt to enforce the 3-per-24-h limit (failed creates still count). Source: `apps/server/src/circles/verification/verification.schemas.ts`. No Mongoose timestamps (`versionKey: false`).
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| userId | String | yes | User ID string |
+| createdAt | Date | yes | Timestamp of the attempt |
+
+**Indexes:**
+- `{userId: 1, createdAt: -1}`
+- `{createdAt: 1}` **TTL 24 h** (`expireAfterSeconds: 86400`)
+
 ## 3. Relationships
 
 ```mermaid
@@ -520,6 +547,8 @@ erDiagram
 | Blocks | — | TTL `blocks.expiresAt` | created + 1 year (paused while an open report links the pair) |
 | Account tombstones (suspended only) | — | TTL `accountTombstones.expiresAt` | 1 year |
 | Idempotency keys | — | TTL `idempotencyKeys.createdAt` (24 h) | 24 h |
+| Invite attempts | — | TTL `inviteAttempts.expiresAt` (`expireAfterSeconds: 0`) | end of hour window |
+| Circle creations | — | TTL `circleCreations.createdAt` (24 h) | 24 h |
 | Runs | — | TTL `runs.purgeAt` | scheduled + 48 h |
 | Notifications | — | TTL `notifications.createdAt` (30 d) | 30 days |
 | Device tokens | FCM `UNREGISTERED` → delete; sign-out → delete | TTL `deviceTokens.updatedAt` (60 d) | |
