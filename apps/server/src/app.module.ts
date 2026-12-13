@@ -6,6 +6,8 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { AppConfigModule } from './app-config/app-config.module';
 import { AuthModule } from './auth/auth.module';
+import { AdminModule } from './admin/admin.module';
+import { CirclesModule } from './circles/circles.module';
 import { IP_THROTTLER, USER_THROTTLER } from './common/http/throttler.guards';
 import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
@@ -54,6 +56,8 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     HealthModule,
     AppConfigModule,
     UsersModule,
+    CirclesModule,
+    AdminModule,
     SessionModule,
     LegalModule,
     MeModule,

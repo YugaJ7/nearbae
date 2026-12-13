@@ -45,7 +45,7 @@ on a missing/invalid key or an unsafe switch; the error lists the offending keys
   packages from this CommonJS project.
 - `docs/api/openapi.yaml`'s `ErrorCode` enum is checked against `src/common/errors/error-code.ts`.
 
-## What is in place (Phase 1)
+## What is in place (Phase 1–3)
 
 - `GET /health` — liveness, no auth, no DB query, not throttled; `db` from the Mongoose
   `readyState`; 503 `SERVICE_UNAVAILABLE` only during graceful shutdown (ADR 0009).
@@ -54,6 +54,24 @@ on a missing/invalid key or an unsafe switch; the error lists the offending keys
   echoed, credential headers redacted, no IPs/query strings logged; error envelope
   `{ error: { code, message, details } }`; global `ValidationPipe` (whitelist + forbid unknown);
   helmet; CORS from `CORS_ORIGINS`; `trust proxy = 1`; per-IP throttling 120/min (ADR 0025).
+- **Phase 3 routes (`src/circles/`, `src/admin/`, `src/me/`, `src/session/`):**
+  - `POST /v1/auth/session` — also auto-joins matching verified email domains (`autoJoinedCircleIds`, ADR 0030 #7).
+  - `PUT /v1/me/settings` — replace notification, privacy (`womenOnlyRadar`, `verifiedOnly`) and theme settings.
+  - `GET /v1/circles` — search circles (`query`, `near`, `limit`).
+  - `POST /v1/circles` — create a circle (max 3 per user per 24 h; `emailDomains` not accepted).
+  - `GET /v1/circles/mine` — list caller's verified circles.
+  - `POST /v1/circles/join-by-email` — auto-join circles matching caller's verified institutional email domain.
+  - `GET /v1/circle-invites/:code` — preview a circle from an 8-char Crockford base32 invite code.
+  - `POST /v1/circles/:circleId/join` — join a circle with its invite code (10 failures/hour lockout).
+  - `DELETE /v1/circles/:circleId/membership` — leave a circle.
+  - `GET /v1/circles/:circleId/invite-link` — get shareable `https://nearbae-in.web.app/join/<CODE>` link.
+  - `PATCH /v1/admin/circles/:circleId` — set a circle's verified `emailDomains` (rejects webmail; requires `admin` claim **and** UID listed in env `ADMIN_UIDS`, ADR 0024/0025).
+
+### Environment note: `ADMIN_UIDS`
+
+- `ADMIN_UIDS` is a comma-separated list of Firebase UIDs allowed to call `/v1/admin/*` routes.
+  The caller's token must carry the `admin: true` custom claim **and** their UID must appear in
+  `ADMIN_UIDS` (`src/admin/admin.guard.ts`, ADR 0025 #3).
 
 ## Deploy (Render, ADR 0009)
 

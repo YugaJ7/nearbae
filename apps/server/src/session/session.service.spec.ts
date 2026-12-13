@@ -1,3 +1,4 @@
+import type { CirclesService } from '../circles/circles.service';
 import type { AppConfigService } from '../app-config/app-config.service';
 import type { AppConfigDto } from '../app-config/app-config.dto';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
@@ -16,12 +17,20 @@ const IDENTITY: VerifiedIdentity = {
 
 const LEGAL_V1 = { legal: { termsVersion: '1.0', privacyVersion: '1.0' } } as AppConfigDto;
 
+function circlesStub(joined: string[] = [], memberships = 0): CirclesService {
+  return {
+    autoJoinByEmail: jest.fn().mockResolvedValue(joined),
+    countMemberships: jest.fn().mockResolvedValue(memberships),
+  } as unknown as CirclesService;
+}
+
 function serviceReturning(result: SessionUser): SessionService {
   const users = { startSession: jest.fn().mockResolvedValue(result) };
   const appConfig = { getConfig: () => LEGAL_V1 };
   return new SessionService(
     users as unknown as UsersService,
     appConfig as unknown as AppConfigService,
+    circlesStub(),
   );
 }
 
@@ -75,8 +84,25 @@ describe('SessionService', () => {
     const service = new SessionService(
       users as unknown as UsersService,
       { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
+      circlesStub(),
     );
 
     await expect(service.start(IDENTITY)).rejects.toThrow('suspended');
+  });
+
+  it('auto-joins by email domain and reports verified + circle flag', async () => {
+    const users = {
+      startSession: jest.fn().mockResolvedValue({ user: storedUser(), isNewUser: false }),
+    };
+    const circles = circlesStub(['c1'], 1);
+    const service = new SessionService(
+      users as unknown as UsersService,
+      { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
+      circles,
+    );
+    const session = await service.start(IDENTITY);
+    expect(session.autoJoinedCircleIds).toEqual(['c1']);
+    expect(session.user.verified).toBe(true);
+    expect(session.needsOnboarding.circle).toBe(false);
   });
 });
