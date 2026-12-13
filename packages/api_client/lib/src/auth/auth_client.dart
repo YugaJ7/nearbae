@@ -86,7 +86,8 @@ abstract class AuthClient {
   /// private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email
   /// (`autoJoinedCircleIds` stays empty until the circles module ships). The email is stored lowercased. A token
   /// whose email is not verified returns 401 `EMAIL_NOT_VERIFIED`. A `suspended` or `deleted` user is never
-  /// re-created (ADR 0025).
+  /// re-created (ADR 0025). An email already held by another account returns 403 `FORBIDDEN` with
+  /// `details.reason = "email_in_use"`.
   @POST('/v1/auth/session')
   Future<SessionResponse> createSession({
     @Extras()
