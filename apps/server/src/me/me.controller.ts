@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { CurrentIdentity } from '../auth/auth.decorators';
+import { CheckRevoked, CurrentIdentity } from '../auth/auth.decorators';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
 import { MeDto } from '../users/me.dto';
 import { MeService } from './me.service';
@@ -24,6 +24,7 @@ export class MeController {
   }
 
   @Patch()
+  @CheckRevoked()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'updateMe',

@@ -81,6 +81,28 @@ describe('Me profile endpoints (e2e)', () => {
     expect(body.firebaseUid).toBeUndefined();
   });
 
+  it('write routes check revocation; GET /v1/me does not (ADR 0025 rule 2)', async () => {
+    const uid = 'me-revoked';
+    const token = await createOnboardedUser(uid);
+    identity.revoke(uid);
+
+    await getMe(token).expect(200);
+    expect(identity.calls.at(-1)).toEqual({ token, checkRevoked: false });
+
+    const patched = await patchMe(token, { name: 'Asha' }).expect(401);
+    expect(patched.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+    expect(identity.calls.at(-1)).toEqual({ token, checkRevoked: true });
+
+    const accepted = await request(server)
+      .post(LEGAL_ACCEPTANCE)
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Firebase-AppCheck', FAKE_APP_CHECK_TOKEN)
+      .send({ termsVersion: 'x', privacyVersion: 'x', ageConfirmed: true })
+      .expect(401);
+    expect(accepted.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
+    expect(identity.calls.at(-1)).toEqual({ token, checkRevoked: true });
+  });
+
   it('GET /v1/me returns 401 session_required when token has no session yet', async () => {
     const token = identity.idToken('me-no-session');
     const res = await getMe(token).expect(401);

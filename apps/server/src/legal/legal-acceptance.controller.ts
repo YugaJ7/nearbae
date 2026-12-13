@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { CurrentIdentity } from '../auth/auth.decorators';
+import { CheckRevoked, CurrentIdentity } from '../auth/auth.decorators';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
 import { MeDto } from '../users/me.dto';
 import { LegalAcceptanceRequestDto } from './legal.dto';
@@ -14,6 +14,7 @@ export class LegalAcceptanceController {
   constructor(private readonly legal: LegalService) {}
 
   @Post('legal-acceptance')
+  @CheckRevoked()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'acceptLegal',
