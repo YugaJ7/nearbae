@@ -23,8 +23,10 @@ class FirebaseAuthRepository implements AuthRepository {
   static const String emailLinkPath = '/auth/email-link';
 
   @override
+  // authStateChanges, not idTokenChanges: hourly token refreshes must not
+  // look like a new sign-in (that would restart the session).
   Stream<AuthAccount?> accountChanges() =>
-      _auth.idTokenChanges().map(_toAccount);
+      _auth.authStateChanges().map(_toAccount).distinct();
 
   @override
   AuthAccount? get currentAccount => _toAccount(_auth.currentUser);

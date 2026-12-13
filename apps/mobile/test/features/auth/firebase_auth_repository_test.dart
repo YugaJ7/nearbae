@@ -11,6 +11,8 @@ class _Auth extends Mock implements FirebaseAuth;
 
 class _Google extends Mock implements GoogleSignIn;
 
+class _User extends Mock implements User;
+
 const _env = AppEnv(
   apiBaseUrl: 'http://localhost:3000',
   socketUrl: 'http://localhost:3000',
@@ -149,5 +151,19 @@ void main() {
       mapFirebaseAuthCode('weird'),
       const AuthFailure(AuthFailureReason.unknown),
     );
+  });
+
+  test('accountChanges follows sign-in state, not token refreshes', () async {
+    final user = _User();
+    when(() => user.uid).thenReturn('u1');
+    when(() => user.email).thenReturn('a@b.in');
+    when(() => user.emailVerified).thenReturn(true);
+    when(() => auth.authStateChanges())
+        .thenAnswer((_) => Stream.fromIterable([null, user, user, null]));
+
+    final accounts = await repo.accountChanges().toList();
+
+    expect(accounts.map((a) => a?.uid), [null, 'u1', null]);
+    verifyNever(() => auth.idTokenChanges());
   });
 }
