@@ -1,10 +1,14 @@
 @Tags(['golden'])
 library;
 
+import 'dart:async';
+
+import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 import '../helpers/golden.dart';
+import '../helpers/precache_images.dart';
 
 void _noop() {}
 
@@ -69,25 +73,55 @@ void main() {
       },
     );
 
-    nbGoldenTest(
-      'NbGoogleButton',
-      fileName: 'auth_google_button',
-      hasInfiniteAnimation: true,
-      scenarios: {
-        'default': () => const NbGoogleButton(
-          label: 'Continue with Google',
-          onPressed: _noop,
+    unawaited(
+      goldenTest(
+        'NbGoogleButton',
+        fileName: 'auth_google_button',
+        pumpBeforeTest: (tester) =>
+            precacheImagesBeforeTest(tester, settle: false),
+        builder: () => GoldenTestGroup(
+          columns: 4,
+          children: [
+            for (final (key, value) in [
+              (
+                'default',
+                () => const NbGoogleButton(
+                  label: 'Continue with Google',
+                  onPressed: _noop,
+                ),
+              ),
+              (
+                'loading',
+                () => const NbGoogleButton(
+                  label: 'Continue with Google',
+                  onPressed: _noop,
+                  isLoading: true,
+                ),
+              ),
+              (
+                'disabled',
+                () => const NbGoogleButton(
+                  label: 'Continue with Google',
+                  onPressed: null,
+                ),
+              ),
+            ])
+              for (final (themeName, theme) in [
+                ('light', NbTheme.light()),
+                ('dark', NbTheme.dark()),
+              ])
+                for (final scale in const [1.0, 1.3])
+                  GoldenTestScenario(
+                    name: '$key · $themeName · ${scale}x',
+                    child: NbGoldenFrame(
+                      theme: theme,
+                      textScale: scale,
+                      child: value(),
+                    ),
+                  ),
+          ],
         ),
-        'loading': () => const NbGoogleButton(
-          label: 'Continue with Google',
-          onPressed: _noop,
-          isLoading: true,
-        ),
-        'disabled': () => const NbGoogleButton(
-          label: 'Continue with Google',
-          onPressed: null,
-        ),
-      },
+      ),
     );
 
     nbGoldenTest(

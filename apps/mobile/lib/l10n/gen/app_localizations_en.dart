@@ -333,6 +333,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_back => 'Back';
 
   @override
+  String get common_loading_label => 'Loading';
+
+  @override
   String get error_unauthenticated =>
       'Your session ended. Please sign in again.';
 

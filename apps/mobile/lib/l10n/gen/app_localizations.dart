@@ -673,6 +673,12 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get common_back;
 
+  /// Screen-reader label announced for loading placeholder views.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get common_loading_label;
+
   /// Error message when the user's authentication session has expired or is missing.
   ///
   /// In en, this message translates to:

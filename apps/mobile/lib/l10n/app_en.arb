@@ -436,6 +436,10 @@
   "@common_back": {
     "description": "Screen-reader label for back navigation buttons."
   },
+  "common_loading_label": "Loading",
+  "@common_loading_label": {
+    "description": "Screen-reader label announced for loading placeholder views."
+  },
   "error_unauthenticated": "Your session ended. Please sign in again.",
   "@error_unauthenticated": {
     "description": "Error message when the user's authentication session has expired or is missing."

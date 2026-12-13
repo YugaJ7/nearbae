@@ -44,6 +44,51 @@ void main() {
 
       expect(find.byType(NbSkeleton), findsWidgets);
     });
+
+    testWidgets(
+      'announces localized loading label as liveRegion and excludes skeletons',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(_wrap(child: const LoadingStateView()));
+          await tester.pumpAndSettle();
+
+          expect(find.bySemanticsLabel('Loading'), findsOneWidget);
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is Semantics && (w.properties.liveRegion ?? false),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(ExcludeSemantics),
+              matching: find.byType(NbSkeleton),
+            ),
+            findsWidgets,
+          );
+        } finally {
+          handle.dispose();
+        }
+      },
+    );
+
+    testWidgets('uses semanticLabel override when provided', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pumpWidget(
+          _wrap(
+            child: const LoadingStateView(semanticLabel: 'Loading profile'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.bySemanticsLabel('Loading profile'), findsOneWidget);
+        expect(find.bySemanticsLabel('Loading'), findsNothing);
+      } finally {
+        handle.dispose();
+      }
+    });
   });
 
   group('ErrorStateView', () {
