@@ -106,20 +106,42 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
         };
         final showGenderError = state.showErrors && state.genderMissing;
         final selectedNbColor = _toNbAvatarColor(state.avatarColor);
+        final canPop = Navigator.of(context).canPop();
 
         return ScreenScaffold(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  if (canPop) ...[
+                    NbIconButton(
+                      icon: NbIcons.arrowLeft,
+                      semanticLabel: l10n.common_back,
+                      onPressed: widget.isSubmitting
+                          ? null
+                          : () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: NbSpacing.md),
+                  ],
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.profile_setup_header_title,
+                        style: t.titleLarge.copyWith(color: c.textPrimary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: NbSpacing.md),
+              const NbDivider(),
+            ],
+          ),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: NbSpacing.lg),
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.profile_setup_title,
-                  style: t.titleLarge.copyWith(color: c.textPrimary),
-                ),
-              ),
-              const SizedBox(height: NbSpacing.sectionGap),
               Text(
                 l10n.profile_setup_avatar_title,
                 style: t.headingSection.copyWith(color: c.textPrimary),
@@ -154,6 +176,7 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                 hint: l10n.profile_setup_name_hint,
                 controller: _nameController,
                 focusNode: _nameFocusNode,
+                leadingIcon: NbIcons.user,
                 isEnabled: !widget.isSubmitting,
                 maxLength: nameMaxLength,
                 keyboardType: TextInputType.name,
@@ -207,6 +230,7 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                 hint: l10n.profile_setup_upi_hint,
                 controller: _upiController,
                 focusNode: _upiFocusNode,
+                leadingIcon: NbIcons.send,
                 isEnabled: !widget.isSubmitting,
                 maxLength: upiIdMaxLength,
                 keyboardType: TextInputType.emailAddress,
@@ -216,9 +240,25 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                 onSubmitted: (_) => _handleSubmit(context),
               ),
               const SizedBox(height: NbSpacing.xs),
-              Text(
-                l10n.profile_setup_upi_help,
-                style: t.captionDefault.copyWith(color: c.textMuted),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: NbSpacing.xxs),
+                    child: NbIcon(
+                      NbIcons.shieldCheck,
+                      size: NbSizes.iconSm,
+                      color: c.iconMuted,
+                    ),
+                  ),
+                  const SizedBox(width: NbSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.profile_setup_upi_help,
+                      style: t.captionDefault.copyWith(color: c.textMuted),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

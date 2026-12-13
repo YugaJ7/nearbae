@@ -505,6 +505,12 @@ abstract class AppLocalizations {
   /// **'Version {version} · effective {date}'**
   String legal_version_label(String version, String date);
 
+  /// Header bar title shown at the top of the profile setup screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile'**
+  String get profile_setup_header_title;
+
   /// Title on the profile setup screen.
   ///
   /// In en, this message translates to:

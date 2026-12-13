@@ -1,3 +1,4 @@
+import 'dart:ui' show Tristate;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -199,5 +200,110 @@ void main() {
     await tester.pumpWidget(_wrapPage(onSubmit: (_) {}, theme: NbTheme.dark()));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('header shows divider and hides back button on root route', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrapPage(onSubmit: (_) {}));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NbDivider), findsOneWidget);
+    expect(find.byType(NbIconButton), findsNothing);
+    expect(find.bySemanticsLabel('Back'), findsNothing);
+  });
+
+  testWidgets('header shows 48px back button when route can pop', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NbTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ProfileSetupPage(onSubmit: (_) {}),
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    final backButton = find.byType(NbIconButton);
+    expect(backButton, findsOneWidget);
+    final size = tester.getSize(backButton);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
+    expect(find.bySemanticsLabel('Back'), findsOneWidget);
+
+    await tester.tap(backButton);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileSetupPage), findsNothing);
+  });
+
+  testWidgets('inputs have leading icons and privacy note has icon', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrapPage(onSubmit: (_) {}));
+    await tester.pumpAndSettle();
+
+    final inputs = tester.widgetList<NbInput>(find.byType(NbInput)).toList();
+    expect(inputs, hasLength(2));
+    expect(inputs[0].leadingIcon, NbIcons.user);
+    expect(inputs[1].leadingIcon, NbIcons.send);
+
+    final privacyIcons = tester
+        .widgetList<NbIcon>(find.byType(NbIcon))
+        .map((w) => w.icon)
+        .toList();
+    expect(privacyIcons, contains(NbIcons.shieldCheck));
+  });
+
+  testWidgets('gender chip selected state is visible and exclusive', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrapPage(onSubmit: (_) {}));
+    await tester.pumpAndSettle();
+
+    NbChip chipNamed(String label) => tester.widget<NbChip>(
+      find.byWidgetPredicate((w) => w is NbChip && w.label == label),
+    );
+
+    expect(chipNamed('Woman').isSelected, isFalse);
+    expect(chipNamed('Man').isSelected, isFalse);
+    expect(chipNamed('Other').isSelected, isFalse);
+    expect(chipNamed('Prefer not to say').isSelected, isFalse);
+
+    await tester.tap(find.text('Woman'));
+    await tester.pumpAndSettle();
+
+    expect(chipNamed('Woman').isSelected, isTrue);
+    expect(chipNamed('Man').isSelected, isFalse);
+    expect(chipNamed('Other').isSelected, isFalse);
+    expect(chipNamed('Prefer not to say').isSelected, isFalse);
+
+    final selectedSemantics = tester.getSemantics(find.text('Woman'));
+    expect(selectedSemantics.flagsCollection.isSelected, Tristate.isTrue);
+    final unselectedSemantics = tester.getSemantics(find.text('Man'));
+    expect(unselectedSemantics.flagsCollection.isSelected, Tristate.isFalse);
+
+    await tester.tap(find.text('Man'));
+    await tester.pumpAndSettle();
+
+    expect(chipNamed('Woman').isSelected, isFalse);
+    expect(chipNamed('Man').isSelected, isTrue);
   });
 }

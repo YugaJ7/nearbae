@@ -25,8 +25,10 @@ class LinkInvalidPage extends StatelessWidget {
         body: StateScreen(
           title: l10n.auth_link_invalid_title,
           body: l10n.auth_link_invalid_body,
-          primaryLabel: l10n.auth_link_invalid_resend,
-          onPrimary: onSendNewLink,
+        ),
+        bottomActions: NbButton(
+          label: l10n.auth_link_invalid_resend,
+          onPressed: onSendNewLink,
         ),
       ),
     );

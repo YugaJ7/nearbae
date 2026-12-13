@@ -244,6 +244,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get profile_setup_header_title => 'Your profile';
+
+  @override
   String get profile_setup_title => 'Your profile';
 
   @override

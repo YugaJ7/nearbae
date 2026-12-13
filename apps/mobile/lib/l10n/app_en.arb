@@ -318,6 +318,10 @@
       }
     }
   },
+  "profile_setup_header_title": "Your profile",
+  "@profile_setup_header_title": {
+    "description": "Header bar title shown at the top of the profile setup screen."
+  },
   "profile_setup_title": "Your profile",
   "@profile_setup_title": {
     "description": "Title on the profile setup screen."
