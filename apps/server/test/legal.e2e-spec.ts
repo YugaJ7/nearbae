@@ -67,7 +67,7 @@ describe('Legal endpoints (e2e)', () => {
   });
 
   it('GET /v1/legal/current allows outdated X-App-Version', async () => {
-    await request(server).get(LEGAL_CURRENT).set('X-App-Version', '0.0.1').expect(200);
+    await request(server).get(LEGAL_CURRENT).set('X-App-Version', '0.0.0').expect(200);
   });
 
   it('records legal acceptance, clears needsOnboarding.legal, and is idempotent on repeat', async () => {
@@ -173,7 +173,7 @@ describe('Legal endpoints (e2e)', () => {
       privacyVersion: '1.0',
       ageConfirmed: true,
     })
-      .set('X-App-Version', '0.0.1')
+      .set('X-App-Version', '0.0.0')
       .expect(426);
     expect(res.body).toMatchObject({ error: { code: 'UPDATE_REQUIRED' } });
   });

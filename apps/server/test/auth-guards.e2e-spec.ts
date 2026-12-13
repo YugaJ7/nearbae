@@ -89,7 +89,7 @@ describe('global auth guards (e2e)', () => {
       .get('/v1/guard-probe')
       .set('Authorization', `Bearer ${token}`)
       .set('X-Firebase-AppCheck', FAKE_APP_CHECK_TOKEN)
-      .set('X-App-Version', '0.0.1')
+      .set('X-App-Version', '0.0.0')
       .expect(426);
     expect(res.body).toMatchObject({ error: { code: 'UPDATE_REQUIRED' } });
   });

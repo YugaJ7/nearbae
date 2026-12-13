@@ -100,7 +100,7 @@ describe('Me profile endpoints (e2e)', () => {
 
   it('GET /v1/me returns 426 UPDATE_REQUIRED with outdated X-App-Version', async () => {
     const token = identity.idToken('me-old-app');
-    const res = await getMe(token).set('X-App-Version', '0.0.1').expect(426);
+    const res = await getMe(token).set('X-App-Version', '0.0.0').expect(426);
     expect(res.body).toMatchObject({ error: { code: 'UPDATE_REQUIRED' } });
   });
 

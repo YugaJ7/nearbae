@@ -139,7 +139,7 @@ describe('POST /v1/auth/session (e2e)', () => {
 
   it('426 UPDATE_REQUIRED below the minimum app version', async () => {
     const res = await post(identity.idToken('sess-old-app'))
-      .set('X-App-Version', '0.9.0')
+      .set('X-App-Version', '0.0.0')
       .expect(426);
     expect(res.body).toMatchObject({ error: { code: 'UPDATE_REQUIRED' } });
   });
