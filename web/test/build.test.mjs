@@ -3,7 +3,11 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
-import { build } from "../build.mjs";
+import {
+  build,
+  buildLinksOnly,
+  validateAssetLinksConfig,
+} from "../build.mjs";
 
 /** Reads `key: value` front-matter from a legal source file (the test must not hardcode legal text). */
 async function frontMatter(name) {
@@ -135,5 +139,223 @@ describe("Nearbae static web build", () => {
     );
     assert.match(html, /href="\/privacy#1-data-we-collect"/);
     assert.match(html, /href="\/privacy#7-your-rights"/);
+  });
+});
+
+async function listFilesRecursive(rootDir, currentDir = rootDir) {
+  const entries = await fs.readdir(currentDir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const fullPath = path.join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await listFilesRecursive(rootDir, fullPath)));
+    } else if (entry.isFile()) {
+      files.push(path.relative(rootDir, fullPath).replaceAll("\\", "/"));
+    }
+  }
+  return files.sort();
+}
+
+function globToRegExp(glob) {
+  const escaped = glob
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replaceAll("**/", "\0GLOBSTAR_SLASH\0")
+    .replaceAll("**", "\0GLOBSTAR\0")
+    .replaceAll("*", "[^/]*")
+    .replaceAll("\0GLOBSTAR_SLASH\0", "(?:.*/)?")
+    .replaceAll("\0GLOBSTAR\0", ".*");
+  return new RegExp(`^${escaped}$`);
+}
+
+describe("Phase 2 links-only build and Firebase config", () => {
+  const validFingerprint = Array.from({ length: 32 }, (_, i) =>
+    i.toString(16).padStart(2, "0").toUpperCase(),
+  ).join(":");
+
+  it("validates SHA-256 fingerprints and rejects placeholders, lowercase, and short values", () => {
+    assert.doesNotThrow(() =>
+      validateAssetLinksConfig({
+        packageName: "com.nearbae.app",
+        sha256CertFingerprints: [validFingerprint],
+      }),
+    );
+
+    assert.throws(
+      () =>
+        validateAssetLinksConfig({
+          packageName: "com.nearbae.app",
+          sha256CertFingerprints: ["REPLACE_WITH_DEBUG_SHA256"],
+        }),
+      /web\/assetlinks\.config\.json/,
+    );
+
+    assert.throws(
+      () =>
+        validateAssetLinksConfig({
+          packageName: "com.nearbae.app",
+          sha256CertFingerprints: [validFingerprint.toLowerCase()],
+        }),
+      /web\/assetlinks\.config\.json/,
+    );
+
+    assert.throws(
+      () =>
+        validateAssetLinksConfig({
+          packageName: "com.nearbae.app",
+          sha256CertFingerprints: ["AA:BB:CC:DD"],
+        }),
+      /web\/assetlinks\.config\.json/,
+    );
+  });
+
+  it("rejects a placeholder assetlinks config in buildLinksOnly", async () => {
+    const outDir = await fs.mkdtemp(path.join(os.tmpdir(), "nearbae-links-err-"));
+    const configPath = path.join(outDir, "assetlinks.config.json");
+    await fs.writeFile(
+      configPath,
+      JSON.stringify({
+        packageName: "com.nearbae.app",
+        sha256CertFingerprints: ["REPLACE_WITH_DEBUG_SHA256"],
+      }),
+    );
+    try {
+      await assert.rejects(
+        () => buildLinksOnly({ outDir: path.join(outDir, "out"), configPath }),
+        /web\/assetlinks\.config\.json/,
+      );
+    } finally {
+      await fs.rm(outDir, { recursive: true, force: true });
+    }
+  });
+
+  it("writes only the 5 expected files in links-only mode with valid assetlinks, assets, and no dead legal links", async () => {
+    const tempRoot = await fs.mkdtemp(
+      path.join(os.tmpdir(), "nearbae-links-ok-"),
+    );
+    const outDir = path.join(tempRoot, "public");
+    const configPath = path.join(tempRoot, "assetlinks.config.json");
+
+    try {
+      await fs.mkdir(path.join(outDir, "terms"), { recursive: true });
+      await fs.writeFile(
+        path.join(outDir, "terms", "index.html"),
+        "stale",
+        "utf8",
+      );
+      await fs.writeFile(
+        configPath,
+        JSON.stringify({
+          packageName: "com.nearbae.app",
+          sha256CertFingerprints: [validFingerprint],
+        }),
+        "utf8",
+      );
+
+      await buildLinksOnly({ outDir, configPath });
+
+      const files = await listFilesRecursive(outDir);
+      assert.deepEqual(files, [
+        ".well-known/assetlinks.json",
+        "404.html",
+        "assets/logo.svg",
+        "assets/site.css",
+        "auth/email-link/index.html",
+      ]);
+
+      const assetLinksRaw = await fs.readFile(
+        path.join(outDir, ".well-known", "assetlinks.json"),
+        "utf8",
+      );
+      const assetLinks = JSON.parse(assetLinksRaw);
+      assert.deepEqual(assetLinks, [
+        {
+          relation: ["delegate_permission/common.handle_all_urls"],
+          target: {
+            namespace: "android_app",
+            package_name: "com.nearbae.app",
+            sha256_cert_fingerprints: [validFingerprint],
+          },
+        },
+      ]);
+
+      const [emailLinkHtml, notFoundHtml] = await Promise.all([
+        fs.readFile(
+          path.join(outDir, "auth", "email-link", "index.html"),
+          "utf8",
+        ),
+        fs.readFile(path.join(outDir, "404.html"), "utf8"),
+      ]);
+
+      for (const [label, html] of [
+        ["auth/email-link/index.html", emailLinkHtml],
+        ["404.html", notFoundHtml],
+      ]) {
+        assert.doesNotMatch(
+          html,
+          /href="\/(?:terms|privacy|delete-account)"/,
+          `Unexpected unpublished legal link in ${label}`,
+        );
+        assert.match(html, /\/assets\/logo\.svg/, `Missing logo in ${label}`);
+        assert.match(
+          html,
+          /Nearbae is not affiliated with any delivery platform\./,
+          `Missing footer disclaimer in ${label}`,
+        );
+      }
+
+      assert.doesNotMatch(emailLinkHtml, /<script/i);
+      assert.doesNotMatch(emailLinkHtml, /\sstyle=/i);
+      assert.match(
+        emailLinkHtml,
+        /<meta\s+name="robots"\s+content="noindex"\s*\/?>/i,
+      );
+      assert.match(emailLinkHtml, /<title>Open Nearbae on your phone<\/title>/);
+      assert.match(
+        emailLinkHtml,
+        /https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.nearbae\.app/,
+      );
+    } finally {
+      await fs.rm(tempRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("firebase.json parses, does not ignore .well-known/assetlinks.json, and sets Phase 2 headers", async () => {
+    const raw = await fs.readFile(
+      new URL("../firebase.json", import.meta.url),
+      "utf8",
+    );
+    const config = JSON.parse(raw);
+    const ignore = config.hosting.ignore;
+
+    assert.ok(Array.isArray(ignore));
+    assert.equal(ignore.includes("**/.*"), false);
+    assert.equal(globToRegExp("**/.DS_Store").test("a/.DS_Store"), true);
+    assert.equal(globToRegExp("**/.DS_Store").test(".DS_Store"), true);
+    assert.equal(globToRegExp("**/.env*").test(".env.local"), true);
+    for (const pattern of ignore) {
+      assert.equal(
+        globToRegExp(pattern).test(".well-known/assetlinks.json"),
+        false,
+        `Ignore pattern ${pattern} must not exclude .well-known/assetlinks.json`,
+      );
+    }
+
+    const assetLinksHeaderRule = config.hosting.headers.find(
+      (rule) => rule.source === "/.well-known/assetlinks.json",
+    );
+    assert.ok(assetLinksHeaderRule);
+    assert.deepEqual(assetLinksHeaderRule.headers, [
+      { key: "Content-Type", value: "application/json" },
+      { key: "Cache-Control", value: "public, max-age=300" },
+    ]);
+
+    const emailLinkHeaderRule = config.hosting.headers.find(
+      (rule) => rule.source === "/auth/email-link",
+    );
+    assert.ok(emailLinkHeaderRule);
+    assert.deepEqual(emailLinkHeaderRule.headers, [
+      { key: "Cache-Control", value: "no-store" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+    ]);
   });
 });

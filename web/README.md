@@ -30,6 +30,22 @@ cd web
 npx firebase emulators:start --only hosting
 ```
 
+## Phase 2 links-only deploy
+
+Human-only step (ADR 0028 item 2). Publishes only `/.well-known/assetlinks.json`, `/auth/email-link`, `/404.html`, and `/assets/*` while keeping legal pages unpublished (the links-only site has no legal pages yet; those publish in Phase 10):
+
+1. Fill `web/assetlinks.config.json` with your 32-byte uppercase colon-separated SHA-256 fingerprints:
+   - **Debug:** `cd apps/mobile/android && ./gradlew signingReport`
+   - **Upload keystore:** `keytool -list -v -keystore <upload-keystore> -alias <alias>`
+   - **Play app signing:** Play Console → App integrity
+2. Build and deploy:
+
+```bash
+cd web
+npm run build:links
+firebase deploy --only hosting
+```
+
 ## Deploy
 
 Human-only step. After filling placeholders in `legal/*.md` (see `docs/adr/0022-legal-domain-placeholders.md`) and building:
