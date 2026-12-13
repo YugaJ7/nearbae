@@ -327,6 +327,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home_placeholder_logout => 'Log out';
 
   @override
+  String get home_logout_confirm_title => 'Log out?';
+
+  @override
+  String get home_logout_confirm_body =>
+      'You will need to sign in again to access Nearbae.';
+
+  @override
+  String get home_logout_confirm_action => 'Log out';
+
+  @override
+  String get common_cancel => 'Cancel';
+
+  @override
   String get common_retry => 'Try again';
 
   @override

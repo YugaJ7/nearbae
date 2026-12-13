@@ -428,6 +428,22 @@
   "@home_placeholder_logout": {
     "description": "Temporary log out button on the placeholder home screen."
   },
+  "home_logout_confirm_title": "Log out?",
+  "@home_logout_confirm_title": {
+    "description": "Title of the confirmation dialog shown before signing the user out."
+  },
+  "home_logout_confirm_body": "You will need to sign in again to access Nearbae.",
+  "@home_logout_confirm_body": {
+    "description": "Body message in the confirmation dialog shown before signing the user out."
+  },
+  "home_logout_confirm_action": "Log out",
+  "@home_logout_confirm_action": {
+    "description": "Confirm button label inside the log out confirmation dialog."
+  },
+  "common_cancel": "Cancel",
+  "@common_cancel": {
+    "description": "Generic cancel button label to dismiss a dialog without taking action."
+  },
   "common_retry": "Try again",
   "@common_retry": {
     "description": "Generic retry button label."

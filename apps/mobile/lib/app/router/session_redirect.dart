@@ -8,6 +8,8 @@ const Set<String> _publicRoutes = {
   AppRoutes.signIn,
   AppRoutes.signInEmail,
   AppRoutes.signInCheck,
+  AppRoutes.signInLinkConfirm,
+  AppRoutes.signInLinkInvalid,
   AppRoutes.legalTerms,
   AppRoutes.legalPrivacy,
 };

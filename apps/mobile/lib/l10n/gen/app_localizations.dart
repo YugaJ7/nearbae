@@ -661,6 +661,30 @@ abstract class AppLocalizations {
   /// **'Log out'**
   String get home_placeholder_logout;
 
+  /// Title of the confirmation dialog shown before signing the user out.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get home_logout_confirm_title;
+
+  /// Body message in the confirmation dialog shown before signing the user out.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to access Nearbae.'**
+  String get home_logout_confirm_body;
+
+  /// Confirm button label inside the log out confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get home_logout_confirm_action;
+
+  /// Generic cancel button label to dismiss a dialog without taking action.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get common_cancel;
+
   /// Generic retry button label.
   ///
   /// In en, this message translates to:

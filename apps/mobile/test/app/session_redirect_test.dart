@@ -13,6 +13,8 @@ const _publicLocations = <String>[
   AppRoutes.signIn,
   AppRoutes.signInEmail,
   AppRoutes.signInCheck,
+  AppRoutes.signInLinkConfirm,
+  AppRoutes.signInLinkInvalid,
   AppRoutes.legalTerms,
   AppRoutes.legalPrivacy,
 ];
@@ -139,6 +141,8 @@ void main() {
         AppRoutes.signIn,
         AppRoutes.signInEmail,
         AppRoutes.signInCheck,
+        AppRoutes.signInLinkConfirm,
+        AppRoutes.signInLinkInvalid,
         AppRoutes.profileSetup,
         AppRoutes.home,
       ]) {

@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/auth/presentation/cubit/pending_email_cubit.dart';
 
 /// State for sending or resending a passwordless email sign-in link.
 @immutable
@@ -41,9 +42,13 @@ final class EmailLinkSendState {
 
 /// Sends passwordless sign-in links via [AuthRepository.sendEmailLink].
 final class EmailLinkSendCubit extends Cubit<EmailLinkSendState> {
-  new(this._authRepository) : super(const EmailLinkSendState());
+  new(
+    this._authRepository, {
+    this._pendingEmailCubit,
+  }) : super(const EmailLinkSendState());
 
   final AuthRepository _authRepository;
+  final PendingEmailCubit? _pendingEmailCubit;
 
   /// Sends a sign-in link to [email], ignoring duplicate calls while sending.
   Future<void> send(String email) async {
@@ -58,6 +63,7 @@ final class EmailLinkSendCubit extends Cubit<EmailLinkSendState> {
     final result = await _authRepository.sendEmailLink(email);
     switch (result) {
       case Ok<void, AppFailure>():
+        _pendingEmailCubit?.save(email);
         emit(
           EmailLinkSendState(
             sentEmail: email,

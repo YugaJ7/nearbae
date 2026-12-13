@@ -9,11 +9,15 @@ import 'package:nearbae/core/config/app_contact.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/platform/mail_app_launcher.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/sign_in_cubit.dart';
 import 'package:nearbae/features/auth/presentation/pages/check_email_page.dart';
 import 'package:nearbae/features/auth/presentation/pages/email_entry_page.dart';
+import 'package:nearbae/features/auth/presentation/pages/link_confirm_email_page.dart';
+import 'package:nearbae/features/auth/presentation/pages/link_invalid_page.dart';
 import 'package:nearbae/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:nearbae/features/home/presentation/pages/home_placeholder_page.dart';
 import 'package:nearbae/features/legal/domain/legal_document.dart';
@@ -48,6 +52,7 @@ GoRouter createAppRouter({
   required AuthRepository authRepository,
   required OnboardingStatusCubit onboardingStatusCubit,
   Listenable? refreshListenable,
+  OpenMailApp openMail = openMailApp,
   String initialLocation = AppRoutes.splash,
 }) {
   return GoRouter(
@@ -119,10 +124,7 @@ GoRouter createAppRouter({
                   current.sentCount > previous.sentCount &&
                   current.sentEmail != null,
               listener: (context, sendState) {
-                context.go(
-                  AppRoutes.signInCheck,
-                  extra: sendState.sentEmail,
-                );
+                context.go(AppRoutes.signInCheck, extra: sendState.sentEmail);
               },
               builder: (context, sendState) {
                 final l10n = context.l10n;
@@ -160,7 +162,7 @@ GoRouter createAppRouter({
               return CheckEmailPage(
                 email: email,
                 resentNotice: resentNotice,
-                onOpenMail: () {},
+                onOpenMail: () => openMailOrExplain(context, openMail),
                 onResend: () => context.read<EmailLinkSendCubit>().send(email),
                 onChangeEmail: () {
                   if (context.canPop()) {
@@ -173,6 +175,23 @@ GoRouter createAppRouter({
             },
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.signInLinkConfirm,
+        builder: (context, state) =>
+            BlocBuilder<EmailLinkCubit, EmailLinkState>(
+              builder: (context, linkState) => LinkConfirmEmailPage(
+                isBusy: linkState is EmailLinkSubmitting,
+                onSubmit: (email) =>
+                    context.read<EmailLinkCubit>().confirmEmail(email),
+              ),
+            ),
+      ),
+      GoRoute(
+        path: AppRoutes.signInLinkInvalid,
+        builder: (context, state) => LinkInvalidPage(
+          onSendNewLink: () => context.go(AppRoutes.signInEmail),
+        ),
       ),
       GoRoute(
         path: AppRoutes.legalAccept,
@@ -219,9 +238,8 @@ GoRouter createAppRouter({
           builder: (context, sessionState) => ProfileSetupPage(
             isSubmitting:
                 sessionState is SessionReady && sessionState.isSubmitting,
-            onSubmit: (draft) => context.read<SessionBloc>().add(
-              SessionProfileSubmitted(draft),
-            ),
+            onSubmit: (draft) =>
+                context.read<SessionBloc>().add(SessionProfileSubmitted(draft)),
           ),
         ),
       ),
@@ -253,4 +271,18 @@ void _showFailureSnackBar(BuildContext context, AppFailure failure) {
         ),
       ),
     );
+}
+
+/// Opens the mail app, or explains in a snack bar that none was found.
+@visibleForTesting
+Future<void> openMailOrExplain(
+  BuildContext context,
+  OpenMailApp openMail,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final noMailApp = context.l10n.auth_check_no_mail_app;
+  if (await openMail()) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(noMailApp)));
 }

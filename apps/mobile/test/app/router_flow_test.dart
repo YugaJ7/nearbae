@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:mocktail/mocktail.dart';
@@ -17,13 +18,17 @@ class _MockAuthRepository extends Mock implements AuthRepository;
 
 class _MockSessionRepository extends Mock implements SessionRepository;
 
+class _MockAppLinks extends Mock implements AppLinks;
+
 void main() {
   late Storage storage;
   late ThemeCubit themeCubit;
   late ServerStatusCubit serverStatusCubit;
   late _MockAuthRepository authRepo;
   late _MockSessionRepository sessionRepo;
+  late _MockAppLinks appLinks;
   late StreamController<AuthAccount?> accountController;
+  late StreamController<Uri> linkController;
 
   setUp(() async {
     await getIt.reset();
@@ -35,6 +40,10 @@ void main() {
     HydratedBloc.storage = storage;
 
     accountController = StreamController<AuthAccount?>.broadcast();
+    linkController = StreamController<Uri>.broadcast();
+    appLinks = _MockAppLinks();
+    when(() => appLinks.uriLinkStream).thenAnswer((_) => linkController.stream);
+    when(() => appLinks.getInitialLink()).thenAnswer((_) async => null);
     authRepo = _MockAuthRepository();
     sessionRepo = _MockSessionRepository();
     when(() => authRepo.accountChanges())
@@ -47,10 +56,12 @@ void main() {
       ..registerSingleton<ThemeCubit>(themeCubit)
       ..registerSingleton<ServerStatusCubit>(serverStatusCubit)
       ..registerSingleton<AuthRepository>(authRepo)
-      ..registerSingleton<SessionRepository>(sessionRepo);
+      ..registerSingleton<SessionRepository>(sessionRepo)
+      ..registerSingleton<AppLinks>(appLinks);
   });
 
   tearDown(() async {
+    await linkController.close();
     await accountController.close();
     await themeCubit.close();
     await serverStatusCubit.close();

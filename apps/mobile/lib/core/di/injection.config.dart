@@ -10,6 +10,7 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
+import 'package:app_links/app_links.dart' as _i327;
 import 'package:dio/dio.dart' as _i361;
 import 'package:firebase_auth/firebase_auth.dart' as _i59;
 import 'package:get_it/get_it.dart' as _i174;
@@ -20,6 +21,7 @@ import 'package:nearbae/core/config/app_env.dart' as _i532;
 import 'package:nearbae/core/config/app_info.dart' as _i645;
 import 'package:nearbae/core/di/api_module.dart' as _i460;
 import 'package:nearbae/core/di/firebase_module.dart' as _i231;
+import 'package:nearbae/core/di/links_module.dart' as _i731;
 import 'package:nearbae/core/di/network_module.dart' as _i229;
 import 'package:nearbae/core/network/auth_interceptor.dart' as _i425;
 import 'package:nearbae/core/status/server_status_cubit.dart' as _i934;
@@ -40,11 +42,13 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final firebaseModule = _$FirebaseModule();
+    final linksModule = _$LinksModule();
     final networkModule = _$NetworkModule();
     final apiModule = _$ApiModule();
     gh.lazySingleton<_i247.ThemeCubit>(() => _i247.ThemeCubit());
     gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => firebaseModule.googleSignIn);
+    gh.lazySingleton<_i327.AppLinks>(() => linksModule.appLinks);
     gh.lazySingleton<_i934.ServerStatusCubit>(() => _i934.ServerStatusCubit());
     gh.lazySingleton<_i115.AuthRepository>(
       () => _i632.FirebaseAuthRepository(
@@ -85,6 +89,8 @@ extension GetItInjectableX on _i174.GetIt {
 }
 
 class _$FirebaseModule extends _i231.FirebaseModule {}
+
+class _$LinksModule extends _i731.LinksModule {}
 
 class _$NetworkModule extends _i229.NetworkModule {}
 

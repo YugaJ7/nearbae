@@ -15,6 +15,12 @@ abstract final class AppRoutes {
   /// Check-your-email confirmation route after sending a sign-in link.
   static const String signInCheck = '/sign-in/check';
 
+  /// Confirm email address route when a link is opened on another device.
+  static const String signInLinkConfirm = '/sign-in/link-confirm';
+
+  /// Invalid or expired email sign-in link route.
+  static const String signInLinkInvalid = '/sign-in/link-invalid';
+
   /// Legal terms & privacy acceptance gate route.
   static const String legalAccept = '/legal/accept';
 
