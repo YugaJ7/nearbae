@@ -33,6 +33,7 @@ Format and rules: [0001](0001-record-architecture-decisions.md). **Where an ADR 
 | [0027](0027-manual-releases.md) | Manual releases: a version button creates the tag and the GitHub Release | Accepted | — |
 | [0028](0028-phase-2-auth-onboarding-decisions.md) | Phase 2: auth, legal and profile onboarding decisions | Accepted | §8.6, §12, §15; ADR 0022, 0025 |
 | [0029](0029-phase-2-report-follow-ups.md) | Phase 2 report follow-ups | Accepted | §15; ADR 0025, 0028 |
+| [0030](0030-phase-3-circles-location-decisions.md) | Phase 3: circles and location decisions | Accepted | §1.5, §6.3, §12; ADR 0024, 0028 |
 
 ## Open verifications (human)
 - Atlas: is a Free cluster offered in Mumbai? (0005)
