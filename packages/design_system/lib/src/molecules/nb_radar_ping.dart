@@ -71,18 +71,20 @@ class _NbRadarPingState extends State<NbRadarPing>
         alignment: Alignment.center,
         children: [
           ExcludeSemantics(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                return CustomPaint(
-                  size: Size.square(widget.size),
-                  painter: _RadarPingPainter(
-                    progress: _controller.value,
-                    color: c.brandBlue,
-                    reduceMotion: reduceMotion,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return CustomPaint(
+                    size: Size.square(widget.size),
+                    painter: _RadarPingPainter(
+                      progress: _controller.value,
+                      color: c.brandBlue,
+                      reduceMotion: reduceMotion,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           widget.child,

@@ -30,6 +30,7 @@ import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.d
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
+import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Adapts a [Stream] into a [ChangeNotifier] for `GoRouter.refreshListenable`.
 final class GoRouterRefreshStream extends ChangeNotifier {
@@ -258,19 +259,14 @@ bool _didActionFail(SessionState previous, SessionState current) {
 }
 
 void _showFailureSnackBar(BuildContext context, AppFailure failure) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          failureMessage(
-            context.l10n,
-            failure,
-            supportEmail: AppContact.supportEmail,
-          ),
-        ),
-      ),
-    );
+  NbSnackBar.show(
+    context,
+    failureMessage(
+      context.l10n,
+      failure,
+      supportEmail: AppContact.supportEmail,
+    ),
+  );
 }
 
 /// Opens the mail app, or explains in a snack bar that none was found.
@@ -280,9 +276,12 @@ Future<void> openMailOrExplain(
   OpenMailApp openMail,
 ) async {
   final messenger = ScaffoldMessenger.of(context);
-  final noMailApp = context.l10n.auth_check_no_mail_app;
+  final snackBar = NbSnackBar.build(
+    context,
+    message: context.l10n.auth_check_no_mail_app,
+  );
   if (await openMail()) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(noMailApp)));
+    ..showSnackBar(snackBar);
 }

@@ -12,62 +12,14 @@ class HomePlaceholderPage extends StatelessWidget {
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = context.l10n;
-    final colors = context.nbColors;
-    final text = context.nbText;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.bgSurface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: NbRadius.all(NbRadius.lg),
-          side: BorderSide(color: colors.borderDefault),
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(
-          NbSpacing.xl,
-          NbSpacing.xl,
-          NbSpacing.xl,
-          0,
-        ),
-        contentPadding: const EdgeInsets.fromLTRB(
-          NbSpacing.xl,
-          NbSpacing.md,
-          NbSpacing.xl,
-          NbSpacing.lg,
-        ),
-        actionsPadding: const EdgeInsets.fromLTRB(
-          NbSpacing.lg,
-          0,
-          NbSpacing.lg,
-          NbSpacing.md,
-        ),
-        title: Text(
-          l10n.home_logout_confirm_title,
-          style: text.titleLarge.copyWith(color: colors.textPrimary),
-        ),
-        content: Text(
-          l10n.home_logout_confirm_body,
-          style: text.bodyDefault.copyWith(color: colors.textMuted),
-        ),
-        actions: [
-          NbButton(
-            label: l10n.common_cancel,
-            variant: NbButtonVariant.text,
-            isExpanded: false,
-            compact: true,
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-          ),
-          NbButton(
-            label: l10n.home_logout_confirm_action,
-            variant: NbButtonVariant.text,
-            isExpanded: false,
-            isDestructive: true,
-            compact: true,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-          ),
-        ],
-      ),
+    final confirmed = await NbConfirmDialog.show(
+      context,
+      title: l10n.home_logout_confirm_title,
+      message: l10n.home_logout_confirm_body,
+      cancelLabel: l10n.common_cancel,
+      confirmLabel: l10n.home_logout_confirm_action,
+      destructive: true,
     );
 
     if ((confirmed ?? false) && context.mounted) {

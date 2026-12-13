@@ -136,13 +136,13 @@ void main() {
     );
 
     final confirmAction = find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(NbConfirmDialog),
       matching: find.text('Log out'),
     );
     await tester.tap(confirmAction);
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(NbConfirmDialog), findsNothing);
     verify(() => authRepo.signOut()).called(1);
   });
 
@@ -155,12 +155,12 @@ void main() {
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(NbConfirmDialog), findsOneWidget);
 
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(NbConfirmDialog), findsNothing);
     verifyNever(() => authRepo.signOut());
   });
 

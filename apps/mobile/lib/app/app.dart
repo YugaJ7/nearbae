@@ -130,19 +130,14 @@ class _NearbaeAppState extends State<NearbaeApp> {
                           case EmailLinkInvalid():
                             _router.go(AppRoutes.signInLinkInvalid);
                           case EmailLinkError(:final failure):
-                            ScaffoldMessenger.maybeOf(context)
-                              ?..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    failureMessage(
-                                      context.l10n,
-                                      failure,
-                                      supportEmail: AppContact.supportEmail,
-                                    ),
-                                  ),
-                                ),
-                              );
+                            NbSnackBar.show(
+                              context,
+                              failureMessage(
+                                context.l10n,
+                                failure,
+                                supportEmail: AppContact.supportEmail,
+                              ),
+                            );
                           case EmailLinkIdle() ||
                               EmailLinkSubmitting() ||
                               EmailLinkSucceeded():
