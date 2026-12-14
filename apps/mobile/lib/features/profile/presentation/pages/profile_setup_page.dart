@@ -230,7 +230,7 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                 hint: l10n.profile_setup_upi_hint,
                 controller: _upiController,
                 focusNode: _upiFocusNode,
-                leadingIcon: NbIcons.send,
+                leadingIcon: NbIcons.pin,
                 isEnabled: !widget.isSubmitting,
                 maxLength: upiIdMaxLength,
                 keyboardType: TextInputType.emailAddress,
@@ -246,7 +246,7 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                   Padding(
                     padding: const EdgeInsets.only(top: NbSpacing.xxs),
                     child: NbIcon(
-                      NbIcons.shieldCheck,
+                      NbIcons.lock,
                       size: NbSizes.iconSm,
                       color: c.iconMuted,
                     ),

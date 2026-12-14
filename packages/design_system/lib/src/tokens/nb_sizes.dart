@@ -25,8 +25,14 @@ abstract final class NbSizes {
   static const double iconMd = 24;
   static const double iconStroke = 1.8;
 
+  /// Stroke weight used in onboarding illustrations (matches 4 px at 2x).
+  static const double illustrationStroke = 2;
+
   /// Width of the keyboard focus ring on interactive controls.
   static const double focusRingWidth = 2;
+
+  /// Square dimension of an NbIconBadge.
+  static const double iconBadge = 56;
 
   /// Icon container size on StateScreen.
   static const double stateIconTile = 64;
@@ -36,6 +42,19 @@ abstract final class NbSizes {
 
   /// Default height of an NbSkeleton line.
   static const double skeletonHeight = 16;
+
+  /// Height of an NbSkeleton title/heading line.
+  static const double skeletonTitleHeight = 18;
+
+  /// Relative width factors for placeholder skeleton text lines.
+  static const double skeletonTitleWidthFactor = 0.55;
+  static const double skeletonSubtitleWidthFactor = 0.8;
+
+  /// Default height of an NbMapCard (Set your location).
+  static const double mapCardHeight = 196;
+
+  /// Compact height of an NbMapCard (Request a new circle).
+  static const double mapCardCompactHeight = 130;
 
   /// Smallest logo size allowed by the brand rules (§10).
   static const double logoMin = 24;

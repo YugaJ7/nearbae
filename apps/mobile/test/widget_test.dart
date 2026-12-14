@@ -14,6 +14,8 @@ import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
 import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/location/domain/location_service.dart';
+import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
@@ -27,6 +29,8 @@ class _MockAuthRepository extends Mock implements AuthRepository;
 class _MockSessionRepository extends Mock implements SessionRepository;
 
 class _MockAppLinks extends Mock implements AppLinks;
+
+class _MockLocationService extends Mock implements LocationService;
 
 const _testAccount = AuthAccount(
   uid: 'uid-1',
@@ -64,6 +68,12 @@ void main() {
     await getIt.reset();
     storage = _MockStorage();
     when(() => storage.read(any())).thenReturn(null);
+    when(() => storage.read('LocationCubit')).thenReturn(<String, dynamic>{
+      'savedLocation': <String, dynamic>{
+        'point': <String, dynamic>{'lat': 12.9716, 'lng': 77.5946},
+        'savedAt': '2026-12-14T00:00:00.000Z',
+      },
+    });
     when(() => storage.write(any(), any<dynamic>())).thenAnswer((_) async {});
     when(() => storage.delete(any())).thenAnswer((_) async {});
     when(() => storage.clear()).thenAnswer((_) async {});
@@ -89,7 +99,10 @@ void main() {
       ..registerSingleton<ServerStatusCubit>(serverStatusCubit)
       ..registerSingleton<AuthRepository>(authRepo)
       ..registerSingleton<SessionRepository>(sessionRepo)
-      ..registerSingleton<AppLinks>(appLinks);
+      ..registerSingleton<AppLinks>(appLinks)
+      ..registerFactory<LocationCubit>(
+        () => LocationCubit(_MockLocationService()),
+      );
   });
 
   tearDown(() async {
@@ -107,11 +120,13 @@ void main() {
       sessionRepository: sessionRepo,
     )..add(const SessionStarted());
     final onboardingCubit = OnboardingStatusCubit();
+    final locationCubit = LocationCubit(_MockLocationService());
     final refresh = GoRouterRefreshStream(sessionBloc.stream);
     final router = createAppRouter(
       sessionBloc: sessionBloc,
       authRepository: authRepo,
       onboardingStatusCubit: onboardingCubit,
+      locationCubit: locationCubit,
       refreshListenable: refresh,
       initialLocation: AppRoutes.home,
     );
@@ -128,6 +143,7 @@ void main() {
     router.dispose();
     refresh.dispose();
     await onboardingCubit.close();
+    await locationCubit.close();
     unawaited(sessionBloc.close());
   }, timeout: const Timeout(Duration(seconds: 10)));
 }

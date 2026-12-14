@@ -26,9 +26,13 @@ function prettyTransport(env: Pick<Env, 'NODE_ENV'>): TransportSingleOptions | u
   }
 }
 
-/** Path only: query strings may carry coordinates or other PII (CLAUDE.md privacy rule). */
-function pathOf(url: string | undefined): string {
-  return (url ?? '').split('?')[0] ?? '';
+/**
+ * Path only: query strings may carry coordinates or other PII (CLAUDE.md privacy rule). Invite codes in
+ * `/circle-invites/<code>` are join credentials, so that segment is masked.
+ */
+export function pathOf(url: string | undefined): string {
+  const path = (url ?? '').split('?')[0] ?? '';
+  return path.replace(/(\/circle-invites\/)[^/]+/, '$1***');
 }
 
 /**

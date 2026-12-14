@@ -28,10 +28,41 @@ import 'package:nearbae/core/status/server_status_cubit.dart' as _i934;
 import 'package:nearbae/features/auth/data/firebase_auth_repository.dart'
     as _i632;
 import 'package:nearbae/features/auth/domain/auth_repository.dart' as _i115;
+import 'package:nearbae/features/circles/data/api_circles_repository.dart'
+    as _i1049;
+import 'package:nearbae/features/circles/domain/circles_repository.dart'
+    as _i987;
+import 'package:nearbae/features/circles/presentation/bloc/circle_search_bloc.dart'
+    as _i615;
+import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cubit.dart'
+    as _i293;
+import 'package:nearbae/features/circles/presentation/cubit/invite_cubit.dart'
+    as _i551;
+import 'package:nearbae/features/circles/presentation/cubit/join_circle_cubit.dart'
+    as _i633;
+import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart'
+    as _i168;
+import 'package:nearbae/features/circles/presentation/cubit/request_circle_cubit.dart'
+    as _i410;
+import 'package:nearbae/features/circles/presentation/cubit/women_only_cubit.dart'
+    as _i309;
+import 'package:nearbae/features/location/data/geolocator_adapter.dart'
+    as _i959;
+import 'package:nearbae/features/location/data/geolocator_location_service.dart'
+    as _i341;
+import 'package:nearbae/features/location/domain/location_service.dart'
+    as _i225;
+import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart'
+    as _i902;
+import 'package:nearbae/features/profile/domain/profile_draft.dart' as _i50;
 import 'package:nearbae/features/session/data/api_session_repository.dart'
     as _i761;
 import 'package:nearbae/features/session/domain/session_repository.dart'
     as _i58;
+import 'package:nearbae/features/settings/data/api_settings_repository.dart'
+    as _i649;
+import 'package:nearbae/features/settings/domain/settings_repository.dart'
+    as _i453;
 import 'package:nearbae_api_client/nearbae_api_client.dart' as _i583;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -45,17 +76,25 @@ extension GetItInjectableX on _i174.GetIt {
     final linksModule = _$LinksModule();
     final networkModule = _$NetworkModule();
     final apiModule = _$ApiModule();
+    gh.factory<_i293.CircleOnboardingCubit>(
+      () => _i293.CircleOnboardingCubit(),
+    );
+    gh.factory<_i168.PendingInviteCubit>(() => _i168.PendingInviteCubit());
     gh.lazySingleton<_i247.ThemeCubit>(() => _i247.ThemeCubit());
     gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => firebaseModule.googleSignIn);
     gh.lazySingleton<_i327.AppLinks>(() => linksModule.appLinks);
     gh.lazySingleton<_i934.ServerStatusCubit>(() => _i934.ServerStatusCubit());
+    gh.lazySingleton<_i959.GeolocatorAdapter>(() => _i959.GeolocatorAdapter());
     gh.lazySingleton<_i115.AuthRepository>(
       () => _i632.FirebaseAuthRepository(
         gh<_i59.FirebaseAuth>(),
         gh<_i116.GoogleSignIn>(),
         gh<_i532.AppEnv>(),
       ),
+    );
+    gh.lazySingleton<_i225.LocationService>(
+      () => _i341.GeolocatorLocationService(gh<_i959.GeolocatorAdapter>()),
     );
     gh.lazySingleton<_i361.Dio>(
       () => networkModule.dio(
@@ -65,8 +104,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i425.RequestCredentials>(),
       ),
     );
+    gh.factory<_i902.LocationCubit>(
+      () => _i902.LocationCubit(gh<_i225.LocationService>()),
+    );
     gh.lazySingleton<_i583.NearbaeApiClient>(
       () => apiModule.nearbaeApiClient(gh<_i361.Dio>()),
+    );
+    gh.lazySingleton<_i987.CirclesRepository>(
+      () => _i1049.ApiCirclesRepository(gh<_i583.NearbaeApiClient>()),
     );
     gh.lazySingleton<_i583.AuthClient>(
       () => apiModule.authClient(gh<_i583.NearbaeApiClient>()),
@@ -82,6 +127,32 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i583.AuthClient>(),
         gh<_i583.MeClient>(),
         gh<_i583.LegalClient>(),
+      ),
+    );
+    gh.factory<_i410.RequestCircleCubit>(
+      () => _i410.RequestCircleCubit(
+        gh<_i987.CirclesRepository>(),
+        gh<_i225.LocationService>(),
+      ),
+    );
+    gh.factory<_i615.CircleSearchBloc>(
+      () => _i615.CircleSearchBloc(gh<_i987.CirclesRepository>()),
+    );
+    gh.factory<_i551.InviteCubit>(
+      () => _i551.InviteCubit(gh<_i987.CirclesRepository>()),
+    );
+    gh.factory<_i633.JoinCircleCubit>(
+      () => _i633.JoinCircleCubit(gh<_i987.CirclesRepository>()),
+    );
+    gh.lazySingleton<_i453.SettingsRepository>(
+      () => _i649.ApiSettingsRepository(gh<_i583.MeClient>()),
+    );
+    gh.factoryParam<_i309.WomenOnlyCubit, _i50.ProfileGender, bool?>(
+      (gender, initialRadar) => _i309.WomenOnlyCubit(
+        gh<_i453.SettingsRepository>(),
+        gh<_i987.CirclesRepository>(),
+        gender: gender,
+        initialRadar: initialRadar,
       ),
     );
     return this;

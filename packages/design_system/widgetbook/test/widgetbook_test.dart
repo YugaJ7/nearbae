@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_widgetbook/main.dart';
 import 'package:nearbae_widgetbook/use_cases/atoms.dart';
+import 'package:nearbae_widgetbook/use_cases/circles_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/molecules.dart';
 import 'package:nearbae_widgetbook/use_cases/templates.dart';
 import 'package:nearbae_widgetbook/use_cases/tokens.dart';
@@ -21,6 +22,7 @@ void main() {
     expect(tokenComponents(), hasLength(5));
     expect(atomComponents(), hasLength(13));
     expect(moleculeComponents(), hasLength(19));
+    expect(circlesComponents(), hasLength(5));
     expect(templateComponents(), hasLength(5));
   });
 }

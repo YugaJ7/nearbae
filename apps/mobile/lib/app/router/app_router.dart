@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/router/session_redirect.dart';
 import 'package:nearbae/core/config/app_contact.dart';
+import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -19,13 +20,28 @@ import 'package:nearbae/features/auth/presentation/pages/email_entry_page.dart';
 import 'package:nearbae/features/auth/presentation/pages/link_confirm_email_page.dart';
 import 'package:nearbae/features/auth/presentation/pages/link_invalid_page.dart';
 import 'package:nearbae/features/auth/presentation/pages/sign_in_page.dart';
+import 'package:nearbae/features/circles/presentation/bloc/circle_search_bloc.dart';
+import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/invite_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/join_circle_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/request_circle_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/women_only_cubit.dart';
+import 'package:nearbae/features/circles/presentation/pages/choose_circle_page.dart';
+import 'package:nearbae/features/circles/presentation/pages/invite_friends_page.dart';
+import 'package:nearbae/features/circles/presentation/pages/request_circle_page.dart';
+import 'package:nearbae/features/circles/presentation/pages/verify_circle_page.dart';
+import 'package:nearbae/features/circles/presentation/pages/women_only_circle_page.dart';
 import 'package:nearbae/features/home/presentation/pages/home_placeholder_page.dart';
 import 'package:nearbae/features/legal/domain/legal_document.dart';
 import 'package:nearbae/features/legal/presentation/pages/legal_acceptance_page.dart';
 import 'package:nearbae/features/legal/presentation/pages/legal_document_page.dart';
+import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
+import 'package:nearbae/features/location/presentation/pages/set_location_page.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
+import 'package:nearbae/features/profile/domain/profile_draft.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
@@ -52,18 +68,58 @@ GoRouter createAppRouter({
   required SessionBloc sessionBloc,
   required AuthRepository authRepository,
   required OnboardingStatusCubit onboardingStatusCubit,
+  CircleOnboardingCubit? circleOnboardingCubit,
+  LocationCubit? locationCubit,
+  PendingInviteCubit? pendingInviteCubit,
   Listenable? refreshListenable,
   OpenMailApp openMail = openMailApp,
   String initialLocation = AppRoutes.splash,
 }) {
+  Future<void>? pendingRefresh;
+  Future<void> refreshSession() {
+    final existing = pendingRefresh;
+    if (existing != null) return existing;
+    final completer = Completer<void>();
+    final future = completer.future.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
+    pendingRefresh = future;
+    sessionBloc.add(SessionRefreshRequested(completer: completer));
+    unawaited(
+      future.whenComplete(() {
+        if (identical(pendingRefresh, future)) {
+          pendingRefresh = null;
+        }
+      }),
+    );
+    return future;
+  }
+
   return GoRouter(
     initialLocation: initialLocation,
     refreshListenable: refreshListenable,
-    redirect: (context, state) => sessionRedirect(
-      location: state.uri.path,
-      session: sessionBloc.state,
-      onboardingSeen: onboardingStatusCubit.state,
-    ),
+    redirect: (context, state) {
+      final circleSkipped =
+          circleOnboardingCubit?.skipped ??
+          _maybeRead<CircleOnboardingCubit>(context)?.skipped ??
+          false;
+      final location = locationCubit ?? _maybeRead<LocationCubit>(context);
+      final hasLocation = location?.hasLocation ?? false;
+      final locationSkipped = location?.skipped ?? false;
+      final pendingCode =
+          pendingInviteCubit?.state ??
+          _maybeRead<PendingInviteCubit>(context)?.state;
+      return sessionRedirect(
+        location: state.uri.path,
+        session: sessionBloc.state,
+        onboardingSeen: onboardingStatusCubit.state,
+        circleSkipped: circleSkipped,
+        hasLocation: hasLocation,
+        locationSkipped: locationSkipped,
+        pendingInviteCode: pendingCode,
+      );
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -245,10 +301,326 @@ GoRouter createAppRouter({
         ),
       ),
       GoRoute(
+        path: AppRoutes.circles,
+        builder: (context, state) {
+          final near = _maybeRead<LocationCubit>(context)
+              ?.state
+              .savedLocation
+              ?.point;
+          return BlocProvider<CircleSearchBloc>(
+            create: (_) =>
+                getIt<CircleSearchBloc>()
+                  ..add(CircleSearchEvent.started(near: near)),
+            child: ChooseCirclePage(
+              onSkip: () {
+                context.read<CircleOnboardingCubit>().skip();
+                final sessionState = context.read<SessionBloc>().state;
+                final verified =
+                    sessionState is SessionReady && sessionState.user.verified;
+                final canContinueLocation = context
+                    .read<LocationCubit>()
+                    .canContinue;
+                context.go(
+                  _nextOnboardingRoute(
+                    verified: verified,
+                    circleSkipped: true,
+                    hasLocation: canContinueLocation,
+                  ),
+                );
+              },
+              onCircleSelected: (circle) {
+                final uri = Uri(
+                  path: AppRoutes.circlesVerify,
+                  queryParameters: <String, String>{
+                    'circleId': circle.id,
+                    'name': circle.name,
+                  },
+                );
+                context.go(uri.toString());
+              },
+              onRequestCircle: () => context.go(AppRoutes.circlesRequest),
+              onWomenOnly: () => context.go(AppRoutes.circlesWomenOnly),
+              onBack: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  final canContinueLocation = context
+                      .read<LocationCubit>()
+                      .canContinue;
+                  context.go(
+                    canContinueLocation ? AppRoutes.home : AppRoutes.location,
+                  );
+                }
+              },
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.circlesRequest,
+        builder: (context, state) {
+          final sessionState = context.read<SessionBloc>().state;
+          final canCreateWomenOnly =
+              sessionState is SessionReady &&
+              sessionState.user.gender == ProfileGender.female;
+          void handleBack() {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.circles);
+            }
+          }
+
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) handleBack();
+            },
+            child: BlocProvider<RequestCircleCubit>(
+              create: (_) => getIt<RequestCircleCubit>(),
+              child: RequestCirclePage(
+                canCreateWomenOnly: canCreateWomenOnly,
+                onCreated: (myCircle) {
+                  unawaited(refreshSession());
+                  context.go(
+                    AppRoutes.circlesInvitePath(
+                      myCircle.circle.id,
+                      name: myCircle.circle.name,
+                    ),
+                  );
+                },
+                onBack: handleBack,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.circlesVerify,
+        builder: (context, state) {
+          final qp = state.uri.queryParameters;
+          final pendingCode = _maybeRead<PendingInviteCubit>(context)?.state;
+          final initialCode = qp['code'] ?? pendingCode;
+          void handleBack() {
+            unawaited(
+              _maybeRead<PendingInviteCubit>(context)?.clear() ??
+                  Future<void>.value(),
+            );
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.circles);
+            }
+          }
+
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) handleBack();
+            },
+            child: BlocProvider<JoinCircleCubit>(
+              create: (_) => getIt<JoinCircleCubit>(),
+              child: VerifyCirclePage(
+                circleId: qp['circleId'],
+                circleName: qp['name'],
+                initialCode: initialCode,
+                onJoined: (_) => unawaited(
+                  _awaitRefreshAndGo(
+                    context,
+                    refresh: refreshSession,
+                    clearPendingInvite: true,
+                  ),
+                ),
+                onBack: handleBack,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.circlesWomenOnly,
+        builder: (context, state) {
+          final sessionState = context.read<SessionBloc>().state;
+          final user = sessionState is SessionReady ? sessionState.user : null;
+          final gender = user?.gender ?? ProfileGender.preferNot;
+          final initialRadar = user?.womenOnlyRadar ?? false;
+          void handleBack() {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.circles);
+            }
+          }
+
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) handleBack();
+            },
+            child: BlocProvider<WomenOnlyCubit>(
+              create: (_) =>
+                  getIt<WomenOnlyCubit>(param1: gender, param2: initialRadar),
+              child: WomenOnlyCirclePage(
+                onJoined: (_) => unawaited(
+                  _awaitRefreshAndGo(
+                    context,
+                    refresh: refreshSession,
+                    clearPendingInvite: true,
+                  ),
+                ),
+                onBack: handleBack,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.circlesInvite,
+        builder: (context, state) {
+          final circleId = state.pathParameters['circleId'] ?? '';
+          final name = state.uri.queryParameters['name'] ?? '';
+          void handleBack() {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.circles);
+            }
+          }
+
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) handleBack();
+            },
+            child: BlocProvider<InviteCubit>(
+              create: (_) {
+                final cubit = getIt<InviteCubit>();
+                unawaited(cubit.load(circleId));
+                return cubit;
+              },
+              child: InviteFriendsPage(
+                circleId: circleId,
+                circleName: name,
+                onDone: () {
+                  final sessionState = context.read<SessionBloc>().state;
+                  final alreadyVerified =
+                      sessionState is SessionReady &&
+                      sessionState.user.verified;
+                  if (alreadyVerified) {
+                    final circleSkipped = context
+                        .read<CircleOnboardingCubit>()
+                        .skipped;
+                    final canContinueLocation = context
+                        .read<LocationCubit>()
+                        .canContinue;
+                    context.go(
+                      _nextOnboardingRoute(
+                        verified: true,
+                        circleSkipped: circleSkipped,
+                        hasLocation: canContinueLocation,
+                      ),
+                    );
+                    return;
+                  }
+                  unawaited(
+                    _awaitRefreshAndGo(
+                      context,
+                      refresh: refreshSession,
+                      clearPendingInvite: false,
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.location,
+        builder: (context, state) {
+          final onBack = context.canPop() ? () => context.pop() : null;
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) onBack?.call();
+            },
+            child: SetLocationPage(
+              onSaved: () {
+                final sessionState = context.read<SessionBloc>().state;
+                final verified =
+                    sessionState is SessionReady && sessionState.user.verified;
+                final circleSkipped = context
+                    .read<CircleOnboardingCubit>()
+                    .skipped;
+                context.go(
+                  _nextOnboardingRoute(
+                    verified: verified,
+                    circleSkipped: circleSkipped,
+                    hasLocation: true,
+                  ),
+                );
+              },
+              onSkip: () {
+                context.read<LocationCubit>().skip();
+                context.go(AppRoutes.home);
+              },
+              onBack: onBack,
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.home,
         builder: (context, state) => const HomePlaceholderPage(),
       ),
     ],
+  );
+}
+
+T? _maybeRead<T>(BuildContext context) {
+  try {
+    return context.read<T>();
+  } on ProviderNotFoundException {
+    return null;
+  }
+}
+
+String _nextOnboardingRoute({
+  required bool verified,
+  required bool circleSkipped,
+  required bool hasLocation,
+}) {
+  if (!verified && !circleSkipped) return AppRoutes.circles;
+  if (!hasLocation) return AppRoutes.location;
+  return AppRoutes.home;
+}
+
+Future<void> _awaitRefreshAndGo(
+  BuildContext context, {
+  required Future<void> Function() refresh,
+  required bool clearPendingInvite,
+}) async {
+  final sessionBloc = context.read<SessionBloc>();
+  final circleOnboardingCubit = context.read<CircleOnboardingCubit>();
+  final locationCubit = context.read<LocationCubit>();
+  final pendingInviteCubit = clearPendingInvite
+      ? _maybeRead<PendingInviteCubit>(context)
+      : null;
+  final router = GoRouter.of(context);
+
+  if (pendingInviteCubit != null) {
+    unawaited(pendingInviteCubit.clear());
+  }
+  await refresh();
+  if (!context.mounted) return;
+  final sessionState = sessionBloc.state;
+  final verified = sessionState is SessionReady && sessionState.user.verified;
+  router.go(
+    _nextOnboardingRoute(
+      verified: verified,
+      circleSkipped: circleOnboardingCubit.skipped,
+      hasLocation: locationCubit.canContinue,
+    ),
   );
 }
 

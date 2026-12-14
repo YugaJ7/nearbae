@@ -18,6 +18,9 @@ import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/pending_email_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
+import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
@@ -53,8 +56,34 @@ class _NearbaeAppState extends State<NearbaeApp> {
   )..add(const SessionStarted());
   late final OnboardingStatusCubit _onboardingStatusCubit =
       OnboardingStatusCubit();
-  late final GoRouterRefreshStream? _refreshListenable = widget.router == null
+  late final CircleOnboardingCubit _circleOnboardingCubit =
+      getIt.isRegistered<CircleOnboardingCubit>()
+      ? getIt<CircleOnboardingCubit>()
+      : CircleOnboardingCubit();
+  late final PendingInviteCubit _pendingInviteCubit =
+      getIt.isRegistered<PendingInviteCubit>()
+      ? getIt<PendingInviteCubit>()
+      : PendingInviteCubit();
+  late final LocationCubit _locationCubit = getIt<LocationCubit>();
+  late final GoRouterRefreshStream? _sessionRefresh = widget.router == null
       ? GoRouterRefreshStream(_sessionBloc.stream)
+      : null;
+  late final GoRouterRefreshStream? _circleRefresh = widget.router == null
+      ? GoRouterRefreshStream(_circleOnboardingCubit.stream)
+      : null;
+  late final GoRouterRefreshStream? _inviteRefresh = widget.router == null
+      ? GoRouterRefreshStream(_pendingInviteCubit.stream)
+      : null;
+  late final GoRouterRefreshStream? _locationRefresh = widget.router == null
+      ? GoRouterRefreshStream(_locationCubit.stream)
+      : null;
+  late final Listenable? _refreshListenable = widget.router == null
+      ? Listenable.merge([
+          _sessionRefresh,
+          _circleRefresh,
+          _inviteRefresh,
+          _locationRefresh,
+        ])
       : null;
   late final GoRouter _router =
       widget.router ??
@@ -62,15 +91,31 @@ class _NearbaeAppState extends State<NearbaeApp> {
         sessionBloc: _sessionBloc,
         authRepository: _authRepository,
         onboardingStatusCubit: _onboardingStatusCubit,
+        circleOnboardingCubit: _circleOnboardingCubit,
+        pendingInviteCubit: _pendingInviteCubit,
         refreshListenable: _refreshListenable,
       );
+
+  Future<void> _clearOnSignOut() async {
+    await _pendingEmailCubit.clear();
+    _circleOnboardingCubit.reset();
+    await _circleOnboardingCubit.clear();
+    await _pendingInviteCubit.clear();
+    await _locationCubit.clear();
+  }
 
   @override
   void dispose() {
     if (widget.router == null) {
       _router.dispose();
     }
-    _refreshListenable?.dispose();
+    _locationRefresh?.dispose();
+    _sessionRefresh?.dispose();
+    _circleRefresh?.dispose();
+    _inviteRefresh?.dispose();
+    unawaited(_locationCubit.close());
+    unawaited(_pendingInviteCubit.close());
+    unawaited(_circleOnboardingCubit.close());
     unawaited(_emailLinkCubit.close());
     unawaited(_pendingEmailCubit.close());
     unawaited(_onboardingStatusCubit.close());
@@ -89,6 +134,11 @@ class _NearbaeAppState extends State<NearbaeApp> {
         BlocProvider<OnboardingStatusCubit>.value(
           value: _onboardingStatusCubit,
         ),
+        BlocProvider<CircleOnboardingCubit>.value(
+          value: _circleOnboardingCubit,
+        ),
+        BlocProvider<PendingInviteCubit>.value(value: _pendingInviteCubit),
+        BlocProvider<LocationCubit>.value(value: _locationCubit),
         BlocProvider<SessionBloc>.value(value: _sessionBloc),
         BlocProvider<PendingEmailCubit>.value(value: _pendingEmailCubit),
         BlocProvider<EmailLinkCubit>.value(value: _emailLinkCubit),
@@ -102,6 +152,7 @@ class _NearbaeAppState extends State<NearbaeApp> {
       child: EmailLinkListener(
         appLinks: _appLinks,
         emailLinkCubit: _emailLinkCubit,
+        pendingInviteCubit: _pendingInviteCubit,
         child: BlocBuilder<ThemeCubit, ThemeMode>(
           builder: (context, themeMode) {
             return MaterialApp.router(
@@ -119,8 +170,9 @@ class _NearbaeAppState extends State<NearbaeApp> {
                     BlocListener<SessionBloc, SessionState>(
                       // Clear only on actual sign-out so a cold-start email
                       // link can still read the persisted pending email.
+                      // Keep theme and onboarding-seen.
                       listenWhen: clearsPendingEmail,
-                      listener: (_, _) => unawaited(_pendingEmailCubit.clear()),
+                      listener: (_, _) => unawaited(_clearOnSignOut()),
                     ),
                     BlocListener<EmailLinkCubit, EmailLinkState>(
                       listener: (context, linkState) {

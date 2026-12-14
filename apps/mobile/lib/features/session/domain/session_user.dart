@@ -13,6 +13,7 @@ final class SessionUser {
     this.avatarColor,
     this.gender,
     this.upiId,
+    this.womenOnlyRadar = false,
   });
 
   final String id;
@@ -22,6 +23,7 @@ final class SessionUser {
   final ProfileGender? gender;
   final String? upiId;
   final bool verified;
+  final bool womenOnlyRadar;
 
   @override
   bool operator ==(Object other) =>
@@ -33,11 +35,20 @@ final class SessionUser {
           avatarColor == other.avatarColor &&
           gender == other.gender &&
           upiId == other.upiId &&
-          verified == other.verified);
+          verified == other.verified &&
+          womenOnlyRadar == other.womenOnlyRadar);
 
   @override
-  int get hashCode =>
-      Object.hash(id, email, displayName, avatarColor, gender, upiId, verified);
+  int get hashCode => Object.hash(
+    id,
+    email,
+    displayName,
+    avatarColor,
+    gender,
+    upiId,
+    verified,
+    womenOnlyRadar,
+  );
 }
 
 /// Onboarding steps that the user still needs to complete.

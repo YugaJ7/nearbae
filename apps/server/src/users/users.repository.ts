@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type Types, mongo } from 'mongoose';
 
-import { USER_MODEL, type User, type UserAvatar } from './user.schema';
+import { USER_MODEL, type User, type UserAvatar, type UserSettings } from './user.schema';
 
 /** What a first session stores; everything else comes from schema defaults. */
 export interface NewUser {
@@ -129,6 +129,25 @@ export class UsersRepository {
         runValidators: true,
         lean: true,
       })
+      .exec();
+  }
+
+  /**
+   * Replaces `settings` on an active user document.
+   * Returns the updated user, or `null` if no active user matched.
+   */
+  /** `womenOnlyRadar: true` only matches a `female` user, so a concurrent gender change cannot slip past. */
+  async replaceSettings(userId: Types.ObjectId, settings: UserSettings): Promise<User | null> {
+    return this.users
+      .findOneAndUpdate(
+        {
+          _id: userId,
+          status: 'active',
+          ...(settings.womenOnlyRadar ? { gender: 'female' } : {}),
+        },
+        { $set: { settings } },
+        { returnDocument: 'after', runValidators: true, lean: true },
+      )
       .exec();
   }
 }

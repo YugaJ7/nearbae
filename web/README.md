@@ -5,11 +5,12 @@ Static website for Nearbae hosted on Firebase Hosting at `https://nearbae-in.web
 ## Structure
 
 - `legal/` — source Markdown (`terms.md`, `privacy.md`, read-only in automated builds).
-- `templates/` — HTML layout and static page templates (`index.html`, `delete-account.html`, `404.html`).
+- `templates/` — HTML layout and static page templates (`index.html`, `delete-account.html`, `join.html`, `404.html`).
 - `assets/` — shared stylesheet (`site.css`).
 - `build.mjs` — Node build script that renders `legal/*.md` and templates into `public/`.
 - `test/build.test.mjs` — Node test suite (`node --test`).
 - `public/` — generated build output (git-ignored).
+- `firebase.json` — Firebase Hosting config, including CSP (`script-src 'none'`) and rewrite `/join/**` → `/join.html` for the static circle invite fallback page (ADR 0030 #8).
 
 ## Build and test
 
@@ -32,7 +33,7 @@ npx firebase emulators:start --only hosting
 
 ## Phase 2 links-only deploy
 
-Human-only step (ADR 0028 item 2). Publishes only `/.well-known/assetlinks.json`, `/auth/email-link`, `/404.html`, and `/assets/*` while keeping legal pages unpublished (the links-only site has no legal pages yet; those publish in Phase 10):
+Human-only step (ADR 0028 item 2). Publishes only `/.well-known/assetlinks.json`, `/auth/email-link`, `/join/*` (invite fallback), `/404.html`, and `/assets/*` while keeping legal pages unpublished (the links-only site has no legal pages yet; those publish in Phase 10):
 
 1. Fill `web/assetlinks.config.json` with your 32-byte uppercase colon-separated SHA-256 fingerprints:
    - **Debug:** `cd apps/mobile/android && ./gradlew signingReport`

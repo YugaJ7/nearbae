@@ -10,6 +10,7 @@ import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/pending_email_cubit.dart';
+import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
 
 class _MockStorage extends Mock implements Storage;
 
@@ -110,5 +111,55 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     expect(linkController.hasListener, isFalse);
+  });
+
+  testWidgets(
+    'stores valid /join/<CODE> link without forwarding to email auth',
+    (tester) async {
+      final pendingInviteCubit = PendingInviteCubit();
+      addTearDown(pendingInviteCubit.close);
+
+      final inviteLink = Uri.parse('https://nearbae-in.web.app/join/ab23cd45');
+      when(() => appLinks.getInitialLink()).thenAnswer((_) async => inviteLink);
+
+      await tester.pumpWidget(
+        EmailLinkListener(
+          appLinks: appLinks,
+          emailLinkCubit: emailLinkCubit,
+          pendingInviteCubit: pendingInviteCubit,
+          child: const SizedBox.shrink(),
+        ),
+      );
+      await tester.pump();
+
+      expect(pendingInviteCubit.state, 'AB23CD45');
+      expect(emailLinkCubit.state, const EmailLinkIdle());
+      verifyNever(() => authRepo.isEmailSignInLink(any()));
+    },
+  );
+
+  testWidgets('ignores invalid /join/<CODE> and keeps email link working', (
+    tester,
+  ) async {
+    final pendingInviteCubit = PendingInviteCubit();
+    addTearDown(pendingInviteCubit.close);
+
+    await tester.pumpWidget(
+      EmailLinkListener(
+        appLinks: appLinks,
+        emailLinkCubit: emailLinkCubit,
+        pendingInviteCubit: pendingInviteCubit,
+        child: const SizedBox.shrink(),
+      ),
+    );
+    await tester.pump();
+
+    linkController.add(Uri.parse('https://nearbae-in.web.app/join/bad'));
+    await tester.pump();
+    expect(pendingInviteCubit.state, isNull);
+
+    linkController.add(_streamLink);
+    await tester.pump();
+    expect(emailLinkCubit.state, EmailLinkNeedsEmail(_streamLink));
   });
 }

@@ -345,4 +345,60 @@ void main() {
       const SessionSignedOut(),
     ],
   );
+
+  blocTest<SessionBloc, SessionState>(
+    'SessionRefreshRequested re-fetches me and flips verified while Ready',
+    setUp: () {
+      when(() => sessionRepo.fetchMe())
+          .thenAnswer((_) async => const Ok(_user));
+    },
+    build: buildBloc,
+    seed: () => const SessionReady(
+      user: SessionUser(id: 'u1', email: 'aditi@example.com', verified: false),
+      onboarding: _onboardingDone,
+    ),
+    act: (bloc) => bloc.add(const SessionRefreshRequested()),
+    expect: () => [
+      const SessionReady(
+        user: _user,
+        onboarding: OnboardingStatus(
+          needsLegal: false,
+          needsProfile: false,
+          needsCircle: false,
+        ),
+      ),
+    ],
+    verify: (_) {
+      verify(() => sessionRepo.fetchMe()).called(1);
+    },
+  );
+
+  blocTest<SessionBloc, SessionState>(
+    'SessionRefreshRequested keeps Ready state on transient fetchMe failure',
+    setUp: () {
+      when(() => sessionRepo.fetchMe())
+          .thenAnswer((_) async => const Err(NetworkFailure()));
+    },
+    build: buildBloc,
+    seed: () => const SessionReady(
+      user: SessionUser(id: 'u1', email: 'aditi@example.com', verified: false),
+      onboarding: _onboardingDone,
+    ),
+    act: (bloc) => bloc.add(const SessionRefreshRequested()),
+    expect: () => <SessionState>[],
+    verify: (_) {
+      verify(() => sessionRepo.fetchMe()).called(1);
+    },
+  );
+
+  blocTest<SessionBloc, SessionState>(
+    'SessionRefreshRequested is a no-op when not Ready',
+    build: buildBloc,
+    seed: () => const SessionSignedOut(),
+    act: (bloc) => bloc.add(const SessionRefreshRequested()),
+    expect: () => <SessionState>[],
+    verify: (_) {
+      verifyNever(() => sessionRepo.fetchMe());
+    },
+  );
 }

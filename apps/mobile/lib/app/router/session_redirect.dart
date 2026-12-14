@@ -21,21 +21,48 @@ const Set<String> _legalGateRoutes = {
   AppRoutes.legalPrivacy,
 };
 
-/// Pure redirect function mapping the current [location], [session], and
-/// [onboardingSeen] flag to the target route, or `null` to stay put.
+/// Exact circle routes accessible during circle onboarding and afterwards.
+const Set<String> _circleRoutes = {
+  AppRoutes.circles,
+  AppRoutes.circlesRequest,
+  AppRoutes.circlesVerify,
+  AppRoutes.circlesWomenOnly,
+};
+
+bool _isCircleRoute(String location) {
+  if (_circleRoutes.contains(location)) return true;
+  if (!location.startsWith('/circles/') || !location.endsWith('/invite')) {
+    return false;
+  }
+  final segments = location.split('/');
+  return segments.length == 4 && segments[2].isNotEmpty;
+}
+
+/// Pure redirect function mapping the current [location], [session],
+/// [onboardingSeen], [circleSkipped], [hasLocation], [locationSkipped], and
+/// [pendingInviteCode] to the target route, or `null` to stay put.
 String? sessionRedirect({
   required String location,
   required SessionState session,
   required bool onboardingSeen,
+  bool circleSkipped = false,
+  bool hasLocation = false,
+  bool locationSkipped = false,
+  String? pendingInviteCode,
 }) {
   return switch (session) {
     SessionUnknown() => location == AppRoutes.splash ? null : AppRoutes.splash,
     SessionSignedOut() || SessionFailed() || SessionStarting() =>
       _publicRoutes.contains(location) ? null : AppRoutes.signIn,
-    SessionReady(:final onboarding) => _readyRedirect(
+    SessionReady(:final user, :final onboarding) => _readyRedirect(
       location: location,
       needsLegal: onboarding.needsLegal,
       needsProfile: onboarding.needsProfile,
+      isVerified: user.verified,
+      circleSkipped: circleSkipped,
+      hasLocation: hasLocation,
+      locationSkipped: locationSkipped,
+      pendingInviteCode: pendingInviteCode,
     ),
   };
 }
@@ -44,6 +71,11 @@ String? _readyRedirect({
   required String location,
   required bool needsLegal,
   required bool needsProfile,
+  required bool isVerified,
+  required bool circleSkipped,
+  required bool hasLocation,
+  required bool locationSkipped,
+  required String? pendingInviteCode,
 }) {
   if (needsLegal) {
     return _legalGateRoutes.contains(location) ? null : AppRoutes.legalAccept;
@@ -54,6 +86,26 @@ String? _readyRedirect({
   // Terms and Privacy stay readable for everyone (e.g. from settings).
   if (location == AppRoutes.legalTerms || location == AppRoutes.legalPrivacy) {
     return null;
+  }
+  // A pending invite code wins over the circle step after legal and profile.
+  if (pendingInviteCode != null && pendingInviteCode.isNotEmpty) {
+    if (location == AppRoutes.circlesVerify) return null;
+    return Uri(
+      path: AppRoutes.circlesVerify,
+      queryParameters: <String, String>{'code': pendingInviteCode},
+    ).toString();
+  }
+  // Circle onboarding gate (skippable).
+  if (!isVerified && !circleSkipped) {
+    return _isCircleRoute(location) ? null : AppRoutes.circles;
+  }
+  // Location onboarding gate (skippable; circle routes stay reachable, e.g.
+  // invite page right after creating a circle).
+  if (!hasLocation && !locationSkipped) {
+    if (location == AppRoutes.location || _isCircleRoute(location)) {
+      return null;
+    }
+    return AppRoutes.location;
   }
   if (_publicRoutes.contains(location) ||
       location == AppRoutes.legalAccept ||

@@ -1,3 +1,4 @@
+import { CirclesModule } from '../circles/circles.module';
 import { Module } from '@nestjs/common';
 
 import { AppConfigModule } from '../app-config/app-config.module';
@@ -7,7 +8,7 @@ import { MeService } from './me.service';
 
 /** `GET` / `PATCH /v1/me`: the caller's private profile. */
 @Module({
-  imports: [UsersModule, AppConfigModule],
+  imports: [UsersModule, AppConfigModule, CirclesModule],
   controllers: [MeController],
   providers: [MeService],
 })

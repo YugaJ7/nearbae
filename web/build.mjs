@@ -165,15 +165,23 @@ export async function build(outDir = path.join(__dirname, "public")) {
     fs.mkdir(path.join(outDir, "delete-account"), { recursive: true }),
   ]);
 
-  const [layout, indexTpl, deleteTpl, notFoundTpl, termsRaw, privacyRaw] =
-    await Promise.all([
-      fs.readFile(path.join(templatesDir, "layout.html"), "utf8"),
-      fs.readFile(path.join(templatesDir, "index.html"), "utf8"),
-      fs.readFile(path.join(templatesDir, "delete-account.html"), "utf8"),
-      fs.readFile(path.join(templatesDir, "404.html"), "utf8"),
-      fs.readFile(path.join(legalDir, "terms.md"), "utf8"),
-      fs.readFile(path.join(legalDir, "privacy.md"), "utf8"),
-    ]);
+  const [
+    layout,
+    indexTpl,
+    deleteTpl,
+    joinTpl,
+    notFoundTpl,
+    termsRaw,
+    privacyRaw,
+  ] = await Promise.all([
+    fs.readFile(path.join(templatesDir, "layout.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "index.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "delete-account.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "join.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "404.html"), "utf8"),
+    fs.readFile(path.join(legalDir, "terms.md"), "utf8"),
+    fs.readFile(path.join(legalDir, "privacy.md"), "utf8"),
+  ]);
 
   const terms = parseFrontMatter(termsRaw);
   const privacy = parseFrontMatter(privacyRaw);
@@ -208,6 +216,15 @@ export async function build(outDir = path.join(__dirname, "public")) {
         "How to delete your Nearbae account and request data erasure.",
       canonicalPath: "/delete-account",
       content: deleteTpl,
+    },
+    {
+      file: path.join(outDir, "join.html"),
+      title: "You've been invited to a circle on Nearbae",
+      description:
+        "Open this invite link in the Nearbae app on your Android phone or get Nearbae on Google Play.",
+      canonicalPath: "/join",
+      content: joinTpl,
+      noindex: true,
     },
     {
       file: path.join(outDir, "404.html"),
@@ -264,7 +281,7 @@ export function validateAssetLinksConfig(config) {
 /**
  * Build Phase 2 links-only Firebase Hosting output into `outDir`.
  * Empties `outDir` and writes ONLY `/.well-known/assetlinks.json`,
- * `/auth/email-link/index.html`, `/404.html`, and shared `/assets/*`.
+ * `/auth/email-link/index.html`, `/join.html` (ADR 0030), `/404.html`, and shared `/assets/*`.
  * @param {{ outDir?: string, configPath?: string }} [options]
  */
 export async function buildLinksOnly({
@@ -276,9 +293,10 @@ export async function buildLinksOnly({
   validateAssetLinksConfig(config);
 
   const templatesDir = path.join(__dirname, "templates");
-  const [layout, emailLinkTpl, notFoundTpl] = await Promise.all([
+  const [layout, emailLinkTpl, joinTpl, notFoundTpl] = await Promise.all([
     fs.readFile(path.join(templatesDir, "layout.html"), "utf8"),
     fs.readFile(path.join(templatesDir, "email-link.html"), "utf8"),
+    fs.readFile(path.join(templatesDir, "join.html"), "utf8"),
     fs.readFile(path.join(templatesDir, "404.html"), "utf8"),
   ]);
 
@@ -309,6 +327,19 @@ export async function buildLinksOnly({
     fs.writeFile(
       path.join(outDir, ".well-known", "assetlinks.json"),
       `${JSON.stringify(assetLinks, null, 2)}\n`,
+      "utf8",
+    ),
+    fs.writeFile(
+      path.join(outDir, "join.html"),
+      applyLayout(layout, {
+        title: "You've been invited to a circle on Nearbae",
+        description:
+          "Open this invite link in the Nearbae app on your Android phone or get Nearbae on Google Play.",
+        canonicalPath: "/join",
+        content: joinTpl,
+        noindex: true,
+        linksOnly: true,
+      }),
       "utf8",
     ),
     fs.writeFile(

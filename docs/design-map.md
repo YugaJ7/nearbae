@@ -27,9 +27,9 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | circles | Request a new circle | `Request a new circle.png` | ref |
 | circles | Verify your circle | `Verify your circle.png` | ref |
 | circles | Women-only circle | `Women-only circle.png` | ref |
-| circles | Invite friends (share link) | — | awaiting |
+| circles | Invite friends (share link) | — | awaiting (built from design-system pieces; awaiting design reference) |
 | location | Set your location | `Set your location.png` | ref |
-| location | Location off | — | awaiting |
+| location | Location off | — | awaiting (built from design-system pieces; awaiting design reference) |
 | home | Home | `Home.png` | ref |
 | home | First-time Home, loading, error, offline | — | awaiting |
 | intent | "What do you need?" sheet | `Post intent.png` | ref |
@@ -85,3 +85,9 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 - **Elevation tokens (`NbElevation`):** values are provisional (no Figma shadow values exported); revisit when the design system page exports shadows.
 - **Intent sheet inputs (ADR 0026):** the "What do you need?" sheet (`Post intent.png`) will need two optional numeric inputs (free-delivery threshold and delivery fee); not in Figma yet — awaiting design reference.
 - **Home placeholder page:** `apps/mobile/lib/features/home/presentation/pages/home_placeholder_page.dart` is a Phase 1 demo screen (not in Figma) and will be replaced in Phase 4.
+
+## Phase 3 implementation notes
+
+- **Built without Figma reference:** `Invite friends (share link)` and `Location off` are built from design-system pieces (`awaiting design reference`).
+- **Invite-code examples (ADR 0030 #3):** the 6-character invite-code examples in the Figma designs are replaced with 8-character Crockford base32 codes.
+- **Request a new circle form (ADR 0030 #4):** adds a **City** field and an optional **Landmark** field; location comes from "use current location" on that screen.

@@ -159,7 +159,7 @@ describe('UsersRepository', () => {
       termsVersion: '2026-01-01',
       privacyVersion: '2026-01-01',
       acceptedAt: new Date(),
-      ageConfirmed: true,
+      ageConfirmedAt: new Date(),
     };
     const updated = storedUser({ _id: userId, legal });
     findOneAndUpdate.mockReturnValue(mockExec(updated));
@@ -198,6 +198,47 @@ describe('UsersRepository', () => {
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       { _id: userId, status: 'active' },
       {},
+      { returnDocument: 'after', runValidators: true, lean: true },
+    );
+  });
+
+  it('replaceSettings updates active user settings field', async () => {
+    const { model, findOneAndUpdate } = makeModel();
+    const userId = new Types.ObjectId();
+    const settings: User['settings'] = {
+      notifications: {
+        nearby_orders: false,
+        requests: true,
+        order_updates: false,
+        order_runs: true,
+        messages: false,
+      },
+      womenOnlyRadar: true,
+      verifiedOnly: true,
+      theme: 'dark',
+    };
+    const updated = storedUser({ _id: userId, settings });
+    findOneAndUpdate.mockReturnValue(mockExec(updated));
+
+    const repo = new UsersRepository(model);
+    await expect(repo.replaceSettings(userId, settings)).resolves.toBe(updated);
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: userId, status: 'active', gender: 'female' },
+      { $set: { settings } },
+      { returnDocument: 'after', runValidators: true, lean: true },
+    );
+  });
+
+  it('replaceSettings without womenOnlyRadar does not filter on gender', async () => {
+    const { model, findOneAndUpdate } = makeModel();
+    const userId = new Types.ObjectId();
+    findOneAndUpdate.mockReturnValue(mockExec(null));
+    const settings = { ...storedUser().settings, womenOnlyRadar: false };
+
+    await new UsersRepository(model).replaceSettings(userId, settings);
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: userId, status: 'active' },
+      { $set: { settings } },
       { returnDocument: 'after', runValidators: true, lean: true },
     );
   });

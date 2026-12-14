@@ -1,9 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/features/circles/presentation/widgets/join_circle_prompt.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
+import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Phase 1 placeholder home screen showing brand, copy, and theme switcher.
@@ -35,6 +39,11 @@ class HomePlaceholderPage extends StatelessWidget {
     final currentMode = context.select<ThemeCubit, ThemeMode>(
       (cubit) => cubit.state,
     );
+    final isUnverified = context.select<SessionBloc, bool>(
+      (bloc) =>
+          bloc.state is SessionReady &&
+          !(bloc.state as SessionReady).user.verified,
+    );
 
     final options = <(ThemeMode, String)>[
       (ThemeMode.system, l10n.settings_theme_system),
@@ -59,6 +68,10 @@ class HomePlaceholderPage extends StatelessWidget {
               l10n.home_placeholder_body,
               style: text.bodyDefault.copyWith(color: colors.textMuted),
             ),
+            if (isUnverified) ...[
+              const SizedBox(height: NbSpacing.sectionGap),
+              JoinCirclePrompt(onJoin: () => context.go(AppRoutes.circles)),
+            ],
             const SizedBox(height: NbSpacing.sectionGap),
             Text(
               l10n.home_placeholder_theme_label,

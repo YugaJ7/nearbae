@@ -196,27 +196,32 @@ flowchart TD
   Session --> Flags{needs…?}
   Flags -- legal --> Legal[Age 18+ + Terms/Privacy acceptance]
   Flags -- profile --> Profile[Profile setup]
-  Flags -- circle --> Circle[Choose / verify circle]
-  Flags -- location --> Loc[Set location]
+  Flags -- circle --> Circle["Choose / verify circle (skippable)"]
+  Flags -- location --> Loc["Set location (device-only, 4 dp)"]
   Flags -- none --> Home([Home])
   Legal --> Profile --> Circle --> Loc --> Home
 ```
 
-**Client state & redirect rules (Phase 2):**
+**Client state & redirect rules (Phase 2–3):**
 - **Auth cubits (`features/auth`):** `SignInCubit` drives Google sign-in; `EmailLinkCubit` handles incoming email links (reading pending email from `PendingEmailCubit` or emitting `EmailLinkNeedsEmail` on another device).
+- **Phase 3 features:**
+  - `features/circles`: `CircleSearchBloc`, `JoinCircleCubit`, `RequestCircleCubit`, `InviteCubit`, `PendingInviteCubit` (persists `/join/CODE` links), `CircleOnboardingCubit` (skippable circle step), and `WomenOnlyCubit`.
+  - `features/location`: `LocationCubit`, `SetLocationPage`, `LocationOffView`, and local `SavedLocation` (4 dp + landmark, device-only, ADR 0030 #1).
+  - `features/settings`: `SettingsRepository` (`PUT /v1/me/settings`, used by the "Women-only search" toggle, ADR 0030 #5).
 - **`SessionBloc` states (`features/session`):** `SessionUnknown` → `SessionSignedOut` | `SessionStarting` → `SessionReady(user, onboarding, isSubmitting, actionFailure)` | `SessionFailed(failure)`. Backend errors `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DELETED`, `EMAIL_NOT_VERIFIED`, and `FORBIDDEN` trigger Firebase sign-out while keeping `SessionFailed` visible.
+- **Onboarding order (ADR 0030 #2):** legal → profile → circle (skippable) → location → home.
 - **Redirect rules (`sessionRedirect`):**
   - `SessionUnknown` → `/splash`.
   - `SessionSignedOut` / `SessionFailed` / `SessionStarting` → stay on public routes (splash, onboarding, sign-in, email entry, check email, link confirm/invalid, legal terms/privacy); otherwise → `/sign-in`.
   - `SessionReady` with `needsLegal` → legal gate (`/legal/accept`, `/legal/terms`, `/legal/privacy`).
   - `SessionReady` with `needsProfile` → `/profile/setup`.
-  - `SessionReady` (gates cleared) → legal Terms/Privacy stay readable; public/gate routes redirect to home (`/`).
+  - `SessionReady` (gates cleared) → circle (skippable; skip remembered on device, Home shows "Join a circle" prompt) → location (device-only, rounded to 4 dp) → home (`/`). Legal Terms/Privacy stay readable.
 
 **Details:**
 - The server **never** trusts client claims. It reads `email`, `email_verified`, `firebase.sign_in_provider` and the custom claim `admin` from the verified token. The `admin` claim counts only if the UID is also in the server env `ADMIN_UIDS` (ADR 0025).
 - `POST /v1/auth/session`, admin and dev routes, `DELETE /v1/me` and the socket handshake use `verifyIdToken(token, checkRevoked = true)`, so a revoked session or a deleted Firebase user stops working at once on those paths. Other routes rely on the 1 h token lifetime plus the `users.status` check.
 - `POST /v1/auth/session` never recreates a profile for a UID whose user is `deleted` or `suspended`, and rejects sign-ins matching an `accountTombstones` row (UID or SHA-256 of the email; suspended accounts only, 1 year), so a suspended user cannot delete and re-register.
-- `emailDomain` is used for circle auto-join (`POST /v1/circles/join-by-email`), only when `email_verified` is true, only for domains a **platform admin** has set on a circle, and never for public webmail domains (`appConfig.freeMailDomains`; ADR 0024).
+- `emailDomain` is used for circle auto-join on every `POST /v1/auth/session` (populating `autoJoinedCircleIds`, ADR 0030 #7) and on `POST /v1/circles/join-by-email`, only when `email_verified` is true, only for domains a **platform admin** has set on a circle (exact match), and never for public webmail domains (`FREE_MAIL_DOMAINS`; ADR 0024).
 - Re-acceptance:
   - `GET /v1/legal/current` is compared with `users.legal.*Version` at every session start.
   - If they differ, the app shows the "Re-accept on version change" screen.
@@ -415,7 +420,7 @@ Because there is one project:
 | Module | REST (spec §6.3) | Emits | Jobs |
 |---|---|---|---|
 | auth, users | `/v1/auth/session`, `/v1/me*` | `session.revoked` | `account.purge` |
-| circles | `/v1/circles*` | — | — |
+| circles | `/v1/circles*`, `/v1/circle-invites/:code` *(Phase 3)* | — | — |
 | intents, nearby | `/v1/intents*`, `/v1/nearby` | `intent.updated`, `nearby.changed` | `intent.expiry-notice`, `intent.expire` |
 | requests | `/v1/requests*` | `request.incoming`, `request.updated` | `request.expire` |
 | groups | `/v1/groups/:id*` | `group.updated`, `message.created` | `group.host-dropout`, `group.delivery-reminder`, `group.purge` |
@@ -424,6 +429,6 @@ Because there is one project:
 | safety | `/v1/blocks*`, `/v1/reports` | `nearby.changed {removed}` on block | — |
 | notifications | `/v1/notifications*`, `/v1/me/devices*` | `notification.created` + FCM | — |
 | legal, app config | `/v1/legal/current`, `/v1/app/config` | — | — |
-| admin | `/v1/admin/*` (claim `admin: true`) | `session.revoked {suspended}` | — |
+| admin | `/v1/admin/*` (claim `admin: true` + UID in `ADMIN_UIDS`; Phase 3: `PATCH /v1/admin/circles/:circleId`) | `session.revoked {suspended}` | — |
 | health | `/health` | — | — |
 | dev | `/v1/dev/seed` (only `ENABLE_DEV_ROUTES`) | as above (seed users auto-respond) | — |

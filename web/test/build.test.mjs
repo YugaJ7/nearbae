@@ -48,6 +48,7 @@ describe("Nearbae static web build", () => {
     path.join("terms", "index.html"),
     path.join("privacy", "index.html"),
     path.join("delete-account", "index.html"),
+    "join.html",
     "404.html",
   ];
 
@@ -140,6 +141,24 @@ describe("Nearbae static web build", () => {
     assert.match(html, /href="\/privacy#1-data-we-collect"/);
     assert.match(html, /href="\/privacy#7-your-rights"/);
   });
+
+  it("renders join.html invite fallback with Play link, noindex, and no script", async () => {
+    const html = await fs.readFile(path.join(outDir, "join.html"), "utf8");
+    assert.match(html, /You've been invited to a circle on Nearbae/);
+    assert.match(html, /Open in Nearbae/);
+    assert.match(
+      html,
+      /If you have the app, open this link on your Android phone\./,
+    );
+    assert.match(
+      html,
+      /https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.nearbae\.app/,
+    );
+    assert.match(html, /Get it on Google Play/);
+    assert.match(html, /<meta\s+name="robots"\s+content="noindex"\s*\/?>/i);
+    assert.doesNotMatch(html, /<script/i);
+    assert.doesNotMatch(html, /\sstyle=/i);
+  });
 });
 
 async function listFilesRecursive(rootDir, currentDir = rootDir) {
@@ -228,7 +247,7 @@ describe("Phase 2 links-only build and Firebase config", () => {
     }
   });
 
-  it("writes only the 5 expected files in links-only mode with valid assetlinks, assets, and no dead legal links", async () => {
+  it("writes only the 6 expected files in links-only mode with valid assetlinks, assets, and no dead legal links", async () => {
     const tempRoot = await fs.mkdtemp(
       path.join(os.tmpdir(), "nearbae-links-ok-"),
     );
@@ -260,6 +279,7 @@ describe("Phase 2 links-only build and Firebase config", () => {
         "assets/logo.svg",
         "assets/site.css",
         "auth/email-link/index.html",
+        "join.html",
       ]);
 
       const assetLinksRaw = await fs.readFile(
@@ -278,17 +298,22 @@ describe("Phase 2 links-only build and Firebase config", () => {
         },
       ]);
 
-      const [emailLinkHtml, notFoundHtml] = await Promise.all([
+      const [emailLinkHtml, notFoundHtml, joinHtml] = await Promise.all([
         fs.readFile(
           path.join(outDir, "auth", "email-link", "index.html"),
           "utf8",
         ),
         fs.readFile(path.join(outDir, "404.html"), "utf8"),
+        fs.readFile(path.join(outDir, "join.html"), "utf8"),
       ]);
+
+      assert.doesNotMatch(joinHtml, /<script/i);
+      assert.match(joinHtml, /play\.google\.com\/store\/apps\/details\?id=com\.nearbae\.app/);
 
       for (const [label, html] of [
         ["auth/email-link/index.html", emailLinkHtml],
         ["404.html", notFoundHtml],
+        ["join.html", joinHtml],
       ]) {
         assert.doesNotMatch(
           html,
@@ -357,5 +382,22 @@ describe("Phase 2 links-only build and Firebase config", () => {
       { key: "Cache-Control", value: "no-store" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ]);
+
+    const joinRewrite = config.hosting.rewrites?.find(
+      (rule) => rule.source === "/join/**",
+    );
+    assert.deepEqual(joinRewrite, {
+      source: "/join/**",
+      destination: "/join.html",
+    });
+
+    const globalHeaderRule = config.hosting.headers.find(
+      (rule) => rule.source === "**",
+    );
+    const cspHeader = globalHeaderRule?.headers.find(
+      (h) => h.key === "Content-Security-Policy",
+    );
+    assert.ok(cspHeader);
+    assert.match(cspHeader.value, /script-src 'none'/);
   });
 });

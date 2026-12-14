@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { REQUEST_ID_HEADER } from '../http/request-id';
-import { buildLoggerParams, REDACTED_PATHS } from './logger.config';
+import { buildLoggerParams, pathOf, REDACTED_PATHS } from './logger.config';
 
 interface PinoHttpShape {
   level: string;
@@ -62,5 +62,14 @@ describe('buildLoggerParams', () => {
       path: '',
     });
     expect(pinoHttp.serializers.res({ statusCode: 200 })).toEqual({ statusCode: 200 });
+  });
+});
+
+describe('pathOf', () => {
+  it('drops the query string and masks invite codes', () => {
+    expect(pathOf('/v1/circles?near=28.6,77.4')).toBe('/v1/circles');
+    expect(pathOf('/v1/circle-invites/7KQ2M9XR')).toBe('/v1/circle-invites/***');
+    expect(pathOf('/v1/circle-invites/7KQ2M9XR?x=1')).toBe('/v1/circle-invites/***');
+    expect(pathOf(undefined)).toBe('');
   });
 });

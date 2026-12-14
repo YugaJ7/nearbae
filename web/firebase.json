@@ -11,6 +11,12 @@
       "**/.env*",
       "**/node_modules/**"
     ],
+    "rewrites": [
+      {
+        "source": "/join/**",
+        "destination": "/join.html"
+      }
+    ],
     "headers": [
       {
         "source": "**",

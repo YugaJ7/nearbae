@@ -8,6 +8,7 @@ import { UPI_ID_MAX_LENGTH } from '../users/user.constants';
 import type { User } from '../users/user.schema';
 import type { ProfileSet, ProfileUnsetKey, UsersRepository } from '../users/users.repository';
 import type { UsersService } from '../users/users.service';
+import type { CirclesService } from '../circles/circles.service';
 import { MeService } from './me.service';
 
 const IDENTITY: VerifiedIdentity = {
@@ -29,20 +30,35 @@ function acceptedUser(overrides: Partial<User> = {}): User {
   });
 }
 
-function makeService(overrides: { requireActiveUser?: jest.Mock; updateProfile?: jest.Mock }) {
+function makeService(overrides: {
+  requireActiveUser?: jest.Mock;
+  updateProfile?: jest.Mock;
+  replaceSettings?: jest.Mock;
+  countMemberships?: jest.Mock;
+}) {
   const users = {
     requireActiveUser: overrides.requireActiveUser ?? jest.fn(),
   } as unknown as UsersService;
   const repository = {
     updateProfile: overrides.updateProfile ?? jest.fn(),
+    replaceSettings: overrides.replaceSettings ?? jest.fn(),
   } as unknown as UsersRepository;
 
+  const circles = {
+    countMemberships: overrides.countMemberships ?? jest.fn().mockResolvedValue(0),
+  } as unknown as CirclesService;
+
   return {
-    service: new MeService(users, repository, {
-      getConfig: () => ({ legal: CURRENT_LEGAL }),
-    } as unknown as AppConfigService),
+    service: new MeService(
+      users,
+      repository,
+      {
+        getConfig: () => ({ legal: CURRENT_LEGAL }),
+      } as unknown as AppConfigService,
+      circles,
+    ),
     users: users as unknown as { requireActiveUser: jest.Mock },
-    repository: repository as unknown as { updateProfile: jest.Mock },
+    repository: repository as unknown as { updateProfile: jest.Mock; replaceSettings: jest.Mock },
   };
 }
 
@@ -229,5 +245,88 @@ describe('MeService', () => {
     });
 
     await expect(service.get(IDENTITY)).resolves.toMatchObject({ legal: null });
+  });
+
+  describe('replaceSettings', () => {
+    const validSettings = {
+      notifications: {
+        nearby_orders: false,
+        requests: true,
+        order_updates: false,
+        order_runs: true,
+        messages: false,
+      },
+      womenOnlyRadar: true,
+      verifiedOnly: true,
+      theme: 'dark' as const,
+    };
+
+    it('replaces and returns settings for an active female user', async () => {
+      const user = storedUser({ gender: 'female' });
+      const replaceSettings = jest.fn().mockResolvedValue({ ...user, settings: validSettings });
+      const { service } = makeService({
+        requireActiveUser: jest.fn().mockResolvedValue(user),
+        replaceSettings,
+      });
+
+      const result = await service.replaceSettings(IDENTITY, validSettings);
+
+      expect(replaceSettings).toHaveBeenCalledWith(user._id, validSettings);
+      expect(result).toEqual(validSettings);
+    });
+
+    it('rejects womenOnlyRadar: true for non-female user with 403 WOMEN_ONLY_NOT_ALLOWED', async () => {
+      const user = storedUser({ gender: 'male' });
+      const replaceSettings = jest.fn();
+      const { service } = makeService({
+        requireActiveUser: jest.fn().mockResolvedValue(user),
+        replaceSettings,
+      });
+
+      await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toMatchObject({
+        code: 'WOMEN_ONLY_NOT_ALLOWED',
+        status: HttpStatus.FORBIDDEN,
+      });
+      expect(replaceSettings).not.toHaveBeenCalled();
+    });
+
+    it('propagates error from requireActiveUser when repository returns null', async () => {
+      const user = storedUser({ gender: 'female' });
+      const suspended = new AppException(
+        'ACCOUNT_SUSPENDED',
+        'Account is suspended',
+        HttpStatus.FORBIDDEN,
+      );
+      const requireActiveUser = jest
+        .fn()
+        .mockResolvedValueOnce(user)
+        .mockRejectedValueOnce(suspended);
+      const replaceSettings = jest.fn().mockResolvedValue(null);
+      const { service } = makeService({ requireActiveUser, replaceSettings });
+
+      await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toBe(suspended);
+      expect(requireActiveUser).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects WOMEN_ONLY_NOT_ALLOWED when gender changed before the write', async () => {
+      const requireActiveUser = jest
+        .fn()
+        .mockResolvedValueOnce(storedUser({ gender: 'female' }))
+        .mockResolvedValueOnce(storedUser({ gender: 'male' }));
+      const replaceSettings = jest.fn().mockResolvedValue(null);
+      const { service } = makeService({ requireActiveUser, replaceSettings });
+
+      await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toMatchObject({
+        code: 'WOMEN_ONLY_NOT_ALLOWED',
+      });
+    });
+  });
+
+  it('get reports verified when the user belongs to a circle', async () => {
+    const { service } = makeService({
+      requireActiveUser: jest.fn().mockResolvedValue(storedUser()),
+      countMemberships: jest.fn().mockResolvedValue(2),
+    });
+    await expect(service.get(IDENTITY)).resolves.toMatchObject({ verified: true });
   });
 });

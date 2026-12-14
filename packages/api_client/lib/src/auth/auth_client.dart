@@ -84,7 +84,7 @@ abstract class AuthClient {
   ///
   /// Verifies the Firebase ID token, creates the user on first sign-in (Google or email link) and returns the
   /// private profile plus onboarding flags. Also auto-joins circles whose `emailDomains` match a verified email
-  /// (`autoJoinedCircleIds` stays empty until the circles module ships). The email is stored lowercased. A token
+  /// (ADR 0030 #7; public webmail domains never match). The email is stored lowercased. A token
   /// whose email is not verified returns 401 `EMAIL_NOT_VERIFIED`. A `suspended` or `deleted` user is never
   /// re-created (ADR 0025). An email already held by another account returns 403 `FORBIDDEN` with
   /// `details.reason = "email_in_use"`.
