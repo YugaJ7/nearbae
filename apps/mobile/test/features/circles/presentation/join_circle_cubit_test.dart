@@ -16,7 +16,6 @@ const _circle = Circle(
   name: 'Sunrise Hostel',
   type: CircleType.hostel,
   city: 'Pune',
-  womenOnly: false,
   memberCount: 24,
   isMember: false,
 );

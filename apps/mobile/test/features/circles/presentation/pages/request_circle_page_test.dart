@@ -24,7 +24,6 @@ const _myCircle = MyCircle(
     name: 'Sunrise PG',
     type: CircleType.pg,
     city: 'Noida',
-    womenOnly: false,
     memberCount: 1,
     isMember: true,
   ),
@@ -35,7 +34,6 @@ const _myCircle = MyCircle(
 
 Widget _wrap({
   required RequestCircleCubit cubit,
-  bool canCreateWomenOnly = false,
   ValueChanged<MyCircle>? onCreated,
   VoidCallback? onBack,
   ThemeData? theme,
@@ -53,7 +51,6 @@ Widget _wrap({
     home: BlocProvider<RequestCircleCubit>.value(
       value: cubit,
       child: RequestCirclePage(
-        canCreateWomenOnly: canCreateWomenOnly,
         onCreated: onCreated ?? (_) {},
         onBack: onBack ?? () {},
       ),
@@ -72,7 +69,6 @@ void main() {
         name: 'A',
         type: CircleType.hostel,
         city: 'Noida',
-        womenOnly: false,
         point: GeoPoint.rounded(28.6, 77.3),
       ),
     );
@@ -88,9 +84,7 @@ void main() {
     await cubit.close();
   });
 
-  testWidgets('renders form fields and hides women-only toggle when false', (
-    tester,
-  ) async {
+  testWidgets('renders form fields', (tester) async {
     await tester.pumpWidget(_wrap(cubit: cubit));
     await tester.pumpAndSettle();
 
@@ -99,26 +93,11 @@ void main() {
     expect(find.text('City'), findsOneWidget);
     expect(find.text('Landmark · Optional'), findsOneWidget);
     expect(find.text('Use current location'), findsOneWidget);
-    expect(find.text('Women-only circle'), findsNothing);
     expect(find.byType(NbMapCard), findsOneWidget);
     expect(
       tester.getSize(find.byType(NbMapCard)).height,
       NbSizes.mapCardCompactHeight,
     );
-  });
-
-  testWidgets('shows women-only toggle when canCreateWomenOnly is true', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_wrap(cubit: cubit, canCreateWomenOnly: true));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Women-only circle'), findsOneWidget);
-    await tester.ensureVisible(find.text('Off'));
-    await tester.tap(find.text('Off'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('On'), findsOneWidget);
   });
 
   testWidgets('shows location timeout error when location fix times out', (

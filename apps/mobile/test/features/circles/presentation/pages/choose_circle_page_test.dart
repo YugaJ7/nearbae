@@ -18,7 +18,6 @@ const _sampleCircle = Circle(
   name: 'Hostel C',
   type: CircleType.hostel,
   city: 'Delhi NCR',
-  womenOnly: false,
   memberCount: 24,
   isMember: false,
   approxDistanceM: 120,
@@ -35,7 +34,6 @@ Widget _wrap({
   VoidCallback? onSkip,
   ValueChanged<Circle>? onCircleSelected,
   VoidCallback? onRequestCircle,
-  VoidCallback? onWomenOnly,
   VoidCallback? onBack,
   ThemeData? theme,
   TextScaler? textScaler,
@@ -55,7 +53,6 @@ Widget _wrap({
         onSkip: onSkip ?? () {},
         onCircleSelected: onCircleSelected ?? (_) {},
         onRequestCircle: onRequestCircle ?? () {},
-        onWomenOnly: onWomenOnly ?? () {},
         onBack: onBack ?? () {},
       ),
     ),
@@ -82,7 +79,6 @@ void main() {
 
     expect(find.byType(NbSkeleton), findsWidgets);
     expect(find.text('Find your people.'), findsOneWidget);
-    expect(find.text('Women-only circle'), findsOneWidget);
   });
 
   testWidgets('results state renders circles, member badge, and callbacks', (
@@ -90,7 +86,6 @@ void main() {
   ) async {
     Circle? selected;
     var skipped = 0;
-    var womenOnly = 0;
     var requested = 0;
     var backed = 0;
 
@@ -110,7 +105,6 @@ void main() {
         onSkip: () => skipped++,
         onCircleSelected: (circle) => selected = circle,
         onRequestCircle: () => requested++,
-        onWomenOnly: () => womenOnly++,
         onBack: () => backed++,
       ),
     );
@@ -118,15 +112,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(bloc.state, isA<CircleSearchResults>());
-    expect(find.byType(NbCircleTile), findsNWidgets(2));
+    expect(find.byType(NbCircleTile), findsOneWidget);
     expect(find.text('MEMBER'), findsOneWidget);
     expect(find.textContaining('~120 m away'), findsOneWidget);
 
     await tester.tap(find.byType(NbCircleTile).first);
     expect(selected, _sampleCircle);
-
-    await tester.tap(find.text('Women-only circle'));
-    expect(womenOnly, 1);
 
     await tester.ensureVisible(
       find.text('Can’t find your circle? Request one'),
@@ -217,7 +208,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NbCircleTile), findsNWidgets(2));
+    expect(find.byType(NbCircleTile), findsOneWidget);
     expect(calls, 2);
   });
 

@@ -17,7 +17,6 @@ api.Circle _apiCircle({bool isMember = false}) => api.Circle(
   name: 'Kaveri Hostel',
   type: api.CircleType.hostel,
   city: 'Delhi',
-  womenOnly: false,
   memberCount: 12,
   isMember: isMember,
 );
@@ -31,7 +30,6 @@ api.CircleDetail _apiCircleDetail({
   name: 'Kaveri Hostel',
   type: api.CircleType.hostel,
   city: 'Delhi',
-  womenOnly: false,
   memberCount: 12,
   isMember: true,
   myRole: role,
@@ -71,7 +69,6 @@ void main() {
         type: api.CircleType.hostel,
         city: 'Delhi',
         location: api.GeoPointInput(lat: 28.6, lng: 77.4),
-        womenOnly: false,
       ),
     );
     registerFallbackValue(const api.InviteCodeValue('ABCD2345'));
@@ -175,7 +172,6 @@ void main() {
           name: 'Kaveri Hostel',
           type: CircleType.hostel,
           city: 'Delhi',
-          womenOnly: false,
           point: GeoPoint(lat: 28.633149, lng: 77.446561),
         ),
       );
@@ -197,7 +193,6 @@ void main() {
           name: 'X',
           type: CircleType.flat,
           city: 'Delhi',
-          womenOnly: false,
           point: GeoPoint(lat: 28.6, lng: 77.4),
         ),
       );

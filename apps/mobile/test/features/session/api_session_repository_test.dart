@@ -41,8 +41,6 @@ Me _buildMe({
       orderRuns: true,
       messages: true,
     ),
-    womenOnlyRadar: false,
-    verifiedOnly: false,
     theme: ThemePreference.system,
   ),
   status: UserStatus.active,

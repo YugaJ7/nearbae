@@ -24,7 +24,6 @@ const _createdCircle = MyCircle(
     name: 'Maple Residency',
     type: CircleType.society,
     city: 'Pune',
-    womenOnly: true,
     memberCount: 1,
     isMember: true,
     landmark: 'Near Main Gate',
@@ -43,7 +42,6 @@ void main() {
         name: 'Fallback',
         type: CircleType.hostel,
         city: 'City',
-        womenOnly: false,
         point: _point,
       ),
     );
@@ -107,15 +105,13 @@ void main() {
           ..nameChanged('Maple Residency')
           ..typeChanged(CircleType.society)
           ..cityChanged('Pune')
-          ..landmarkChanged('Near Main Gate')
-          ..womenOnlyChanged(value: true);
+          ..landmarkChanged('Near Main Gate');
       },
       verify: (cubit) {
         expect(cubit.state.name, 'Maple Residency');
         expect(cubit.state.type, CircleType.society);
         expect(cubit.state.city, 'Pune');
         expect(cubit.state.landmark, 'Near Main Gate');
-        expect(cubit.state.womenOnly, isTrue);
       },
     );
 
@@ -167,7 +163,6 @@ void main() {
         type: CircleType.society,
         city: '  Pune  ',
         landmark: '  Near Main Gate  ',
-        womenOnly: true,
         point: _point,
       ),
       act: (cubit) => cubit.submit(),
@@ -177,7 +172,6 @@ void main() {
           type: CircleType.society,
           city: '  Pune  ',
           landmark: '  Near Main Gate  ',
-          womenOnly: true,
           point: _point,
           showErrors: true,
         ),
@@ -186,7 +180,6 @@ void main() {
           type: CircleType.society,
           city: '  Pune  ',
           landmark: '  Near Main Gate  ',
-          womenOnly: true,
           point: _point,
           showErrors: true,
           status: RequestCircleStatus.submitting(),
@@ -196,7 +189,6 @@ void main() {
           type: CircleType.society,
           city: '  Pune  ',
           landmark: '  Near Main Gate  ',
-          womenOnly: true,
           point: _point,
           showErrors: true,
           status: RequestCircleStatus.created(_createdCircle),
@@ -209,7 +201,6 @@ void main() {
               name: 'Maple Residency',
               type: CircleType.society,
               city: 'Pune',
-              womenOnly: true,
               point: _point,
               landmark: 'Near Main Gate',
             ),

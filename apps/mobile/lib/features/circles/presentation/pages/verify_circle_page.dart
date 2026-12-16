@@ -171,9 +171,7 @@ class _VerifyCirclePageState extends State<VerifyCirclePage> {
               if (previewedCircle != null) ...[
                 const SizedBox(height: NbSpacing.lg),
                 NbCircleTile(
-                  icon: previewedCircle.womenOnly
-                      ? NbIcons.shieldCheck
-                      : NbIcons.users,
+                  icon: NbIcons.users,
                   title: previewedCircle.name,
                   subtitle: l10n.circles_choose_tile_subtitle(
                     previewedCircle.city,

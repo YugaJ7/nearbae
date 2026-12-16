@@ -58,7 +58,6 @@ abstract class RequestCircleState with _$RequestCircleState {
     @Default(CircleType.hostel) CircleType type,
     @Default('') String city,
     @Default('') String landmark,
-    @Default(false) bool womenOnly,
     GeoPoint? point,
     LocationFix? locationIssue,
     @Default(false) bool showErrors,
@@ -126,10 +125,6 @@ final class RequestCircleCubit extends Cubit<RequestCircleState> {
   /// Updates the optional landmark input.
   void landmarkChanged(String value) => emit(state.copyWith(landmark: value));
 
-  /// Updates the women-only flag.
-  void womenOnlyChanged({required bool value}) =>
-      emit(state.copyWith(womenOnly: value));
-
   /// Captures the device's current location via [LocationService].
   Future<void> useCurrentLocation() async {
     if (_isLocating || _isSubmitting) return;
@@ -183,7 +178,6 @@ final class RequestCircleCubit extends Cubit<RequestCircleState> {
       name: state.name.trim(),
       type: state.type,
       city: state.city.trim(),
-      womenOnly: state.womenOnly,
       point: state.point!,
       landmark: trimmedLandmark.isEmpty ? null : trimmedLandmark,
     );

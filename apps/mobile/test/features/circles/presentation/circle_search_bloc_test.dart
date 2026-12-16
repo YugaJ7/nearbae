@@ -17,7 +17,6 @@ const _circle1 = Circle(
   name: 'Sunrise Hostel',
   type: CircleType.hostel,
   city: 'Pune',
-  womenOnly: false,
   memberCount: 24,
   isMember: true,
 );
@@ -27,7 +26,6 @@ const _circle2 = Circle(
   name: 'Oakwood PG',
   type: CircleType.pg,
   city: 'Pune',
-  womenOnly: true,
   memberCount: 12,
   isMember: false,
 );
