@@ -75,7 +75,7 @@ flowchart LR
   CRON --> GW
 ```
 
-`dev*`: the dev module is mounted only when `ENABLE_DEV_ROUTES=true`, and its routes also require the `admin` claim plus `ADMIN_UIDS`. **Fail closed (ADR 0025):** the server refuses to boot if `ENABLE_DEV_ROUTES=true` or `APP_CHECK_ENFORCE=false` while `NODE_ENV` is not `development`/`test`, or while the `RENDER` env var is set (Render sets it on every service, so this holds even if `NODE_ENV` is forgotten).
+`dev*`: the dev module is mounted only when `ENABLE_DEV_ROUTES=true`, and its routes also require the `admin` claim plus `ADMIN_UIDS` (staff admins only; there are no circle admins in v1). **Fail closed (ADR 0025):** the server refuses to boot if `ENABLE_DEV_ROUTES=true` or `APP_CHECK_ENFORCE=false` while `NODE_ENV` is not `development`/`test`, or while the `RENDER` env var is set (Render sets it on every service, so this holds even if `NODE_ENV` is forgotten). Circles (`circles`, `runs`) are switched off in v1 (`CIRCLES_ENABLED=false`) and planned for v2.
 
 ### 1.1 Responsibilities
 
@@ -86,7 +86,7 @@ flowchart LR
 | Atlas | Durable state; TTL backups for temporary data | Files and blobs. |
 | Firebase Auth | Identity (Google, email link). Sends the sign-in emails. | Authorization: the API checks status, roles and the `admin` claim. |
 | FCM | Delivers events when the socket is down or the app is backgrounded | It is not the source of truth; the app always refetches. |
-| Firebase Hosting | Legal pages, `/delete-account`, `/join/CODE`, the email-link landing, `assetlinks.json` | Dynamic content: the web forms call the API. |
+| Firebase Hosting | Legal pages, `/delete-account`, `/join/CODE` (unused in v1; v2), the email-link landing, `assetlinks.json` | Dynamic content: the web forms call the API. |
 | cron-job.org | Keeps the Render instance warm | — |
 
 ### 1.2 App layering (spec §8, ADR 0003)
@@ -196,32 +196,31 @@ flowchart TD
   Session --> Flags{needs…?}
   Flags -- legal --> Legal[Age 18+ + Terms/Privacy acceptance]
   Flags -- profile --> Profile[Profile setup]
-  Flags -- circle --> Circle["Choose / verify circle (skippable)"]
   Flags -- location --> Loc["Set location (device-only, 4 dp)"]
   Flags -- none --> Home([Home])
-  Legal --> Profile --> Circle --> Loc --> Home
+  Legal --> Profile --> Loc --> Home
 ```
 
-**Client state & redirect rules (Phase 2–3):**
+**Client state & redirect rules (Phase 2–4):**
 - **Auth cubits (`features/auth`):** `SignInCubit` drives Google sign-in; `EmailLinkCubit` handles incoming email links (reading pending email from `PendingEmailCubit` or emitting `EmailLinkNeedsEmail` on another device).
-- **Phase 3 features:**
-  - `features/circles`: `CircleSearchBloc`, `JoinCircleCubit`, `RequestCircleCubit`, `InviteCubit`, `PendingInviteCubit` (persists `/join/CODE` links), `CircleOnboardingCubit` (skippable circle step), and `WomenOnlyCubit`.
+- **Phase 3–4 features:**
+  - `features/circles` *(v2, switched off in v1 via `circlesEnabled=false`)*: `CircleSearchBloc`, `JoinCircleCubit`, `RequestCircleCubit`, `InviteCubit`, `PendingInviteCubit` (persists `/join/CODE` links), and `CircleOnboardingCubit`.
   - `features/location`: `LocationCubit`, `SetLocationPage`, `LocationOffView`, and local `SavedLocation` (4 dp + landmark, device-only, ADR 0030 #1).
-  - `features/settings`: `SettingsRepository` (`PUT /v1/me/settings`, used by the "Women-only search" toggle, ADR 0030 #5).
+  - `features/settings`: `SettingsRepository` (`PUT /v1/me/settings` for notification and theme preferences).
 - **`SessionBloc` states (`features/session`):** `SessionUnknown` → `SessionSignedOut` | `SessionStarting` → `SessionReady(user, onboarding, isSubmitting, actionFailure)` | `SessionFailed(failure)`. Backend errors `UNAUTHENTICATED`, `ACCOUNT_SUSPENDED`, `ACCOUNT_DELETED`, `EMAIL_NOT_VERIFIED`, and `FORBIDDEN` trigger Firebase sign-out while keeping `SessionFailed` visible.
-- **Onboarding order (ADR 0030 #2):** legal → profile → circle (skippable) → location → home.
+- **Onboarding order (ADR 0031 #1):** legal → profile → location → home. (The circle step is hidden in v1 while `circlesEnabled=false`.)
 - **Redirect rules (`sessionRedirect`):**
   - `SessionUnknown` → `/splash`.
   - `SessionSignedOut` / `SessionFailed` / `SessionStarting` → stay on public routes (splash, onboarding, sign-in, email entry, check email, link confirm/invalid, legal terms/privacy); otherwise → `/sign-in`.
   - `SessionReady` with `needsLegal` → legal gate (`/legal/accept`, `/legal/terms`, `/legal/privacy`).
   - `SessionReady` with `needsProfile` → `/profile/setup`.
-  - `SessionReady` (gates cleared) → circle (skippable; skip remembered on device, Home shows "Join a circle" prompt) → location (device-only, rounded to 4 dp) → home (`/`). Legal Terms/Privacy stay readable.
+  - `SessionReady` (gates cleared) → location (device-only, rounded to 4 dp) → home (`/`). (Circle onboarding and the Home "Join a circle" prompt are hidden in v1 while `circlesEnabled=false`.) Legal Terms/Privacy stay readable.
 
 **Details:**
 - The server **never** trusts client claims. It reads `email`, `email_verified`, `firebase.sign_in_provider` and the custom claim `admin` from the verified token. The `admin` claim counts only if the UID is also in the server env `ADMIN_UIDS` (ADR 0025).
 - `POST /v1/auth/session`, admin and dev routes, `DELETE /v1/me` and the socket handshake use `verifyIdToken(token, checkRevoked = true)`, so a revoked session or a deleted Firebase user stops working at once on those paths. Other routes rely on the 1 h token lifetime plus the `users.status` check.
 - `POST /v1/auth/session` never recreates a profile for a UID whose user is `deleted` or `suspended`, and rejects sign-ins matching an `accountTombstones` row (UID or SHA-256 of the email; suspended accounts only, 1 year), so a suspended user cannot delete and re-register.
-- `emailDomain` is used for circle auto-join on every `POST /v1/auth/session` (populating `autoJoinedCircleIds`, ADR 0030 #7) and on `POST /v1/circles/join-by-email`, only when `email_verified` is true, only for domains a **platform admin** has set on a circle (exact match), and never for public webmail domains (`FREE_MAIL_DOMAINS`; ADR 0024).
+- `emailDomain` *(v2, switched off in v1 when `CIRCLES_ENABLED=false`)*: in v1 `POST /v1/auth/session` skips email-domain auto-join; in v2 it is used only when `email_verified` is true, only for domains a **staff admin** has set on a circle (exact match), and never for public webmail domains (`FREE_MAIL_DOMAINS`; ADR 0024).
 - Re-acceptance:
   - `GET /v1/legal/current` is compared with `users.legal.*Version` at every session start.
   - If they differ, the app shows the "Re-accept on version change" screen.
@@ -348,7 +347,7 @@ flowchart TD
 | 13 | Intent expired while waiting | `intent.updated {expired}` / FCM / `INTENT_EXPIRED` | **Intent expired (Renew)** | `POST /v1/intents/:id/renew` |
 | 14 | Request timed out / declined | `request.updated` / FCM | **Declined/timed out** → "Still searching nearby…" | Keep searching; that person hidden for this search |
 | 15 | Request limit | 409 `REQUEST_LIMIT_REACHED` / 429 `REQUEST_RATE_LIMITED` | **Request limit (3 pending)** | Wait or cancel a pending request |
-| 16 | Empty radar | `GET /v1/nearby` returns `[]` | **Empty** (wait in background / widen to 100 m / see runs) | User choice |
+| 16 | Empty radar | `GET /v1/nearby` returns `[]` | **Empty** (auto-widens 50 → 100 → 200 → 500 m every 20 s; wait in background) | User choice |
 | 17 | UPI app missing / payer returns without paying | `url_launcher` returns false / user returns | Fallback sheet: copy UPI ID + amount; "Did your payment go through?" | Manual mark sent; only the host confirms |
 | 18 | Host drops out | `group.updated {host_needed}` | **Host dropped out** (become host / close) | 10-min `group.host-dropout` job closes the group if nobody takes over |
 | 19 | Group full | 409 `GROUP_FULL` | **Group full** | — |
@@ -384,8 +383,8 @@ flowchart LR
 | App config (`--dart-define-from-file=config/local.json` or `release.json`, from the `.example` files) | `API_BASE_URL`/`SOCKET_URL` = `http://localhost:3000` (`adb reverse tcp:3000 tcp:3000` on a USB phone; `10.0.2.2` on the emulator), `ENABLE_DEV_TOOLS=true` | `https://nearbae-api.onrender.com`, `ENABLE_DEV_TOOLS=false` |
 | `WEB_BASE_URL` | `https://nearbae-in.web.app` | same |
 | App Check provider | `AndroidDebugProvider` (`kDebugMode`); debug tokens registered only for named developer devices and rotated (ADR 0025) | Play Integrity |
-| Dev menu (spec §18) | `kDebugMode && ENABLE_DEV_TOOLS` | absent |
-| Server `.env` (`apps/server/.env.example`; the example defaults are the safe production values) | local `.env` only: `NODE_ENV=development`, `APP_CHECK_ENFORCE=false`, `ENABLE_DEV_ROUTES=true` | Render env: `NODE_ENV=production`, `APP_CHECK_ENFORCE=true`, `ENABLE_DEV_ROUTES=false`, `ADMIN_UIDS=<uid,…>`. The boot check refuses any other combination while `RENDER` is set |
+| Dev menu (spec §18, ADR 0031 #11) | Debug & profile builds (`kDebugMode \|\| kProfileMode`); long-press version in Settings (Nearby states, location override, API URL, socket status, seed button) | compiled out of release |
+| Server `.env` (`apps/server/.env.example`; the example defaults are the safe production values) | local `.env` only: `NODE_ENV=development`, `APP_CHECK_ENFORCE=false`, `ENABLE_DEV_ROUTES=true`, `CIRCLES_ENABLED=false` | Render env: `NODE_ENV=production`, `APP_CHECK_ENFORCE=true`, `ENABLE_DEV_ROUTES=false`, `CIRCLES_ENABLED=false`, `ADMIN_UIDS=<uid,…>`. The boot check refuses any other combination while `RENDER` is set |
 | Database | Atlas, separate `nearbae_dev` database name with its own DB user (recommended) | `nearbae` database |
 | Seed users | allowed (`isSeed`) | refused (dev routes off) |
 
@@ -420,15 +419,15 @@ Because there is one project:
 | Module | REST (spec §6.3) | Emits | Jobs |
 |---|---|---|---|
 | auth, users | `/v1/auth/session`, `/v1/me*` | `session.revoked` | `account.purge` |
-| circles | `/v1/circles*`, `/v1/circle-invites/:code` *(Phase 3)* | — | — |
+| circles | `/v1/circles*`, `/v1/circle-invites/:code` *(v2, switched off in v1 via `CIRCLES_ENABLED=false`)* | — | — |
 | intents, nearby | `/v1/intents*`, `/v1/nearby` | `intent.updated`, `nearby.changed` | `intent.expiry-notice`, `intent.expire` |
 | requests | `/v1/requests*` | `request.incoming`, `request.updated` | `request.expire` |
 | groups | `/v1/groups/:id*` | `group.updated`, `message.created` | `group.host-dropout`, `group.delivery-reminder`, `group.purge` |
-| runs | `/v1/runs*` | `run.updated` | `run.reminder`, `run.start` |
+| runs | `/v1/runs*` *(v2, switched off in v1)* | `run.updated` | `run.reminder`, `run.start` |
 | ratings | `/v1/groups/:id/ratings` | — | — |
 | safety | `/v1/blocks*`, `/v1/reports` | `nearby.changed {removed}` on block | — |
 | notifications | `/v1/notifications*`, `/v1/me/devices*` | `notification.created` + FCM | — |
 | legal, app config | `/v1/legal/current`, `/v1/app/config` | — | — |
-| admin | `/v1/admin/*` (claim `admin: true` + UID in `ADMIN_UIDS`; Phase 3: `PATCH /v1/admin/circles/:circleId`) | `session.revoked {suspended}` | — |
+| admin | `/v1/admin/*` (staff admin: claim `admin: true` + UID in `ADMIN_UIDS`; no circle admins in v1) | `session.revoked {suspended}` | — |
 | health | `/health` | — | — |
-| dev | `/v1/dev/seed` (only `ENABLE_DEV_ROUTES`) | as above (seed users auto-respond) | — |
+| dev | `POST /v1/dev/seed`, `DELETE /v1/dev/seed` (only `ENABLE_DEV_ROUTES=true` in local `.env`; staff admin only) | as above (seed users auto-respond from Phase 5) | — |

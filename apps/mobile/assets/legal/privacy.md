@@ -12,19 +12,19 @@ This Privacy Policy explains what personal data Nearbae collects, why, how long 
 
 Nearbae is run by Yuga Jaiswal, Ghaziabad, India ("Nearbae", "we", "us"), who is the **Data Fiduciary** for your personal data.
 
-**The short version:** we collect only what is needed to help you pool orders with neighbours. Your exact location is never shown to other users, it is deleted automatically after 30 minutes, group chats are deleted 48 hours after an order closes, and we never sell your data.
+**The short version:** we collect only what is needed to help you pool orders with neighbours. Your location stays on your device except when you post an intent or search nearby, your exact location is never shown to other users, intent locations are deleted when your post ends (at most 30 minutes), group chats are deleted as soon as everyone marks received, and we never sell your data.
 
 ## 1. Data we collect
 
 | Data                                                                                                               | Why we need it                                                    | How long we keep it                                                             |
 | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | **Name, email address, profile avatar** (from Google sign-in or your email)                                        | To create your account and show your name to people you pool with | Until you delete your account                                                   |
-| **Gender** (optional, "Prefer not to say" available)                                                               | Only to allow women-only circles                                  | Until you change it or delete your account                                      |
+| **Gender** (optional, "Prefer not to say" available)                                                               | Optional profile detail; **not used** for matching or visibility  | Until you change it or delete your account                                      |
 | **UPI ID** (optional)                                                                                              | Shown only to members of your order group so they can pay you     | Until you remove it or delete your account                                      |
-| **Circle membership** (e.g. hostel name) and how you were verified                                                 | To show you people from your circle                               | Until you leave the circle or delete your account                               |
-| **Approximate location** (rounded to about 10 metres) and a landmark you type                                      | To find people near you                                           | **Deleted automatically 30 minutes** after you post, or when you stop searching |
-| **Order posts** (platform, item, amount)                                                                           | To match you with neighbours                                      | Deleted 30 minutes after posting                                                |
-| **Requests, group chats, payment status, handover details**                                                        | To run your pooled order                                          | **Deleted 48 hours** after the order closes                                     |
+| **Circle membership** *(v2 — switched off in v1; not collected in v1)*                                             | Planned for v2 to show people from your circle                    | Not collected in v1                                                             |
+| **Approximate location** (rounded to about 10 metres) and a landmark you type                                      | Kept on your device; sent only with an intent or nearby query     | Intent location is **deleted when your post ends** (at most 30 min, or on stop) |
+| **Order posts** (platform, item, amount)                                                                           | To match you with neighbours                                      | Deleted when the post ends (at most 30 minutes)                                 |
+| **Requests, group chats, payment status, handover details**                                                        | To run your pooled order                                          | **Deleted at once** when every member marks received (or when the group closes) |
 | **Ratings you give and receive**                                                                                   | To help users find reliable people                                | Until you delete your account (shown only as totals)                            |
 | **Reports and blocks**                                                                                             | To keep users safe                                                | Up to 1 year, or longer if needed for a legal claim                             |
 | **Notification token**                                                                                             | To send you push notifications                                    | Until you sign out or delete your account                                       |
@@ -47,7 +47,7 @@ We do **not** sell your data, use it for advertising, or share it with quick-com
 
 ## 3. What other users can see
 
-- **Before a match:** your first name and initial, avatar, circle, which app you are ordering from, your item and share amount, rating totals and your **approximate distance** (for example, "~60 m") — never your exact location or room.
+- **Before a match:** your first name and initial, avatar, which app you are ordering from, your item and share amount, rating totals and your **approximate distance** (rounded to 5 m steps up to 100 m, 10 m steps up to 200 m, and 50 m steps beyond — for example, "~60 m") — never your exact location, room or gender.
 - **After a match** (only people in your group): your name, UPI ID if you added one, the meeting point you agree on, and the group chat.
 - Users you block cannot see you at all.
 

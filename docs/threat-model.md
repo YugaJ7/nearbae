@@ -16,7 +16,7 @@ Method: assets → trust boundaries → abuse cases (STRIDE-tagged). Each threat
 | A6 Firebase ID tokens, App Check tokens, FCM tokens | Account takeover, push spoofing |
 | A7 Server secrets (`MONGODB_URI`, service-account JSON) | Full data compromise |
 | A8 Admin claim | Moderation powers (suspend, read reports) |
-| A9 Circle membership and invite codes | Access to circle-only and women-only intents |
+| A9 Circle membership and invite codes *(v2, switched off in v1)* | Access to circle-only intents in v2 |
 | A10 Reputation (ratings, report counts) | Trust signals; auto-hide after 3 reports |
 | A11 Service availability (free tiers) | Abuse can exhaust Render hours or Atlas 512 MB / 100 ops/s |
 
@@ -63,8 +63,8 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Asset | A1 |
 | Threat | (a) Reading coordinates from the API; (b) **trilateration** from distances rounded to 5 m by moving a spoofed location and re-querying; (c) learning someone's routine from repeated intents; (d) following a person to the meeting point |
 | L / I | 2 / 3 |
-| Mitigations | (a) **Device-only user location (ADR 0030 #1):** the app keeps the user's last location on the device (rounded to 4 dp, plus landmark) and sends it only as `near=` on circle search and, from Phase 4, with intents; the server stores no user location. Coordinates are **never** returned or emitted; only `distanceM` rounded to 5 m, the landmark and the circle name (SPEC §13; realtime §5.6). The radar position is synthetic with jitter (SPEC §11). The location is rounded to about 10 m on write and deleted when the intent ends (TTL plus `$unset`, data-model §5). (b) Requires an **active intent** to query nearby; per-user throttling of `GET /v1/nearby`; nearby events are coalesced (2 s) and capped at 30 per minute per viewer. (c) Intents last only 30 minutes; there is no location history; `orderHistory` holds no location. (d) Meeting points must be **public** (SPEC §1.3); women-only and circle-only visibility; block hides both directions. |
-| **Accepted risk** | **The 5 m distance rounding is kept as the spec states. The user accepted the trilateration risk on 2026-12-08 (ADR 0019).** The only residual mitigation is the existing rate limiting and throttling above. There is no extra noise, no bucketing and no mock-location detection in v1. Revisit if a report of type `unsafe_behaviour` cites location. |
+| Mitigations | (a) **Device-only user location (ADR 0030 #1):** the app keeps the user's last location on the device (rounded to 4 dp, plus landmark) and sends it only with an intent or a nearby query (circle search `near=` is v2); the server stores no user location. Coordinates are **never** returned or emitted; only approximate `distanceM` (5 m steps to 100 m, 10 m steps to 200 m, 50 m steps beyond; min 5 m, ADR 0031) and the landmark are shown (`circleName` is `null` in v1). The radar position is synthetic with jitter (SPEC §11). The location is rounded to about 10 m on write and deleted when the intent ends (TTL plus `$unset`, data-model §5). (b) Requires an **active intent** to query nearby; per-user throttling of `GET /v1/nearby`; nearby events are coalesced (2 s) and capped at 30 per minute per viewer. (c) Intents last only 30 minutes; there is no location history; `orderHistory` holds no location. (d) Meeting points must be **public** (SPEC §1.3); block hides both directions (circle-only visibility is v2). |
+| **Accepted risk** | **The approximate distance rounding (5 m / 10 m / 50 m steps) is kept. The user accepted the trilateration risk on 2026-12-08 (ADR 0019).** The only residual mitigation is the existing rate limiting and throttling above. There is no extra noise, no bucketing and no mock-location detection in v1. Revisit if a report of type `unsafe_behaviour` cites location. |
 | Residual | Medium (accepted). |
 
 ### T4 Impersonation (Spoofing)
@@ -74,7 +74,7 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Asset | A2, A9 |
 | Threat | Using a real person's name or avatar; claiming membership of a circle; a fake "admin" in chat |
 | L / I | 2 / 2 |
-| Mitigations | Identity comes from Firebase Auth (a verified Google account or email link). Circle verification only by invite code, a **verified** email domain (`email_verified` true) or an admin (data-model `memberships.verifiedBy`). Email domains use **exact equality** (so `evil-abes.ac.in` and `abes.ac.in.evil.com` never match `abes.ac.in`), and public webmail domains (`FREE_MAIL_DOMAINS`, plus any `yahoo.*` prefix; ADR 0024 #2) are denied on both join and admin update (`EMAIL_DOMAIN_NOT_ALLOWED`). The verified badge reflects circle membership only. There are no photo uploads (built-in avatars only, SPEC §3). System messages are server-generated with `type: system` and styled differently. Invite codes are 8-character Crockford base32, compared in constant time (`timingSafeEqual`), regenerable by circle admins. Circle creation is limited to **3 per user per rolling 24 h** (`circleCreations`, failed attempts count; 4th → 429 `THROTTLED`, ADR 0030 #6). The report reason is `fake_profile`. |
+| Mitigations | Identity comes from Firebase Auth (a verified Google account or email link). Circle features (verification, invite codes, circle admins, and circle creation) are switched off in v1 (`CIRCLES_ENABLED=false`, ADR 0031) and planned for v2; in v2, `emailDomains` are set only by a staff admin (`ADMIN_UIDS`, `PATCH /v1/admin/circles/:circleId`), matched by exact equality, with public webmail domains denied (`FREE_MAIL_DOMAINS`, ADR 0024), invite codes are 8-character Crockford base32 compared in constant time (`timingSafeEqual`), and circle creation is capped at 3 per user per rolling 24 h (ADR 0030 #6). There are no photo uploads (built-in avatars only, SPEC §3). System messages are server-generated with `type: system` and styled differently. The report reason is `fake_profile`. |
 | Residual | Low–medium. Display names are free text, so name impersonation is possible inside a circle. Handled by reports. |
 
 ### T5 Underage users (legal / DPDP)
@@ -94,7 +94,7 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Asset | A2, A9 |
 | Threat | Harvesting users or circles via `GET /v1/nearby` or `/v1/circles?query`, or enumerating ObjectIds |
 | L / I | 2 / 2 |
-| Mitigations | Every endpoint needs auth (except `/health` and the legal/config reads). App Check is enforced in release. Nearby works only with an active intent, within 100 m, and with block, circle-only and women-only filters. Public profiles never include email or UPI ID; the UPI ID is visible only to fellow group members (OpenAPI privacy rules). Circle search returns name, type, city and member count, never members or the invite code. Invite codes: 10 failed attempts per user per clock hour → 429 `INVITE_ATTEMPTS_LOCKED` (join and preview share an **atomic Mongo counter** in `inviteAttempts` using `$inc` with `upsert: true`, TTL at hour end). Nearby and profiles show only a circle the viewer **shares** (`verifiedCircleName`), because circle name + landmark + distance could locate a stranger's home. Non-members of a group (including members who left) get **404**, not 403, so group ids cannot be probed. Authorization is checked for every ID-based route (membership of the group, ownership of the request). Throttling per user and per IP. |
+| Mitigations | Every endpoint needs auth (except `/health` and the legal/config reads). App Check is enforced in release. Nearby works only with an active intent, up to 500 m (auto-widening 50 → 100 → 200 → 500 m), and with block and mutual-radius filters (circle-only is v2; women-only was removed in ADR 0031). Public profiles never include email or UPI ID; the UPI ID is visible only to fellow group members (OpenAPI privacy rules). Circle endpoints are unmounted in v1 (`CIRCLES_ENABLED=false`); in v2, circle search returns name, type, city and member count (never members or the invite code), invite codes are limited to 10 failed attempts per user per clock hour (`inviteAttempts`), and `verifiedCircleName` is shown only for a shared circle (always `null` in v1). Non-members of a group (including members who left) get **404**, not 403, so group ids cannot be probed. Authorization is checked for every ID-based route (membership of the group, ownership of the request). Throttling per user and per IP. |
 | Residual | Low. |
 
 ### T7 Token theft and session abuse (Spoofing / Elevation)
@@ -124,18 +124,12 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Asset | A4 |
 | Threat | A host collects UPI payments, then never orders, leaves or goes silent |
 | L / I | 2 / 2 |
-| Mitigations | Small amounts (one item each). Joiners can choose **cash on handover** (`cash_proposed → cash_agreed`), paying only when the item is in hand. "Order placed" is visible to everyone. Delivery reminders (×3). The host leaving before ordering triggers `host_needed`, and the refund reminder is shown. Thumbs-down ratings and `payment_issue` reports; 3 open reports → hidden from nearby; admin suspend. Circle membership adds social accountability. |
+| Mitigations | Small amounts (one item each). Joiners can choose **cash on handover** (`cash_proposed → cash_agreed`), paying only when the item is in hand. "Order placed" is visible to everyone. Delivery reminders (×3). The host leaving before ordering triggers `host_needed`, and the refund reminder is shown. Thumbs-down ratings and `payment_issue` reports; 3 open reports → hidden from nearby; admin suspend. Circle membership adds social accountability (v2). |
 | Residual | Medium (outside the app's control; stated in the Terms). |
 
-### T10 Women-only bypass (Spoofing)
+### T10 (Removed — ADR 0031)
 
-| | |
-|---|---|
-| Asset | Safety of women-only intents and circles |
-| Threat | A man sets `gender = female` to see women-only intents or join a women-only circle |
-| L / I | 2 / 3 |
-| Mitigations | **Per the user's decision on 2026-12-08 (ADR 0019), gender is self-declared with no extra verification.** Remaining controls: women-only intents also require a **verified circle membership** (circle-only plus invite code or email domain). **Caveat (security review):** any user can create a circle and become its verified admin, so "verified" is partly self-service. Mitigated now: `emailDomains` are set **only by a platform admin** (`admin` claim + UID in `ADMIN_UIDS`, `PATCH /v1/admin/circles/:circleId`), matched by exact equality, and public webmail domains (gmail.com, outlook.com, `yahoo.*`, …) can never auto-verify (`FREE_MAIL_DOMAINS`, ADR 0024). Circle creation is capped at **3 per user per rolling 24 h** (`circleCreations`, ADR 0030 #6), which narrows but does not close this gap. **Decided (ADR 0024, human 2026-12-08):** anyone can create a circle with **no** platform approval, and its members count as verified, so the verified badge, `verifiedOnly` and this women-only control are **self-service**. Circle admins can remove members; the report reason is `fake_profile`, with fast admin suspension; meeting points are public; gender changes are rate-limited (proposed: once per 30 days, logged). |
-| Residual | **High (accepted by product decision: self-declared gender + self-service circles, ADR 0019/0024).** The app copy must not over-promise: women-only means "visible to people who say they are women". Flagged for the Phase 9 legal and copy review. |
+The women-only feature (women-only circles, women-only intents, and `womenOnlyRadar`) was deleted in ADR 0031. Gender remains optional in profile setup and is unused for matching or visibility in v1.
 
 ### T11 Harassment in chat and in person (Repudiation / abuse)
 
@@ -179,9 +173,9 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Data (privacy policy wording) | Policy retention | Implementation | Source |
 |---|---|---|---|
 | Name, email, avatar | Until account deletion | `users`; soft delete immediately, `account.purge` within 7 days | data-model 2.1, §5 |
-| Gender (optional) | Until changed or deleted | `users.gender` | 2.1 |
+| Gender (optional) | Until changed or deleted | `users.gender` (unused for matching or visibility in v1, ADR 0031) | 2.1 |
 | UPI ID (optional) | Until removed or deleted | `users.upiId`; shown only to group members | 2.1 |
-| Circle membership | Until leaving or deletion | `memberships` | 2.3 |
+| Circle membership *(v2, switched off in v1)* | Until leaving or deletion | `memberships` (unused in v1) | 2.3 |
 | Approximate location + landmark | **Deleted 30 min** after posting, or on stop | `$unset location` on the terminal transition + TTL `intents.expiresAt` | §5 |
 | Order posts | Deleted 30 min after posting | Intent TTL | §5 |
 | Requests, group chats, payment status, handover details | **Deleted 48 h after the order closes** | `group.purge` job (messages → chat-derived inbox rows → requests → group) + TTL backups. There is **no** timer-based close after ordering (ADR 0023): an ordered group closes only when every active member marks received, so its data lives until then, and the 48 h clock starts at close. This is consistent with the policy wording "48 hours after the order closes". Pre-order groups still close structurally (host dropout 10 min, last joiner leaves) | ADR 0020, ADR 0023 |
@@ -212,7 +206,7 @@ The client is **always untrusted**. Every rule in spec §13 is enforced on the s
 | Phase | Must verify |
 |---|---|
 | 2 Auth | AuthGuard on every route, `checkRevoked` on the socket, App Check, legal gate, token redaction |
-| 4 Location | No coordinates in any response or event; rounding on write; TTL + `$unset`; nearby throttling; filters (block, circle-only, women-only, mutual radius) |
+| 4 Location | No coordinates in any response or event; rounding on write; TTL + `$unset`; nearby throttling; filters (block, mutual radius; circle-only is v2, women-only removed in ADR 0031) |
 | 5–6 Requests and payments | Limits 3 / 20; authorization on every group/member ID; payment state guards; UPI built from server data; idempotency keys |
 | 9 Deletion and safety | Soft delete hides everywhere immediately; purge cascade; report evidence snapshot; admin claim checks |
 | 10 Release | No secrets in the repo (`pnpm audit`, secret scan); `ENABLE_DEV_ROUTES=false`; release built without the debug provider; assetlinks SHA-256 |

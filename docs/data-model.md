@@ -10,8 +10,8 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
 - **Location.**
   - GeoJSON `Point { type: "Point", coordinates: [lng, lat] }`. Longitude comes first.
   - Coordinates are rounded **on write** to 4 decimal places, which is about 11 m N–S and about 10 m E–W at 28°N.
-  - Coordinates are **never** returned to other users. The API exposes only `distanceM` rounded to 5 m, the landmark and the circle name.
-  - **No user location on the server (ADR 0030 #1).** The app keeps the user's last location on the device, rounded to 4 decimal places, plus the landmark. It sends it only as `near=` on circle search and, from Phase 4, with intents.
+  - Coordinates are **never** returned to other users. The API exposes only `distanceM` (rounded to 5 m up to 100 m, 10 m up to 200 m, and 50 m beyond; min 5 m, ADR 0031) and the landmark (`circleName` is `null` in v1).
+  - **No user location on the server (ADR 0030 #1).** The app keeps the user's last location on the device, rounded to 4 decimal places, plus the landmark. It sends it only with an intent or a nearby query (circle search `near=` is v2).
 - **Enums** are snake_case strings and are canonical for the API (§1). Mongoose schemas use `enum:` validation.
 - **Strings** are trimmed. Free-text limits are enforced by DTOs and the schema (`maxlength`).
 - **TTL indexes:**
@@ -20,7 +20,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
   - A document whose TTL field is missing or not a date is never TTL-deleted.
 - **Geo queries.**
   - `2dsphere` indexes; nearby uses `$geoNear`, which must be the first pipeline stage.
-  - `maxDistance` is in metres, set to `min(viewer.radiusM, 100)`. A later stage keeps only `distance <= author.radiusM` (both radii must cover the distance).
+  - `maxDistance` is in metres, set to `min(viewer.radiusM, 500)`. A later stage keeps only `distance <= author.radiusM` (both radii must cover the distance).
 - **Concurrency.** Every state change is a single `findOneAndUpdate` with its guard in the filter. Group changes also `$inc: { version: 1 }`.
 - **Read preference** is primary. The free tier is a 3-node replica set, so multi-document transactions are available. They are used only for **group creation** and the **close procedure**.
 
@@ -39,7 +39,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
 | `VerifiedBy` | `code`, `email`, `admin` |
 | `IntentMode` | `need_item`, `ordering` |
 | `Platform` | `blinkit`, `zepto`, `swiggy_instamart`, `flipkart_minutes`, `bigbasket`, `amazon_now` |
-| `RadiusM` | `50`, `100` (integer) |
+| `RadiusM` | `50`, `100`, `200`, `500` (integer, ADR 0031) |
 | `IntentStatus` | `active`, `matched`, `cancelled`, `expired` |
 | `RequestStatus` | `pending`, `accepted`, `declined`, `expired`, `cancelled` |
 | `RequestCancelReason` | `sender_cancelled`, `intent_ended`, `group_joined`, `group_full`, `blocked`, `account_closed` |
@@ -74,13 +74,12 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | emailDomain | String | yes | e.g. `abes.ac.in`; used for circle auto-join. Kept after soft delete until purge (no PII alone) |
 | emailVerified | Boolean | yes | From the Firebase token |
 | name | String ≤ 40 | yes after onboarding | |
-| gender | `Gender` | yes after onboarding | Self-declared (decision: no extra verification) |
+| gender | `Gender` | yes after onboarding | Optional (`prefer_not` available); kept in v1 but unused for matching or visibility (ADR 0031) |
 | avatar | `{ type: AvatarType, value: String }` | yes | `initial` → colour token id; `preset` → preset id |
 | upiId | String ≤ 60 | no | Validated `^[\w.\-]{2,256}@[a-zA-Z]{2,64}$`; shown only to fellow group members |
 | stats | `{ ratingUp: Int, ratingDown: Int, ordersPooled: Int, feesSavedInr: Int }` | yes | Default zeros. Updated with `$inc` |
 | settings.notifications | `{ nearby_orders, requests, order_updates, order_runs, messages: Boolean }` | yes | Default all `true` |
-| settings.womenOnlyRadar | Boolean | yes | Default `false`; can only be set when `gender == female` |
-| settings.verifiedOnly | Boolean | yes | Default `false`; "verified" = verified member of ≥1 circle |
+| settings.verifiedOnly | Boolean | yes | Default `false`; v2 (switched off in v1 with circles, ADR 0031) |
 | settings.theme | `ThemePreference` | yes | Default `system`; the app's local value is authoritative |
 | legal | `{ termsVersion: String, privacyVersion: String, acceptedAt: Date, ageConfirmedAt: Date }` | no until accepted | |
 | status | `UserStatus` | yes | Default `active` |
@@ -101,7 +100,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 **Size:** about 1.2 KB.
 **Retention:** until account deletion + 7 days (`account.purge` job; no TTL because the purge must cascade).
 
-### 2.2 `circles`
+### 2.2 `circles` *(v2 — switched off in v1 via `CIRCLES_ENABLED=false`, ADR 0031)*
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | name | String ≤ 60 | yes | |
@@ -109,10 +108,9 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | city | String ≤ 40 | yes | |
 | location | GeoJSON Point | yes | Rounded like intents. Used only for search suggestions |
 | landmark | String ≤ 80 | no | |
-| inviteCode | String (8 chars, Crockford base32, uppercase) | yes | Regenerable by an admin |
-| emailDomains | [String] | no | Lowercase; signing in with these verifies membership. **Set only by a platform admin** (`PATCH /v1/admin/circles/:id`); never by the circle creator. Domains in `appConfig.freeMailDomains` are rejected (ADR 0024) |
-| womenOnly | Boolean | yes | Joining requires `gender == female` |
-| adminIds | [ObjectId → users] | yes | The creator is the first admin |
+| inviteCode | String (8 chars, Crockford base32, uppercase) | yes | Regenerable by a circle admin (v2; no circle admins in v1) |
+| emailDomains | [String] | no | Lowercase; signing in with these verifies membership (v2). **Set only by a staff admin** (`PATCH /v1/admin/circles/:id`); never by the circle creator. Domains in `appConfig.freeMailDomains` are rejected (ADR 0024) |
+| adminIds | [ObjectId → users] | yes | v2 (no circle admins in v1) |
 | memberCount | Int | yes | `$inc` on join and leave |
 | status | `CircleStatus` | yes | Default `active` |
 | createdBy | ObjectId → users | yes | |
@@ -126,7 +124,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 **Size:** about 0.8 KB.
 **Retention:** permanent while `active`. It contains no personal data except `adminIds` and `createdBy`, which are scrubbed on admin account purge.
 
-### 2.3 `memberships`
+### 2.3 `memberships` *(v2 — switched off in v1 via `CIRCLES_ENABLED=false`, ADR 0031)*
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | userId | ObjectId → users | yes | |
@@ -146,7 +144,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 |---|---|---|---|
 | userId | ObjectId → users | yes | |
 | groupId | ObjectId → groups | no | Set for the host's **find-more** intent |
-| circleIds | [ObjectId] | yes | Snapshot of the author's verified circles at post time (may be empty) |
+| circleIds | [ObjectId] | yes | v2 (always empty in v1, ADR 0031) |
 | mode | `IntentMode` | yes | |
 | platform | `Platform` | yes | |
 | itemName | String ≤ 60 | yes | |
@@ -154,13 +152,11 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | cartValueInr | Int 0–20000 | no | `ordering` mode: current cart, used for "₹X to free delivery" |
 | freeDeliveryThresholdInr | Int 1–2000 | no | User-entered threshold from their delivery app (varies: ₹99/₹199/₹499); drives the free-delivery hints (ADR 0026) |
 | deliveryFeeInr | Int 0–200 | no | User-entered fee they would pay alone; snapshotted as the member's `feeSavedInr` (ADR 0026) |
-| radiusM | `RadiusM` | yes | Default 50 |
+| radiusM | `RadiusM` | yes | Default 50 (auto-widens 50 → 100 → 200 → 500 m) |
 | location | GeoJSON Point | while `active` | **`$unset` on any terminal transition** |
 | landmark | String ≤ 80 | no | |
-| circleOnly | Boolean | yes | |
-| womenOnly | Boolean | yes | Can only be `true` when `authorGender == female` |
-| authorGender | `Gender` | yes | Snapshot, for `womenOnlyRadar` filtering |
-| authorVerified | Boolean | yes | Snapshot: `circleIds.length > 0`, for `verifiedOnly` filtering |
+| circleOnly | Boolean | yes | v2 (switched off in v1 with circles, ADR 0031) |
+| authorVerified | Boolean | yes | v2 (with circles, ADR 0031) |
 | status | `IntentStatus` | yes | |
 | renewCount | Int | yes | |
 | expiresAt | Date | yes | `createdAt + 30 min`; on renew `now + 30 min`; on terminal transition `now` |
@@ -268,7 +264,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 **Size:** about 0.35 KB.
 **Retention:** the group's purge date (the `group.purge` job deletes them; TTL is the backup).
 
-### 2.8 `runs`
+### 2.8 `runs` *(v2 — switched off in v1 with circles, ADR 0031)*
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | circleId | ObjectId → circles | yes | |
@@ -454,7 +450,7 @@ Stores replies for `Idempotency-Key` POSTs (requests, payments, reports).
 **Indexes:** `{userId: 1, route: 1, key: 1}` unique; `{createdAt: 1}` **TTL 24 h** (`expireAfterSeconds: 86400`).
 **Size:** about 0.5 KB; short-lived.
 
-### 2.19 `inviteAttempts` (Phase 3; ADR 0025 #11)
+### 2.19 `inviteAttempts` *(v2 — switched off in v1 with circles, ADR 0031)*
 Counts failed invite-code attempts per user per clock hour (shared by join and preview). Source: `apps/server/src/circles/verification/verification.schemas.ts`. No Mongoose timestamps (`versionKey: false`).
 
 | Field | Type | Req | Notes |
@@ -468,7 +464,7 @@ Counts failed invite-code attempts per user per clock hour (shared by join and p
 - `{userId: 1, window: 1}` unique
 - `{expiresAt: 1}` **TTL** (`expireAfterSeconds: 0`)
 
-### 2.20 `circleCreations` (Phase 3; ADR 0030 #6)
+### 2.20 `circleCreations` *(v2 — switched off in v1 with circles, ADR 0031)*
 Records one row per circle-creation attempt to enforce the 3-per-24-h limit (failed creates still count). Source: `apps/server/src/circles/verification/verification.schemas.ts`. No Mongoose timestamps (`versionKey: false`).
 
 | Field | Type | Req | Notes |
@@ -538,7 +534,7 @@ erDiagram
 
 | Data | Primary mechanism | Backup | When |
 |---|---|---|---|
-| Intent and its location | `$unset location` on the terminal transition (job `intent.expire` or API) | TTL `intents.expiresAt` | ≤ 30 min (≤ ~60 s TTL lag) |
+| Intent and its location | `$unset location` on the terminal transition (job `intent.expire` or API) | TTL `intents.expiresAt` + 10 min grace (backstop; the 15 s sweeper unsets the location at expiry) | location ≤ 30 min (+ sweeper lag); document ≤ 40 min |
 | Requests | — | TTL `requests.purgeAt` | resolved + 24 h |
 | Group doc | `group.purge` job | TTL `groups.purgeAt` | close + 48 h |
 | Messages | `group.purge` job | TTL `messages.purgeAt` | close + 48 h |

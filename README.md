@@ -1,8 +1,8 @@
 # Nearbae
 
-Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–100 m to split delivery and small-cart fees. Users post live intents or join scheduled circle order runs, match in a temporary group chat, coordinate who hosts the order, settle directly via UPI or cash, and hand over items at a public meeting point.
+Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 2 — auth & onboarding (Google + email link, App Check, session, legal accept, profile setup)
+**Status:** Phase 4 — intent & nearby radar (v1 loop, ADR 0031)
 
 ## Repository layout
 
@@ -63,6 +63,14 @@ python apps/mobile/tool/gen_launcher_icons.py  # Launcher + notification icons f
 - **GitHub Actions secrets:**
   - `ci.yml` & `release.yml`: `GOOGLE_SERVICES_JSON_BASE64`
   - `release.yml` only: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `RELEASE_CONFIG_JSON_BASE64`
+
+## Seed data and dev menu
+
+1. In your local `apps/server/.env`, set `ENABLE_DEV_ROUTES=true` and add your Firebase UID to `ADMIN_UIDS`. (The server refuses to start with `ENABLE_DEV_ROUTES=true` in production or when `RENDER` is set.)
+2. Start the local server and run the mobile app in **debug** or **profile** mode (the dev menu is compiled out of release builds).
+3. On **Home**, **long-press the title** to open the dev menu (debug and profile builds only; it moves to Settings → version once Settings exists).
+4. Use the dev menu to inspect every Nearby state, set a location override, check the API URL and socket status, or tap the seed button.
+5. `POST /v1/dev/seed` creates fake users and live intents around a point, and `DELETE /v1/dev/seed` removes all seed data. Both endpoints require a staff admin (`admin` claim and UID in `ADMIN_UIDS`).
 
 ## Releasing
 
