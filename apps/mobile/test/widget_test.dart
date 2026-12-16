@@ -14,6 +14,7 @@ import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
 import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
@@ -137,7 +138,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Nearbae is getting ready'), findsOneWidget);
+    expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();

@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:nearbae/app/app.dart';
 import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
+import 'package:nearbae/core/config/app_env.dart';
 import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
@@ -20,13 +21,12 @@ import 'package:nearbae/features/circles/presentation/bloc/circle_search_bloc.da
 import 'package:nearbae/features/circles/presentation/cubit/invite_cubit.dart';
 import 'package:nearbae/features/circles/presentation/cubit/join_circle_cubit.dart';
 import 'package:nearbae/features/circles/presentation/cubit/request_circle_cubit.dart';
-import 'package:nearbae/features/circles/presentation/cubit/women_only_cubit.dart';
 import 'package:nearbae/features/circles/presentation/pages/choose_circle_page.dart';
 import 'package:nearbae/features/circles/presentation/pages/invite_friends_page.dart';
 import 'package:nearbae/features/circles/presentation/pages/request_circle_page.dart';
 import 'package:nearbae/features/circles/presentation/pages/verify_circle_page.dart';
-import 'package:nearbae/features/circles/presentation/pages/women_only_circle_page.dart';
 import 'package:nearbae/features/circles/presentation/widgets/join_circle_prompt.dart';
+import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/location/domain/location_fix.dart';
 import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
@@ -35,7 +35,6 @@ import 'package:nearbae/features/location/presentation/pages/set_location_page.d
 import 'package:nearbae/features/profile/domain/profile_draft.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
-import 'package:nearbae/features/settings/domain/settings_repository.dart';
 
 class _MockStorage extends Mock implements Storage;
 
@@ -49,7 +48,24 @@ class _MockCirclesRepository extends Mock implements CirclesRepository;
 
 class _MockLocationService extends Mock implements LocationService;
 
-class _MockSettingsRepository extends Mock implements SettingsRepository;
+const _circlesOnEnv = AppEnv(
+  apiBaseUrl: 'https://api.example.com',
+  socketUrl: 'https://api.example.com',
+  webBaseUrl: 'https://nearbae-in.web.app',
+  firebaseAuthDomain: 'nearbae.firebaseapp.com',
+  googleServerClientId: 'client-id',
+  enableDevTools: false,
+  circlesEnabled: true,
+);
+
+const _circlesOffEnv = AppEnv(
+  apiBaseUrl: 'https://api.example.com',
+  socketUrl: 'https://api.example.com',
+  webBaseUrl: 'https://nearbae-in.web.app',
+  firebaseAuthDomain: 'nearbae.firebaseapp.com',
+  googleServerClientId: 'client-id',
+  enableDevTools: false,
+);
 
 const _account = AuthAccount(
   uid: 'uid-1',
@@ -69,7 +85,6 @@ const _testCircle = Circle(
   name: 'Kaveri Hostel',
   type: CircleType.hostel,
   city: 'Bengaluru',
-  womenOnly: false,
   memberCount: 12,
   isMember: false,
 );
@@ -96,7 +111,6 @@ void main() {
   late _MockAppLinks appLinks;
   late _MockCirclesRepository circlesRepo;
   late _MockLocationService locationService;
-  late _MockSettingsRepository settingsRepo;
   late StreamController<AuthAccount?> accountController;
   late StreamController<Uri> linkController;
 
@@ -156,12 +170,12 @@ void main() {
     );
 
     locationService = _MockLocationService();
-    settingsRepo = _MockSettingsRepository();
 
     themeCubit = ThemeCubit();
     serverStatusCubit = ServerStatusCubit();
 
     getIt
+      ..registerSingleton<AppEnv>(_circlesOnEnv)
       ..registerSingleton<ThemeCubit>(themeCubit)
       ..registerSingleton<ServerStatusCubit>(serverStatusCubit)
       ..registerSingleton<AuthRepository>(authRepo)
@@ -169,19 +183,10 @@ void main() {
       ..registerSingleton<AppLinks>(appLinks)
       ..registerSingleton<CirclesRepository>(circlesRepo)
       ..registerSingleton<LocationService>(locationService)
-      ..registerSingleton<SettingsRepository>(settingsRepo)
       ..registerFactory<CircleSearchBloc>(() => CircleSearchBloc(circlesRepo))
       ..registerFactory<JoinCircleCubit>(() => JoinCircleCubit(circlesRepo))
       ..registerFactory<RequestCircleCubit>(
         () => RequestCircleCubit(circlesRepo, locationService),
-      )
-      ..registerFactoryParam<WomenOnlyCubit, ProfileGender, bool?>(
-        (gender, initialRadar) => WomenOnlyCubit(
-          settingsRepo,
-          circlesRepo,
-          gender: gender,
-          initialRadar: initialRadar,
-        ),
       )
       ..registerFactory<InviteCubit>(() => InviteCubit(circlesRepo))
       ..registerFactory<LocationCubit>(() => LocationCubit(locationService));
@@ -236,7 +241,7 @@ void main() {
     await tester.tap(find.text('Skip for now'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nearbae is getting ready'), findsOneWidget);
+    expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
     expect(find.byType(JoinCirclePrompt), findsOneWidget);
   });
 
@@ -252,20 +257,8 @@ void main() {
     expect(find.byType(VerifyCirclePage), findsOneWidget);
   });
 
-  testWidgets('tapping request circle and women-only open their pages', (
-    tester,
-  ) async {
+  testWidgets('tapping request circle opens RequestCirclePage', (tester) async {
     await pumpSignedInApp(tester);
-    expect(find.byType(ChooseCirclePage), findsOneWidget);
-
-    final womenOnlyCard = find.text('Women-only circle');
-    await tester.ensureVisible(womenOnlyCard);
-    await tester.tap(womenOnlyCard);
-    await tester.pumpAndSettle();
-    expect(find.byType(WomenOnlyCirclePage), findsOneWidget);
-
-    await tester.tap(find.bySemanticsLabel('Back'));
-    await tester.pumpAndSettle();
     expect(find.byType(ChooseCirclePage), findsOneWidget);
 
     final requestCta = find.text('Can’t find your circle? Request one');
@@ -337,40 +330,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ChooseCirclePage), findsOneWidget);
       verify(() => storage.delete('PendingInviteCubit')).called(1);
-    },
-  );
-
-  testWidgets(
-    'women-only route initializes toggle from SessionUser.womenOnlyRadar',
-    (tester) async {
-      when(() => sessionRepo.startSession()).thenAnswer(
-        (_) async => const Ok(
-          SessionStart(
-            user: SessionUser(
-              id: 'u1',
-              email: 'aditi@example.com',
-              verified: false,
-              gender: ProfileGender.female,
-              womenOnlyRadar: true,
-            ),
-            onboarding: OnboardingStatus(
-              needsLegal: false,
-              needsProfile: false,
-              needsCircle: true,
-            ),
-            isNewUser: false,
-          ),
-        ),
-      );
-
-      await pumpSignedInApp(tester);
-      final womenOnlyCard = find.text('Women-only circle');
-      await tester.ensureVisible(womenOnlyCard);
-      await tester.tap(womenOnlyCard);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(WomenOnlyCirclePage), findsOneWidget);
-      expect(find.text('On'), findsOneWidget);
     },
   );
 
@@ -448,7 +407,7 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
         await tester.pumpAndSettle();
 
-        expect(find.text('Nearbae is getting ready'), findsOneWidget);
+        expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
         expect(find.byType(JoinCirclePrompt), findsNothing);
         verify(() => sessionRepo.fetchMe()).called(1);
       },
@@ -523,10 +482,57 @@ void main() {
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
         await tester.pumpAndSettle();
 
-        expect(find.text('Nearbae is getting ready'), findsOneWidget);
+        expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
         expect(find.byType(JoinCirclePrompt), findsNothing);
         verify(() => sessionRepo.fetchMe()).called(1);
       },
     );
+  });
+
+  group('circlesEnabled = false', () {
+    setUp(() async {
+      await getIt.unregister<AppEnv>();
+      getIt.registerSingleton<AppEnv>(_circlesOffEnv);
+    });
+
+    testWidgets(
+      'unverified user skips circle step and lands on SetLocationPage',
+      (tester) async {
+        await pumpSignedInApp(tester);
+
+        expect(find.byType(SetLocationPage), findsOneWidget);
+        expect(find.byType(ChooseCirclePage), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'pending /join/<CODE> link does not open VerifyCirclePage when circles OFF',
+      (tester) async {
+        when(() => appLinks.getInitialLink()).thenAnswer(
+          (_) async => Uri.parse('https://nearbae-in.web.app/join/ab23cd45'),
+        );
+
+        await pumpSignedInApp(tester);
+
+        expect(find.byType(SetLocationPage), findsOneWidget);
+        expect(find.byType(VerifyCirclePage), findsNothing);
+        verifyNever(() => circlesRepo.preview(any()));
+      },
+    );
+
+    testWidgets('unverified user with saved location lands on home without '
+        'JoinCirclePrompt', (tester) async {
+      when(() => storage.read('LocationCubit')).thenReturn(<String, dynamic>{
+        'savedLocation': <String, dynamic>{
+          'point': <String, dynamic>{'lat': 12.9716, 'lng': 77.5946},
+          'savedAt': '2026-12-14T00:00:00.000Z',
+        },
+      });
+
+      await pumpSignedInApp(tester);
+
+      expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
+      expect(find.byType(JoinCirclePrompt), findsNothing);
+    });
   });
 }

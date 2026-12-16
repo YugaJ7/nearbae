@@ -12,7 +12,10 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Phase 1 placeholder home screen showing brand, copy, and theme switcher.
 class HomePlaceholderPage extends StatelessWidget {
-  const new({super.key});
+  const new({super.key, this.circlesEnabled = false});
+
+  /// Whether circle onboarding and prompts are enabled.
+  final bool circlesEnabled;
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = context.l10n;
@@ -68,7 +71,7 @@ class HomePlaceholderPage extends StatelessWidget {
               l10n.home_placeholder_body,
               style: text.bodyDefault.copyWith(color: colors.textMuted),
             ),
-            if (isUnverified) ...[
+            if (circlesEnabled && isUnverified) ...[
               const SizedBox(height: NbSpacing.sectionGap),
               JoinCirclePrompt(onJoin: () => context.go(AppRoutes.circles)),
             ],
