@@ -24,6 +24,11 @@ import 'package:nearbae/core/di/firebase_module.dart' as _i231;
 import 'package:nearbae/core/di/links_module.dart' as _i731;
 import 'package:nearbae/core/di/network_module.dart' as _i229;
 import 'package:nearbae/core/network/auth_interceptor.dart' as _i425;
+import 'package:nearbae/core/realtime/event_dedupe.dart' as _i517;
+import 'package:nearbae/core/realtime/realtime_client.dart' as _i226;
+import 'package:nearbae/core/realtime/realtime_lifecycle_controller.dart'
+    as _i642;
+import 'package:nearbae/core/realtime/socket_io_realtime_client.dart' as _i1017;
 import 'package:nearbae/core/status/server_status_cubit.dart' as _i934;
 import 'package:nearbae/features/auth/data/firebase_auth_repository.dart'
     as _i632;
@@ -44,8 +49,18 @@ import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit
     as _i168;
 import 'package:nearbae/features/circles/presentation/cubit/request_circle_cubit.dart'
     as _i410;
-import 'package:nearbae/features/circles/presentation/cubit/women_only_cubit.dart'
-    as _i309;
+import 'package:nearbae/features/dev/data/dev_seed_repository.dart' as _i779;
+import 'package:nearbae/features/dev/domain/location_override.dart' as _i554;
+import 'package:nearbae/features/dev/presentation/cubit/dev_menu_cubit.dart'
+    as _i896;
+import 'package:nearbae/features/intent/data/api_intent_repository.dart'
+    as _i997;
+import 'package:nearbae/features/intent/domain/intent_repository.dart'
+    as _i1050;
+import 'package:nearbae/features/intent/presentation/cubit/intent_sheet_cubit.dart'
+    as _i1010;
+import 'package:nearbae/features/intent/presentation/cubit/live_intent_cubit.dart'
+    as _i176;
 import 'package:nearbae/features/location/data/geolocator_adapter.dart'
     as _i959;
 import 'package:nearbae/features/location/data/geolocator_location_service.dart'
@@ -54,7 +69,11 @@ import 'package:nearbae/features/location/domain/location_service.dart'
     as _i225;
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart'
     as _i902;
-import 'package:nearbae/features/profile/domain/profile_draft.dart' as _i50;
+import 'package:nearbae/features/nearby/data/api_nearby_repository.dart'
+    as _i797;
+import 'package:nearbae/features/nearby/domain/nearby_repository.dart' as _i386;
+import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart'
+    as _i949;
 import 'package:nearbae/features/session/data/api_session_repository.dart'
     as _i761;
 import 'package:nearbae/features/session/domain/session_repository.dart'
@@ -84,14 +103,47 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i59.FirebaseAuth>(() => firebaseModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => firebaseModule.googleSignIn);
     gh.lazySingleton<_i327.AppLinks>(() => linksModule.appLinks);
+    gh.lazySingleton<_i517.EventDedupe>(() => _i517.EventDedupe());
     gh.lazySingleton<_i934.ServerStatusCubit>(() => _i934.ServerStatusCubit());
+    gh.lazySingleton<_i554.LocationOverride>(() => _i554.LocationOverride());
     gh.lazySingleton<_i959.GeolocatorAdapter>(() => _i959.GeolocatorAdapter());
+    gh.lazySingleton<_i453.SettingsRepository>(
+      () => _i649.ApiSettingsRepository(),
+    );
+    gh.lazySingleton<_i1017.SocketFactory>(
+      () => const _i1017.SocketIoSocketFactory(),
+    );
+    gh.lazySingleton<_i642.RealtimeSessionGate>(
+      () => const _i642.DefaultRealtimeSessionGate(),
+    );
+    gh.lazySingleton<_i226.RealtimeAuthProvider>(
+      () =>
+          _i226.CredentialsRealtimeAuthProvider(gh<_i425.RequestCredentials>()),
+    );
+    gh.lazySingleton<_i226.RealtimeClient>(
+      () => _i1017.SocketIoRealtimeClient(
+        env: gh<_i532.AppEnv>(),
+        authProvider: gh<_i226.RealtimeAuthProvider>(),
+        socketFactory: gh<_i1017.SocketFactory>(),
+        dedupe: gh<_i517.EventDedupe>(),
+      ),
+      dispose: (i) => i.dispose(),
+    );
     gh.lazySingleton<_i115.AuthRepository>(
       () => _i632.FirebaseAuthRepository(
         gh<_i59.FirebaseAuth>(),
         gh<_i116.GoogleSignIn>(),
         gh<_i532.AppEnv>(),
       ),
+    );
+    gh.lazySingleton<_i642.RealtimeLifecycleController>(
+      () => _i642.RealtimeLifecycleController(
+        client: gh<_i226.RealtimeClient>(),
+        authProvider: gh<_i226.RealtimeAuthProvider>(),
+        sessionGate: gh<_i642.RealtimeSessionGate>(),
+        serverStatusCubit: gh<_i934.ServerStatusCubit>(),
+      ),
+      dispose: (i) => i.dispose(),
     );
     gh.lazySingleton<_i225.LocationService>(
       () => _i341.GeolocatorLocationService(gh<_i959.GeolocatorAdapter>()),
@@ -113,6 +165,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i987.CirclesRepository>(
       () => _i1049.ApiCirclesRepository(gh<_i583.NearbaeApiClient>()),
     );
+    gh.lazySingleton<_i1050.IntentRepository>(
+      () => _i997.ApiIntentRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i779.DevSeedRepository>(
+      () => _i779.DevSeedRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i386.NearbyRepository>(
+      () => _i797.ApiNearbyRepository(gh<_i583.NearbaeApiClient>()),
+    );
     gh.lazySingleton<_i583.AuthClient>(
       () => apiModule.authClient(gh<_i583.NearbaeApiClient>()),
     );
@@ -122,11 +183,31 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i583.LegalClient>(
       () => apiModule.legalClient(gh<_i583.NearbaeApiClient>()),
     );
+    gh.factory<_i949.NearbyBloc>(
+      () => _i949.NearbyBloc(
+        gh<_i386.NearbyRepository>(),
+        gh<_i1050.IntentRepository>(),
+        gh<_i226.RealtimeClient>(),
+      ),
+    );
     gh.lazySingleton<_i58.SessionRepository>(
       () => _i761.ApiSessionRepository(
         gh<_i583.AuthClient>(),
         gh<_i583.MeClient>(),
         gh<_i583.LegalClient>(),
+      ),
+    );
+    gh.factory<_i1010.IntentSheetCubit>(
+      () => _i1010.IntentSheetCubit(
+        gh<_i1050.IntentRepository>(),
+        gh<_i225.LocationService>(),
+        gh<_i554.LocationOverride>(),
+      ),
+    );
+    gh.factory<_i176.LiveIntentCubit>(
+      () => _i176.LiveIntentCubit(
+        gh<_i1050.IntentRepository>(),
+        gh<_i226.RealtimeClient>(),
       ),
     );
     gh.factory<_i410.RequestCircleCubit>(
@@ -144,15 +225,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i633.JoinCircleCubit>(
       () => _i633.JoinCircleCubit(gh<_i987.CirclesRepository>()),
     );
-    gh.lazySingleton<_i453.SettingsRepository>(
-      () => _i649.ApiSettingsRepository(gh<_i583.MeClient>()),
-    );
-    gh.factoryParam<_i309.WomenOnlyCubit, _i50.ProfileGender, bool?>(
-      (gender, initialRadar) => _i309.WomenOnlyCubit(
-        gh<_i453.SettingsRepository>(),
-        gh<_i987.CirclesRepository>(),
-        gender: gender,
-        initialRadar: initialRadar,
+    gh.factory<_i896.DevMenuCubit>(
+      () => _i896.DevMenuCubit(
+        gh<_i532.AppEnv>(),
+        gh<_i226.RealtimeClient>(),
+        gh<_i554.LocationOverride>(),
+        gh<_i225.LocationService>(),
+        gh<_i779.DevSeedRepository>(),
       ),
     );
     return this;

@@ -1,0 +1,56 @@
+import 'package:nearbae_api_client/nearbae_api_client.dart';
+
+export 'package:nearbae_api_client/nearbae_api_client.dart'
+    show
+        IntentStatus,
+        IntentStatusKnown,
+        IntentStatusUnknown,
+        IntentStatusValue,
+        NearbyPerson,
+        RtEnvelopeV,
+        RtEnvelopeVKnown,
+        RtEnvelopeVUnknown,
+        RtEnvelopeVValue,
+        RtEventName,
+        RtEventNameKnown,
+        RtEventNameUnknown,
+        RtEventNameValue,
+        RtIntentUpdated,
+        RtIntentUpdatedEvent,
+        RtIntentUpdatedOp,
+        RtIntentUpdatedOpKnown,
+        RtIntentUpdatedOpUnknown,
+        RtIntentUpdatedOpValue,
+        RtNearbyChanged,
+        RtNearbyChangedEvent,
+        RtNearbyOp,
+        RtNearbyOpKnown,
+        RtNearbyOpUnknown,
+        RtNearbyOpValue,
+        RtSessionRevoked,
+        RtSessionRevokedEvent,
+        RtSessionRevokedReason,
+        RtSessionRevokedReasonKnown,
+        RtSessionRevokedReasonUnknown,
+        RtSessionRevokedReasonValue;
+
+/// Connection state of the realtime Socket.IO client.
+enum RealtimeConnectionState {
+  /// Socket is not connected.
+  disconnected,
+
+  /// Socket is establishing or re-establishing a connection.
+  connecting,
+
+  /// Socket is connected to the `/v1` namespace.
+  connected,
+}
+
+/// Typed `nearby.changed` event (envelope + payload).
+typedef NearbyChangedEvent = RtNearbyChangedEvent;
+
+/// Typed `intent.updated` event (envelope + payload).
+typedef IntentUpdatedEvent = RtIntentUpdatedEvent;
+
+/// Typed `session.revoked` event (envelope + payload).
+typedef SessionRevokedEvent = RtSessionRevokedEvent;

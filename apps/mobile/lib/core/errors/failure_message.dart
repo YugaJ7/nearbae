@@ -50,13 +50,16 @@ String _apiFailureMessage(
     'CIRCLE_CODE_INVALID' => l10n.error_circle_code_invalid,
     'INVITE_ATTEMPTS_LOCKED' => l10n.error_invite_attempts_locked,
     'CIRCLE_ALREADY_MEMBER' => l10n.error_circle_already_member,
-    'WOMEN_ONLY_NOT_ALLOWED' => l10n.error_women_only_not_allowed,
     'EMAIL_DOMAIN_NO_MATCH' => l10n.error_email_domain_no_match,
     'LAST_ADMIN' => l10n.error_last_admin,
     'NOT_CIRCLE_MEMBER' => l10n.error_not_circle_member,
     'VALIDATION_FAILED' => l10n.error_validation_failed,
     'THROTTLED' => l10n.error_throttled,
     'UPDATE_REQUIRED' => l10n.error_update_required,
+    'INTENT_REQUIRED' => l10n.error_intent_required,
+    'INTENT_ALREADY_ACTIVE' => l10n.error_intent_already_active,
+    'INTENT_NOT_ACTIVE' => l10n.error_intent_not_active,
+    'ONBOARDING_INCOMPLETE' => l10n.error_onboarding_incomplete,
     _ => l10n.error_unknown,
   };
 }
