@@ -800,6 +800,23 @@ class _NearbyRouteScopeState extends State<_NearbyRouteScope> {
   bool _nearbyStarted = false;
   bool _renewTriggered = false;
   String? _lastIntentId;
+  StreamSubscription<LiveIntent>? _widenedSub;
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-widen changes the intent's radius on the server; keep the live strip
+    // in step so a later Edit starts from the widened range (ADR 0031).
+    _widenedSub = context.read<NearbyBloc>().intentWidened.listen((intent) {
+      if (mounted) context.read<LiveIntentCubit>().setIntent(intent);
+    });
+  }
+
+  @override
+  void dispose() {
+    unawaited(_widenedSub?.cancel());
+    super.dispose();
+  }
 
   GeoPoint _fallbackPoint(BuildContext context) =>
       _maybeRead<LocationCubit>(context)?.state.savedLocation?.point ??

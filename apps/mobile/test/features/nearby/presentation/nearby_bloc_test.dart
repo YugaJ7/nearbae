@@ -253,6 +253,32 @@ void main() {
       },
     );
 
+    test('publishes each widened intent so the live strip keeps the range', () {
+      fakeAsync((async) {
+        when(
+          () => nearbyRepo.list(
+            radiusM: any(named: 'radiusM'),
+            at: any(named: 'at'),
+          ),
+        ).thenAnswer((_) async => const Ok(<NearbyPerson>[]));
+        when(() => intentRepo.setRadius(_myIntentId, RadiusM.m100))
+            .thenAnswer((_) async => Ok(_liveIntent(RadiusM.m100)));
+
+        final bloc = buildBloc();
+        final widened = <LiveIntent>[];
+        final sub = bloc.intentWidened.listen(widened.add);
+        bloc.add(const NearbyEvent.started(intentId: _myIntentId));
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(seconds: 20));
+
+        expect(widened.map((i) => i.radiusM), [RadiusM.m100]);
+
+        unawaited(sub.cancel());
+        unawaited(bloc.close());
+      });
+    });
+
     test('retries widening on the next tick after a transient failure', () {
       fakeAsync((async) {
         when(

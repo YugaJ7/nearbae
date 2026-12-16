@@ -85,6 +85,13 @@ final class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
 
   String? _intentId;
   RadiusM _radiusM = RadiusM.m50;
+
+  final StreamController<LiveIntent> _intentWidenedController =
+      StreamController<LiveIntent>.broadcast();
+
+  /// The live intent after each automatic widen, so the live strip and a later
+  /// Edit keep the widened range (ADR 0031) instead of the posted one.
+  Stream<LiveIntent> get intentWidened => _intentWidenedController.stream;
   GeoPoint _at = const GeoPoint(lat: 0, lng: 0);
   List<NearbyPerson> _people = const [];
 
@@ -189,6 +196,7 @@ final class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     switch (widenResult) {
       case Ok<LiveIntent, AppFailure>(:final value):
         _radiusM = value.radiusM;
+        _intentWidenedController.add(value);
         await _fetchAndEmit(emit);
       case Err<LiveIntent, AppFailure>(:final error):
         final mapped = _mapFailure(error);
@@ -349,6 +357,7 @@ final class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
     _onConnectedSub = null;
     _connectionStateSub = null;
     await Future.wait(cancels);
+    await _intentWidenedController.close();
     await super.close();
   }
 }
