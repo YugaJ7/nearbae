@@ -1,7 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { Types } from 'mongoose';
 
-import { AppException } from '../common/errors/app-exception';
 import { storedUser } from '../users/testing/user.fixtures';
 import type { CirclesRepository } from './circles.repository';
 import { CirclesService } from './circles.service';
@@ -33,7 +32,6 @@ function makeMocks() {
     generateInviteCode: jest.fn().mockReturnValue('7KQ2M9XR'),
     checkInviteCode: jest.fn().mockResolvedValue(undefined),
     normalizeInviteCode: jest.fn((raw: string) => raw.trim().toUpperCase()),
-    assertCanJoin: jest.fn(),
     assertCanCreateCircle: jest.fn().mockResolvedValue(undefined),
     verifiedEmailDomain: jest.fn().mockResolvedValue('abes.ac.in'),
   };
@@ -44,7 +42,7 @@ function makeMocks() {
 
 describe('CirclesService', () => {
   describe('search', () => {
-    it('omits women-only circles for non-female users and rounds approxDistanceM to 50 m', async () => {
+    it('searches circles and rounds approxDistanceM to 50 m', async () => {
       const { service, repository } = makeMocks();
       const user = storedUser({ gender: 'male' });
       const circle = storedCircle({ emailDomains: ['abes.ac.in'] });
@@ -62,7 +60,6 @@ describe('CirclesService', () => {
       expect(repository.search).toHaveBeenCalledWith({
         query: 'ABES',
         near: { lat: 28.6331, lng: 77.4465 },
-        excludeWomenOnly: true,
         limit: 10,
       });
       expect(res.items[0]?.approxDistanceM).toBe(150);
@@ -71,7 +68,7 @@ describe('CirclesService', () => {
       expect('inviteCode' in (res.items[0] as unknown as Record<string, unknown>)).toBe(false);
     });
 
-    it('includes women-only circles for female users', async () => {
+    it('uses default limit when query options are omitted', async () => {
       const { service, repository } = makeMocks();
       const user = storedUser({ gender: 'female' });
       repository.search.mockResolvedValue([]);
@@ -82,7 +79,6 @@ describe('CirclesService', () => {
       expect(repository.search).toHaveBeenCalledWith({
         query: undefined,
         near: undefined,
-        excludeWomenOnly: false,
         limit: 20,
       });
     });
@@ -105,7 +101,6 @@ describe('CirclesService', () => {
         createdBy: user._id,
         adminIds: [user._id],
         inviteCode: '9AB3CD4E',
-        womenOnly: true,
       });
       verification.generateInviteCode
         .mockReturnValueOnce('DUP00001')
@@ -128,11 +123,9 @@ describe('CirclesService', () => {
         city: 'Ghaziabad',
         location: { lat: 28.633149, lng: 77.446551 },
         landmark: 'Gate 2',
-        womenOnly: true,
       });
 
       expect(verification.assertCanCreateCircle).toHaveBeenCalledWith(user._id.toString());
-      expect(verification.assertCanJoin).toHaveBeenCalledWith('female', { womenOnly: true });
       expect(repository.createCircle).toHaveBeenCalledTimes(2);
       expect(repository.createCircle).toHaveBeenLastCalledWith(
         expect.objectContaining({
@@ -167,7 +160,6 @@ describe('CirclesService', () => {
           type: 'hostel',
           city: 'Ghaziabad',
           location: { lat: 28.6, lng: 77.4 },
-          womenOnly: false,
         }),
       ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
       expect(repository.createCircle).toHaveBeenCalledTimes(3);
@@ -198,7 +190,7 @@ describe('CirclesService', () => {
   });
 
   describe('join', () => {
-    it('verifies code, checks gender, inserts membership, and increments memberCount', async () => {
+    it('verifies code, inserts membership, and increments memberCount', async () => {
       const { service, repository, verification } = makeMocks();
       const user = storedUser({ gender: 'male' });
       const circle = storedCircle({ memberCount: 3 });
@@ -222,7 +214,6 @@ describe('CirclesService', () => {
         circle,
         '7KQ2M9XR',
       );
-      expect(verification.assertCanJoin).toHaveBeenCalledWith('male', circle);
       expect(repository.incrementMemberCount).toHaveBeenCalledWith(circle._id, 1);
       expect(res.memberCount).toBe(4);
       expect(res.myRole).toBe('member');
@@ -245,20 +236,6 @@ describe('CirclesService', () => {
           status: HttpStatus.CONFLICT,
         }),
       );
-    });
-
-    it('propagates 403 WOMEN_ONLY_NOT_ALLOWED from port', async () => {
-      const { service, repository, verification } = makeMocks();
-      const user = storedUser({ gender: 'male' });
-      const circle = storedCircle({ womenOnly: true });
-      repository.findActiveById.mockResolvedValue(circle);
-      verification.assertCanJoin.mockImplementation(() => {
-        throw new AppException('WOMEN_ONLY_NOT_ALLOWED', 'Women only', HttpStatus.FORBIDDEN);
-      });
-
-      await expect(service.join(user, circle._id.toString(), '7KQ2M9XR')).rejects.toMatchObject({
-        code: 'WOMEN_ONLY_NOT_ALLOWED',
-      });
     });
   });
 
@@ -288,28 +265,12 @@ describe('CirclesService', () => {
       });
     });
 
-    it('joins eligible circles, skipping women-only for non-female and existing memberships', async () => {
-      const { service, repository, verification } = makeMocks();
+    it('joins eligible circles, skipping existing memberships', async () => {
+      const { service, repository } = makeMocks();
       const user = storedUser({ gender: 'male', email: 'a@abes.ac.in' });
       const openCircle = storedCircle({ name: 'Open', emailDomains: ['abes.ac.in'] });
-      const womenCircle = storedCircle({
-        name: 'Women',
-        womenOnly: true,
-        emailDomains: ['abes.ac.in'],
-      });
       const existingCircle = storedCircle({ name: 'Existing', emailDomains: ['abes.ac.in'] });
-      repository.findActiveByEmailDomain.mockResolvedValue([
-        openCircle,
-        womenCircle,
-        existingCircle,
-      ]);
-      verification.assertCanJoin.mockImplementation(
-        (gender: unknown, c: { womenOnly: boolean }) => {
-          if (c.womenOnly && gender !== 'female') {
-            throw new AppException('WOMEN_ONLY_NOT_ALLOWED', 'Women only', HttpStatus.FORBIDDEN);
-          }
-        },
-      );
+      repository.findActiveByEmailDomain.mockResolvedValue([openCircle, existingCircle]);
       repository.createMembership
         .mockResolvedValueOnce(
           storedMembership({
@@ -344,23 +305,11 @@ describe('CirclesService', () => {
       ).resolves.toEqual([]);
     });
 
-    it('returns ids of newly joined circles and skips women-only for male users', async () => {
-      const { service, repository, verification } = makeMocks();
+    it('returns ids of newly joined circles', async () => {
+      const { service, repository } = makeMocks();
       const user = storedUser({ gender: 'male', email: 'a@abes.ac.in' });
       const openCircle = storedCircle({ name: 'Open', emailDomains: ['abes.ac.in'] });
-      const womenCircle = storedCircle({
-        name: 'Women',
-        womenOnly: true,
-        emailDomains: ['abes.ac.in'],
-      });
-      repository.findActiveByEmailDomain.mockResolvedValue([openCircle, womenCircle]);
-      verification.assertCanJoin.mockImplementation(
-        (gender: unknown, c: { womenOnly: boolean }) => {
-          if (c.womenOnly && gender !== 'female') {
-            throw new AppException('WOMEN_ONLY_NOT_ALLOWED', 'Women only', HttpStatus.FORBIDDEN);
-          }
-        },
-      );
+      repository.findActiveByEmailDomain.mockResolvedValue([openCircle]);
       repository.createMembership.mockResolvedValue(
         storedMembership({
           userId: user._id,
@@ -533,18 +482,5 @@ describe('CirclesService', () => {
     const user = storedUser({ email: 'old@abes.ac.in' });
     await service.autoJoinByEmail(user, { email: 'new@other.edu', emailVerified: true });
     expect(verification.verifiedEmailDomain).toHaveBeenCalledWith('new@other.edu', true);
-  });
-
-  it('previewInvite hides a women-only circle from non-female users', async () => {
-    const { service, repository, verification } = makeMocks();
-    const circle = storedCircle({ womenOnly: true });
-    repository.findActiveByInviteCode.mockResolvedValue(circle);
-    verification.assertCanJoin.mockImplementation(() => {
-      throw new AppException('WOMEN_ONLY_NOT_ALLOWED', 'Women only', HttpStatus.FORBIDDEN);
-    });
-    await expect(
-      service.previewInvite(storedUser({ gender: 'male' }), circle.inviteCode),
-    ).rejects.toMatchObject({ code: 'WOMEN_ONLY_NOT_ALLOWED' });
-    expect(repository.findMembership).not.toHaveBeenCalled();
   });
 });

@@ -27,20 +27,20 @@ $IntentUpdateRequestCopyWith<IntentUpdateRequest> get copyWith => _$IntentUpdate
 @override
 bool operator ==(Object other) {
   final _this = this as IntentUpdateRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentUpdateRequest&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.amountInr, _this.amountInr) || other.amountInr == _this.amountInr)&&(identical(other.cartValueInr, _this.cartValueInr) || other.cartValueInr == _this.cartValueInr)&&(identical(other.freeDeliveryThresholdInr, _this.freeDeliveryThresholdInr) || other.freeDeliveryThresholdInr == _this.freeDeliveryThresholdInr)&&(identical(other.deliveryFeeInr, _this.deliveryFeeInr) || other.deliveryFeeInr == _this.deliveryFeeInr)&&(identical(other.radiusM, _this.radiusM) || other.radiusM == _this.radiusM)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.circleOnly, _this.circleOnly) || other.circleOnly == _this.circleOnly)&&(identical(other.womenOnly, _this.womenOnly) || other.womenOnly == _this.womenOnly));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentUpdateRequest&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.amountInr, _this.amountInr) || other.amountInr == _this.amountInr)&&(identical(other.cartValueInr, _this.cartValueInr) || other.cartValueInr == _this.cartValueInr)&&(identical(other.freeDeliveryThresholdInr, _this.freeDeliveryThresholdInr) || other.freeDeliveryThresholdInr == _this.freeDeliveryThresholdInr)&&(identical(other.deliveryFeeInr, _this.deliveryFeeInr) || other.deliveryFeeInr == _this.deliveryFeeInr)&&(identical(other.radiusM, _this.radiusM) || other.radiusM == _this.radiusM)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
 }
 
 
 @override
 int get hashCode {
   final _this = this as IntentUpdateRequest;
-  return Object.hash(runtimeType,_this.platform,_this.itemName,_this.amountInr,_this.cartValueInr,_this.freeDeliveryThresholdInr,_this.deliveryFeeInr,_this.radiusM,_this.location,_this.landmark,_this.circleOnly,_this.womenOnly);
+  return Object.hash(runtimeType,_this.platform,_this.itemName,_this.amountInr,_this.cartValueInr,_this.freeDeliveryThresholdInr,_this.deliveryFeeInr,_this.radiusM,_this.location,_this.landmark);
 }
 
 @override
 String toString() {
   final _this = this as IntentUpdateRequest;
-  return 'IntentUpdateRequest(platform: ${_this.platform}, itemName: ${_this.itemName}, amountInr: ${_this.amountInr}, cartValueInr: ${_this.cartValueInr}, freeDeliveryThresholdInr: ${_this.freeDeliveryThresholdInr}, deliveryFeeInr: ${_this.deliveryFeeInr}, radiusM: ${_this.radiusM}, location: ${_this.location}, landmark: ${_this.landmark}, circleOnly: ${_this.circleOnly}, womenOnly: ${_this.womenOnly})';
+  return 'IntentUpdateRequest(platform: ${_this.platform}, itemName: ${_this.itemName}, amountInr: ${_this.amountInr}, cartValueInr: ${_this.cartValueInr}, freeDeliveryThresholdInr: ${_this.freeDeliveryThresholdInr}, deliveryFeeInr: ${_this.deliveryFeeInr}, radiusM: ${_this.radiusM}, location: ${_this.location}, landmark: ${_this.landmark})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $IntentUpdateRequestCopyWith<$Res>  {
   factory $IntentUpdateRequestCopyWith(IntentUpdateRequest value, $Res Function(IntentUpdateRequest) _then) = _$IntentUpdateRequestCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_platform, toJson: IntentUpdateRequest._write_platform) Platform? platform,@JsonKey(disallowNullValue: true, includeIfNull: false) String? itemName,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_amountInr, toJson: IntentUpdateRequest._write_amountInr) int? amountInr,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_cartValueInr, toJson: IntentUpdateRequest._write_cartValueInr) int? cartValueInr,@JsonKey(includeIfNull: false, fromJson: IntentUpdateRequest._read_freeDeliveryThresholdInr, toJson: IntentUpdateRequest._write_freeDeliveryThresholdInr) int? freeDeliveryThresholdInr,@JsonKey(includeIfNull: false, fromJson: IntentUpdateRequest._read_deliveryFeeInr, toJson: IntentUpdateRequest._write_deliveryFeeInr) int? deliveryFeeInr,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_radiusM, toJson: IntentUpdateRequest._write_radiusM) RadiusM? radiusM,@JsonKey(disallowNullValue: true, includeIfNull: false) GeoPointInput? location,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? circleOnly,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? womenOnly
+@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_platform, toJson: IntentUpdateRequest._write_platform) Platform? platform,@JsonKey(disallowNullValue: true, includeIfNull: false) String? itemName,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_amountInr, toJson: IntentUpdateRequest._write_amountInr) int? amountInr,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_cartValueInr, toJson: IntentUpdateRequest._write_cartValueInr) int? cartValueInr,@JsonKey(includeIfNull: false, fromJson: IntentUpdateRequest._read_freeDeliveryThresholdInr, toJson: IntentUpdateRequest._write_freeDeliveryThresholdInr) int? freeDeliveryThresholdInr,@JsonKey(includeIfNull: false, fromJson: IntentUpdateRequest._read_deliveryFeeInr, toJson: IntentUpdateRequest._write_deliveryFeeInr) int? deliveryFeeInr,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: IntentUpdateRequest._read_radiusM, toJson: IntentUpdateRequest._write_radiusM) RadiusM? radiusM,@JsonKey(disallowNullValue: true, includeIfNull: false) GeoPointInput? location,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark
 });
 
 
@@ -68,7 +68,7 @@ class _$IntentUpdateRequestCopyWithImpl<$Res>
 
 /// Create a copy of IntentUpdateRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? platform = freezed,Object? itemName = freezed,Object? amountInr = freezed,Object? cartValueInr = freezed,Object? freeDeliveryThresholdInr = freezed,Object? deliveryFeeInr = freezed,Object? radiusM = freezed,Object? location = freezed,Object? landmark = freezed,Object? circleOnly = freezed,Object? womenOnly = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? platform = freezed,Object? itemName = freezed,Object? amountInr = freezed,Object? cartValueInr = freezed,Object? freeDeliveryThresholdInr = freezed,Object? deliveryFeeInr = freezed,Object? radiusM = freezed,Object? location = freezed,Object? landmark = freezed,}) {
   return _then(IntentUpdateRequest(
 platform: freezed == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
 as Platform?,itemName: freezed == itemName ? _self.itemName : itemName // ignore: cast_nullable_to_non_nullable
@@ -79,9 +79,7 @@ as int?,deliveryFeeInr: freezed == deliveryFeeInr ? _self.deliveryFeeInr : deliv
 as int?,radiusM: freezed == radiusM ? _self.radiusM : radiusM // ignore: cast_nullable_to_non_nullable
 as RadiusM?,location: freezed == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as GeoPointInput?,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
-as String?,circleOnly: freezed == circleOnly ? _self.circleOnly : circleOnly // ignore: cast_nullable_to_non_nullable
-as bool?,womenOnly: freezed == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool?,
+as String?,
   ));
 }
 /// Create a copy of IntentUpdateRequest

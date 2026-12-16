@@ -19,8 +19,6 @@ IntentUpdateRequest _$IntentUpdateRequestFromJson(Map<String, dynamic> json) {
       'radiusM',
       'location',
       'landmark',
-      'circleOnly',
-      'womenOnly',
     ],
     disallowNullValues: const [
       'platform',
@@ -30,8 +28,6 @@ IntentUpdateRequest _$IntentUpdateRequestFromJson(Map<String, dynamic> json) {
       'radiusM',
       'location',
       'landmark',
-      'circleOnly',
-      'womenOnly',
     ],
   );
   return IntentUpdateRequest(
@@ -51,8 +47,6 @@ IntentUpdateRequest _$IntentUpdateRequestFromJson(Map<String, dynamic> json) {
         ? null
         : GeoPointInput.fromJson(json['location'] as Map<String, dynamic>),
     landmark: json['landmark'] as String?,
-    circleOnly: json['circleOnly'] as bool?,
-    womenOnly: json['womenOnly'] as bool?,
   );
 }
 
@@ -75,6 +69,4 @@ Map<String, dynamic> _$IntentUpdateRequestToJson(
   'radiusM': ?IntentUpdateRequest._write_radiusM(instance.radiusM),
   'location': ?instance.location?.toJson(),
   'landmark': ?instance.landmark,
-  'circleOnly': ?instance.circleOnly,
-  'womenOnly': ?instance.womenOnly,
 };

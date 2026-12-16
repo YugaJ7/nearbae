@@ -57,7 +57,6 @@ describe('PATCH /v1/admin/circles/:circleId (e2e)', () => {
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: false,
       })
       .expect(201);
     circleId = (created.body as CircleDetailDto).id;

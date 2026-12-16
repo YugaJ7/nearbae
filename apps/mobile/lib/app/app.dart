@@ -10,9 +10,13 @@ import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/app/widgets/connecting_banner.dart';
 import 'package:nearbae/core/config/app_contact.dart';
+import 'package:nearbae/core/config/app_env.dart';
 import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/realtime/realtime_client.dart';
+import 'package:nearbae/core/realtime/realtime_lifecycle_controller.dart';
+import 'package:nearbae/core/realtime/realtime_scope.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
@@ -44,6 +48,9 @@ class NearbaeApp extends StatefulWidget {
 
 class _NearbaeAppState extends State<NearbaeApp> {
   late final AuthRepository _authRepository = getIt<AuthRepository>();
+  late final AppEnv? _env = getIt.isRegistered<AppEnv>()
+      ? getIt<AppEnv>()
+      : null;
   late final AppLinks _appLinks = widget.appLinks ?? getIt<AppLinks>();
   late final PendingEmailCubit _pendingEmailCubit = PendingEmailCubit();
   late final EmailLinkCubit _emailLinkCubit = EmailLinkCubit(
@@ -94,6 +101,8 @@ class _NearbaeAppState extends State<NearbaeApp> {
         circleOnboardingCubit: _circleOnboardingCubit,
         pendingInviteCubit: _pendingInviteCubit,
         refreshListenable: _refreshListenable,
+        circlesEnabled: _env?.circlesEnabled ?? false,
+        enableDevTools: _env?.enableDevTools ?? false,
       );
 
   Future<void> _clearOnSignOut() async {
@@ -121,6 +130,18 @@ class _NearbaeAppState extends State<NearbaeApp> {
     unawaited(_onboardingStatusCubit.close());
     unawaited(_sessionBloc.close());
     super.dispose();
+  }
+
+  Widget _wrapRealtime(Widget child) {
+    if (!getIt.isRegistered<RealtimeClient>() ||
+        !getIt.isRegistered<RealtimeLifecycleController>()) {
+      return child;
+    }
+    return RealtimeScope(
+      realtimeClient: getIt<RealtimeClient>(),
+      lifecycleController: getIt<RealtimeLifecycleController>(),
+      child: child,
+    );
   }
 
   @override
@@ -198,17 +219,19 @@ class _NearbaeAppState extends State<NearbaeApp> {
                       },
                     ),
                   ],
-                  child: NbTextScaleClamp(
-                    child: Stack(
-                      children: [
-                        ?child,
-                        const Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: ConnectingBanner(),
-                        ),
-                      ],
+                  child: _wrapRealtime(
+                    NbTextScaleClamp(
+                      child: Stack(
+                        children: [
+                          ?child,
+                          const Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            child: ConnectingBanner(),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 );

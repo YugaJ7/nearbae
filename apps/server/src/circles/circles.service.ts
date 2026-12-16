@@ -85,13 +85,11 @@ export class CirclesService {
 
   async search(user: User, query: SearchCirclesQueryDto): Promise<CircleListResponseDto> {
     const near = query.near !== undefined ? parseNear(query.near) : undefined;
-    const excludeWomenOnly = user.gender !== 'female';
     const limit = query.limit ?? SEARCH_LIMIT_DEFAULT;
 
     const hits = await this.repository.search({
       query: query.query,
       near,
-      excludeWomenOnly,
       limit,
     });
     const memberships = await this.repository.findMembershipsForCircles(
@@ -112,7 +110,6 @@ export class CirclesService {
   async create(user: User, dto: CircleCreateRequestDto): Promise<CircleDetailDto> {
     const userId = user._id.toString();
     await this.verification.assertCanCreateCircle(userId);
-    this.verification.assertCanJoin(user.gender, { womenOnly: dto.womenOnly });
 
     const location = {
       type: 'Point' as const,
@@ -130,7 +127,6 @@ export class CirclesService {
         ...(dto.landmark !== undefined ? { landmark: dto.landmark } : {}),
         inviteCode,
         emailDomains: [],
-        womenOnly: dto.womenOnly,
         adminIds: [user._id],
         memberCount: 1,
         status: 'active',
@@ -192,8 +188,6 @@ export class CirclesService {
     if (circle === null) {
       throw new AppException('CIRCLE_CODE_INVALID', 'Invalid invite code', HttpStatus.NOT_FOUND);
     }
-    // Women-only circles are visible only to women (ADR 0019 #10), even with a valid code.
-    this.verification.assertCanJoin(user.gender, circle);
     const membership = await this.repository.findMembership(user._id, circle._id);
     return toCircleDto(circle, { isMember: membership !== null, approxDistanceM: null });
   }
@@ -205,8 +199,6 @@ export class CirclesService {
     if (circle === null) {
       throw new AppException('CIRCLE_CODE_INVALID', 'Invalid invite code', HttpStatus.NOT_FOUND);
     }
-
-    this.verification.assertCanJoin(user.gender, circle);
 
     const existing = await this.repository.findMembership(user._id, circle._id);
     if (existing !== null) {
@@ -265,7 +257,7 @@ export class CirclesService {
     return joined.map((circle) => circle.id);
   }
 
-  /** `null` = no usable domain or no circle lists it. Women-only circles are skipped for non-female users. */
+  /** `null` = no usable domain or no circle lists it. */
   private async joinMatchingDomain(
     user: User,
     token: TokenEmail,
@@ -277,7 +269,6 @@ export class CirclesService {
 
     const joined: CircleDetailDto[] = [];
     for (const circle of circles) {
-      if (!canJoin(this.verification, user, circle)) continue;
       const membership = await this.repository.createMembership({
         userId: user._id,
         circleId: circle._id,
@@ -377,16 +368,6 @@ export class CirclesService {
   async countMemberships(userId: Types.ObjectId | string): Promise<number> {
     const objectId = typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
     return this.repository.countMemberships(objectId);
-  }
-}
-
-function canJoin(verification: CircleVerification, user: User, circle: Circle): boolean {
-  try {
-    verification.assertCanJoin(user.gender, circle);
-    return true;
-  } catch (error: unknown) {
-    if (error instanceof AppException) return false;
-    throw error;
   }
 }
 

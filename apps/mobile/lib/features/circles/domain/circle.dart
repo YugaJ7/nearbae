@@ -23,7 +23,6 @@ abstract class Circle with _$Circle {
     required String name,
     required CircleType type,
     required String city,
-    required bool womenOnly,
     required int memberCount,
     required bool isMember,
     String? landmark,
@@ -50,7 +49,6 @@ abstract class NewCircle with _$NewCircle {
     required String name,
     required CircleType type,
     required String city,
-    required bool womenOnly,
     required GeoPoint point,
     String? landmark,
   }) = _NewCircle;

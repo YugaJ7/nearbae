@@ -84,8 +84,8 @@ abstract class NearbyClient {
 
   /// People near my live intent
   ///
-  /// Requires my active intent. Applies the visibility rule (state-machines §1): mutual radius, blocks both ways,
-  /// hidden-for-this-search, circle-only, women-only, my privacy settings, moderation. Sorted same platform first →
+  /// Requires my active intent. Applies the visibility rule (state-machines §1, ADR 0031): mutual radius, blocks both
+  /// ways, people already in a group with me, hidden-for-this-search, moderation. Sorted same platform first →
   /// closest → most recent. Never returns coordinates.
   @GET('/v1/nearby')
   Future<NearbyResponse> listNearby({

@@ -30,7 +30,6 @@ extension MeMapper on Me {
     gender: gender?.toDomain(),
     upiId: upiId,
     verified: verified,
-    womenOnlyRadar: settings.womenOnlyRadar,
   );
 }
 

@@ -72,6 +72,7 @@ class const IntentCreateRequest({
   )
   final int? deliveryFeeInr,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -80,18 +81,12 @@ class const IntentCreateRequest({
   )
   required final RadiusM radiusM,
 
-  /// The caller's own position. Accepted on write only; rounded to 4 decimals; never returned.
+  /// Device fix. The server stores it moved by a random offset of up to 25 m (`INTENT_LOCATION_FUZZ_M`, ADR 0031 #15), so the precise fix is never kept and distances are approximate.
   @JsonKey(required: true, disallowNullValue: true)
   required final GeoPointInput location,
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? landmark,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool circleOnly,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
 }) with _$IntentCreateRequest {
   factory IntentCreateRequest.fromJson(Map<String, Object?> json) =>
       _$IntentCreateRequestFromJson(json);

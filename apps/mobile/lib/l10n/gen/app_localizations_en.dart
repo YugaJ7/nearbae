@@ -99,7 +99,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboarding_safely_body =>
-      'Join a verified or women-only circle. Agree on payment first and meet at a shared spot.';
+      'Join a verified circle. Agree on payment first and meet at a shared spot.';
 
   @override
   String get onboarding_safely_hint =>
@@ -304,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profile_setup_gender_help =>
-      'Gender is used for women-only circle eligibility.';
+      'Helps keep your profile complete. You can choose Prefer not to say.';
 
   @override
   String get profile_setup_upi_label => 'UPI ID · Optional';
@@ -375,13 +375,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get circles_choose_member_badge => 'Member';
-
-  @override
-  String get circles_choose_women_title => 'Women-only circle';
-
-  @override
-  String get circles_choose_women_subtitle =>
-      'Visible to verified members only';
 
   @override
   String get circles_choose_privacy_note =>
@@ -456,9 +449,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get circles_request_use_location => 'Use current location';
 
   @override
-  String get circles_request_women_only_label => 'Women-only circle';
-
-  @override
   String get circles_request_privacy_note =>
       'Only people with your invite code can join.';
 
@@ -496,42 +486,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get circles_verify_submit => 'Verify & join';
-
-  @override
-  String get circles_women_header => 'Women-only circle';
-
-  @override
-  String get circles_women_title => 'Choose who can see you.';
-
-  @override
-  String get circles_women_body =>
-      'When women-only mode is on, your intent is visible only to verified women in your circle.';
-
-  @override
-  String get circles_women_search_label => 'Women-only search';
-
-  @override
-  String get circles_women_toggle_on => 'On';
-
-  @override
-  String get circles_women_toggle_off => 'Off';
-
-  @override
-  String get circles_women_footnote =>
-      'Matching never shares your room or exact pin.';
-
-  @override
-  String get circles_women_code_label => 'Women-only circle invite code';
-
-  @override
-  String get circles_women_code_hint => 'e.g. 7KQ2M9XR';
-
-  @override
-  String get circles_women_submit => 'Verify & join';
-
-  @override
-  String get circles_women_eligibility_note =>
-      'Only available when your profile gender is Woman.';
 
   @override
   String get circles_invite_title => 'Invite neighbours';
@@ -670,10 +624,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'You’re already a member of this circle.';
 
   @override
-  String get error_women_only_not_allowed =>
-      'Only available when your profile gender is Woman.';
-
-  @override
   String get error_email_domain_no_match =>
       'Your email domain doesn’t match a circle yet.';
 
@@ -696,4 +646,466 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get error_unknown => 'Something went wrong. Please try again.';
+
+  @override
+  String get error_intent_required =>
+      'Post what you need first to see neighbours nearby.';
+
+  @override
+  String get error_intent_already_active => 'You already have an active post.';
+
+  @override
+  String get error_intent_not_active => 'This post is no longer active.';
+
+  @override
+  String get error_onboarding_incomplete =>
+      'Finish setting up your profile first.';
+
+  @override
+  String nearby_distance_approx(int meters) {
+    return '~$meters m';
+  }
+
+  @override
+  String nearby_distance_away(int meters) {
+    return '~$meters m away';
+  }
+
+  @override
+  String nearby_range_within(int meters) {
+    return 'Within $meters m';
+  }
+
+  @override
+  String nearby_range_step(int meters) {
+    return '$meters m';
+  }
+
+  @override
+  String nearby_time_left_minutes(int minutes) {
+    return 'Live for $minutes more min';
+  }
+
+  @override
+  String get nearby_time_left_less_than_minute => 'Live for < 1 min';
+
+  @override
+  String nearby_amount_inr(int amount) {
+    return '₹$amount';
+  }
+
+  @override
+  String nearby_free_delivery_gap(int amount) {
+    return '₹$amount to go';
+  }
+
+  @override
+  String get intent_sheet_title => 'What do you need?';
+
+  @override
+  String get intent_sheet_edit_title => 'Edit your post';
+
+  @override
+  String get intent_sheet_ttl_note => 'Visible nearby for 30 minutes.';
+
+  @override
+  String get intent_sheet_mode_label => 'What are you doing?';
+
+  @override
+  String get intent_sheet_mode_need_item => 'Need an item';
+
+  @override
+  String get intent_sheet_mode_ordering => 'I’m ordering';
+
+  @override
+  String get intent_sheet_platform_label => 'Platform';
+
+  @override
+  String get intent_sheet_platform_blinkit => 'Blinkit';
+
+  @override
+  String get intent_sheet_platform_zepto => 'Zepto';
+
+  @override
+  String get intent_sheet_platform_instamart => 'Instamart';
+
+  @override
+  String get intent_sheet_platform_flipkart_minutes => 'Flipkart Minutes';
+
+  @override
+  String get intent_sheet_platform_bigbasket => 'bigbasket';
+
+  @override
+  String get intent_sheet_platform_amazon_now => 'Amazon Now';
+
+  @override
+  String get intent_sheet_item_label => 'Item';
+
+  @override
+  String get intent_sheet_item_hint => 'e.g. Cold coffee';
+
+  @override
+  String get intent_sheet_item_error =>
+      'Enter what you need (up to 60 characters).';
+
+  @override
+  String get intent_sheet_amount_label => 'Your share (approx.)';
+
+  @override
+  String get intent_sheet_amount_hint => 'e.g. 58';
+
+  @override
+  String get intent_sheet_amount_error =>
+      'Enter an amount between ₹1 and ₹1,00,000.';
+
+  @override
+  String get intent_sheet_cart_value_label => 'Current cart · Optional';
+
+  @override
+  String get intent_sheet_cart_value_hint => 'e.g. 140';
+
+  @override
+  String get intent_sheet_cart_value_error => 'Enter a valid amount.';
+
+  @override
+  String get intent_sheet_threshold_label => 'Free delivery at · Optional';
+
+  @override
+  String get intent_sheet_threshold_hint => 'e.g. 199';
+
+  @override
+  String get intent_sheet_delivery_fee_label => 'Delivery fee · Optional';
+
+  @override
+  String get intent_sheet_delivery_fee_hint => 'e.g. 30';
+
+  @override
+  String get intent_sheet_landmark_label => 'Landmark · Optional';
+
+  @override
+  String get intent_sheet_landmark_hint => 'e.g. Main gate';
+
+  @override
+  String get intent_sheet_radius_label => 'Distance';
+
+  @override
+  String get intent_sheet_move_location_label => 'Update my location';
+
+  @override
+  String get intent_sheet_move_location_subtitle =>
+      'Use your current spot for this post';
+
+  @override
+  String get intent_sheet_submit_create => 'Find neighbours';
+
+  @override
+  String get intent_sheet_submit_edit => 'Save changes';
+
+  @override
+  String get intent_sheet_fixing_location => 'Getting your location…';
+
+  @override
+  String get intent_sheet_submitting => 'Posting…';
+
+  @override
+  String intent_sheet_throttled_seconds(int seconds) {
+    return 'Try again in $seconds s';
+  }
+
+  @override
+  String intent_sheet_throttled_minutes(int minutes) {
+    return 'Try again in $minutes min';
+  }
+
+  @override
+  String get intent_sheet_fallback_title => 'Use your saved place?';
+
+  @override
+  String intent_sheet_fallback_body(String landmark) {
+    return 'We couldn’t get a fresh GPS fix. Post using $landmark?';
+  }
+
+  @override
+  String get intent_sheet_fallback_body_no_landmark =>
+      'We couldn’t get a fresh GPS fix. Post using your last saved place?';
+
+  @override
+  String get intent_sheet_fallback_confirm => 'Use saved place';
+
+  @override
+  String get intent_sheet_location_failed_title => 'Couldn’t get your location';
+
+  @override
+  String get intent_sheet_location_failed_service_off =>
+      'Turn on device location services and try again.';
+
+  @override
+  String get intent_sheet_location_failed_denied =>
+      'Allow location permission to find neighbours near you.';
+
+  @override
+  String get intent_sheet_location_failed_denied_forever =>
+      'Location permission is off. Open settings to allow it.';
+
+  @override
+  String get intent_sheet_location_failed_timeout =>
+      'Location took too long. Check your signal and try again.';
+
+  @override
+  String get intent_sheet_blocked_already_in_group =>
+      'You’re already in an active group.';
+
+  @override
+  String intent_strip_need_item(String itemName, String amount) {
+    return 'You need $itemName · $amount';
+  }
+
+  @override
+  String intent_strip_ordering(String itemName, String amount) {
+    return 'You’re ordering $itemName · $amount';
+  }
+
+  @override
+  String intent_strip_platform_line(String platform, String timeLeft) {
+    return '$platform · $timeLeft';
+  }
+
+  @override
+  String intent_strip_expiring_soon(int minutes) {
+    return 'Expiring in $minutes min';
+  }
+
+  @override
+  String get intent_strip_edit => 'Edit';
+
+  @override
+  String get intent_strip_stop => 'Stop';
+
+  @override
+  String get intent_strip_stop_confirm_title => 'Stop searching?';
+
+  @override
+  String get intent_strip_stop_confirm_body =>
+      'Neighbours nearby will no longer see your post.';
+
+  @override
+  String get intent_strip_stop_confirm_action => 'Stop post';
+
+  @override
+  String get intent_strip_renew => 'Renew';
+
+  @override
+  String get nearby_page_title => 'Nearby';
+
+  @override
+  String get nearby_radar_you => 'You';
+
+  @override
+  String nearby_radar_semantic(int count, int meters) {
+    return 'Radar showing $count neighbours within $meters metres';
+  }
+
+  @override
+  String get nearby_radar_hint => 'Tap a name to send a request';
+
+  @override
+  String get nearby_radar_approx_badge => 'Approximate locations';
+
+  @override
+  String nearby_results_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count neighbours',
+      one: '1 neighbour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearby_results_sort => 'Closest first';
+
+  @override
+  String nearby_person_ordering_on(String platform) {
+    return 'Ordering on $platform';
+  }
+
+  @override
+  String nearby_person_needs_on(String platform) {
+    return 'Needs on $platform';
+  }
+
+  @override
+  String nearby_scanning_title(int meters) {
+    return 'Looking within $meters m…';
+  }
+
+  @override
+  String get nearby_scanning_body =>
+      'We’ll widen the range automatically if nobody is nearby yet.';
+
+  @override
+  String get nearby_scanning_widening => 'Widening automatically';
+
+  @override
+  String get nearby_wait_in_background => 'Wait in background';
+
+  @override
+  String get nearby_nobody_title => 'Nobody nearby right now';
+
+  @override
+  String get nearby_nobody_body =>
+      'We’ve widened to 500 m and will keep listening for new neighbours.';
+
+  @override
+  String get nearby_intent_required_title => 'Post what you need first';
+
+  @override
+  String get nearby_intent_required_body =>
+      'Share what you’re ordering or need so neighbours nearby can find you.';
+
+  @override
+  String get nearby_intent_required_cta => 'What do you need?';
+
+  @override
+  String get nearby_intent_expired_title => 'Your post expired';
+
+  @override
+  String get nearby_intent_expired_body =>
+      'Post again to stay visible nearby for another 30 minutes.';
+
+  @override
+  String get nearby_ended_post_again => 'Post again';
+
+  @override
+  String get nearby_intent_cancelled_title => 'Your post ended';
+
+  @override
+  String get nearby_intent_cancelled_body =>
+      'Start a new post whenever you’re ready to pool an order.';
+
+  @override
+  String get nearby_intent_matched_title => 'You’re matched!';
+
+  @override
+  String get nearby_intent_matched_body =>
+      'Your post matched with a neighbour.';
+
+  @override
+  String get nearby_offline_title => 'No internet connection';
+
+  @override
+  String get nearby_offline_body => 'Check your connection and try again.';
+
+  @override
+  String get nearby_server_waking_title => 'Nearbae is waking up';
+
+  @override
+  String get nearby_blocked_title => 'Can’t open Nearby right now';
+
+  @override
+  String get nearby_requests_phase5_stub => 'Requests arrive in Phase 5';
+
+  @override
+  String get home_title => 'Home';
+
+  @override
+  String get home_subtitle =>
+      'Need an item or placing an order? Pool with neighbours nearby.';
+
+  @override
+  String get home_start_searching_cta => 'Start searching';
+
+  @override
+  String get home_live_strip_open_nearby => 'Open Nearby';
+
+  @override
+  String get dev_menu_title => 'Developer menu';
+
+  @override
+  String get dev_menu_gallery_button => 'Nearby & intent state gallery';
+
+  @override
+  String get dev_menu_env_section => 'Environment';
+
+  @override
+  String get dev_menu_api_url_label => 'API base URL';
+
+  @override
+  String get dev_menu_socket_status_label => 'Socket status';
+
+  @override
+  String get dev_menu_socket_connected => 'Connected';
+
+  @override
+  String get dev_menu_socket_connecting => 'Connecting';
+
+  @override
+  String get dev_menu_socket_disconnected => 'Disconnected';
+
+  @override
+  String get dev_menu_override_section => 'Location override';
+
+  @override
+  String get dev_menu_override_active =>
+      'Override active (used instead of GPS)';
+
+  @override
+  String get dev_menu_override_inactive => 'Using device GPS';
+
+  @override
+  String get dev_menu_override_lat_hint => 'Latitude (-90 to 90)';
+
+  @override
+  String get dev_menu_override_lng_hint => 'Longitude (-180 to 180)';
+
+  @override
+  String get dev_menu_override_set_button => 'Set location override';
+
+  @override
+  String get dev_menu_override_clear_button => 'Clear location override';
+
+  @override
+  String get dev_menu_override_saved => 'Location override saved';
+
+  @override
+  String get dev_menu_override_cleared => 'Location override cleared';
+
+  @override
+  String get dev_menu_override_invalid =>
+      'Enter valid latitude and longitude coordinates';
+
+  @override
+  String get dev_menu_seed_section => 'Local seed data';
+
+  @override
+  String get dev_menu_seed_button => 'Seed 5 people around me';
+
+  @override
+  String get dev_menu_clear_seed_button => 'Clear seed';
+
+  @override
+  String dev_menu_seed_success(int count) {
+    return 'Seeded $count people nearby';
+  }
+
+  @override
+  String get dev_menu_clear_seed_success => 'Cleared seeded people';
+
+  @override
+  String get dev_menu_seed_no_location =>
+      'Set a location override or enable GPS first';
+
+  @override
+  String get dev_menu_seed_forbidden =>
+      'Needs admin + ENABLE_DEV_ROUTES on a local server';
+
+  @override
+  String get dev_gallery_title => 'State gallery';
+
+  @override
+  String get dev_gallery_nearby_section => 'Nearby states';
+
+  @override
+  String get dev_gallery_sheet_section => 'Intent sheet statuses';
 }

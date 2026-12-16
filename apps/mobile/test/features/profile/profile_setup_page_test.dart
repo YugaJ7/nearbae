@@ -48,7 +48,9 @@ void main() {
     expect(find.text('Other'), findsOneWidget);
     expect(find.text('Prefer not to say'), findsOneWidget);
     expect(
-      find.text('Gender is used for women-only circle eligibility.'),
+      find.text(
+        'Helps keep your profile complete. You can choose Prefer not to say.',
+      ),
       findsOneWidget,
     );
     expect(find.text('UPI ID · Optional'), findsOneWidget);

@@ -18,7 +18,6 @@ const _circle = Circle(
   name: 'Hostel C',
   type: CircleType.hostel,
   city: 'Delhi NCR',
-  womenOnly: false,
   memberCount: 24,
   isMember: false,
 );

@@ -79,6 +79,7 @@ class const Intent({
   )
   final int? deliveryFeeInr,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -88,12 +89,6 @@ class const Intent({
   required final RadiusM radiusM,
 
   @JsonKey(includeIfNull: false) final String? landmark,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool circleOnly,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
 
   @JsonKey(
     required: true,
@@ -146,8 +141,6 @@ class const Intent({
     "deliveryFeeInr",
     "radiusM",
     "landmark",
-    "circleOnly",
-    "womenOnly",
     "status",
     "renewCount",
     "expiresAt",

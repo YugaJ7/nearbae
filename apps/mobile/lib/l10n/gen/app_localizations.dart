@@ -256,7 +256,7 @@ abstract class AppLocalizations {
   /// Body copy on the third onboarding page explaining safe pooling practices.
   ///
   /// In en, this message translates to:
-  /// **'Join a verified or women-only circle. Agree on payment first and meet at a shared spot.'**
+  /// **'Join a verified circle. Agree on payment first and meet at a shared spot.'**
   String get onboarding_safely_body;
 
   /// Clarifying note on the third onboarding page that actual orders happen in external delivery apps.
@@ -622,7 +622,7 @@ abstract class AppLocalizations {
   /// Helper text explaining why gender is asked on profile setup.
   ///
   /// In en, this message translates to:
-  /// **'Gender is used for women-only circle eligibility.'**
+  /// **'Helps keep your profile complete. You can choose Prefer not to say.'**
   String get profile_setup_gender_help;
 
   /// Label for the optional UPI ID field on profile setup.
@@ -738,18 +738,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Member'**
   String get circles_choose_member_badge;
-
-  /// Title of the women-only circle entry tile on the Choose a circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Women-only circle'**
-  String get circles_choose_women_title;
-
-  /// Subtitle of the women-only circle entry tile on the Choose a circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Visible to verified members only'**
-  String get circles_choose_women_subtitle;
 
   /// Privacy note shown below the circle list on the Choose a circle screen.
   ///
@@ -883,12 +871,6 @@ abstract class AppLocalizations {
   /// **'Use current location'**
   String get circles_request_use_location;
 
-  /// Toggle label allowing eligible female users to create a women-only circle.
-  ///
-  /// In en, this message translates to:
-  /// **'Women-only circle'**
-  String get circles_request_women_only_label;
-
   /// Privacy note explaining who can join a newly created circle.
   ///
   /// In en, this message translates to:
@@ -954,72 +936,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Verify & join'**
   String get circles_verify_submit;
-
-  /// Header bar title on the Women-only circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Women-only circle'**
-  String get circles_women_header;
-
-  /// Headline on the Women-only circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose who can see you.'**
-  String get circles_women_title;
-
-  /// Supporting copy explaining how women-only search visibility works.
-  ///
-  /// In en, this message translates to:
-  /// **'When women-only mode is on, your intent is visible only to verified women in your circle.'**
-  String get circles_women_body;
-
-  /// Label for the women-only search visibility toggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Women-only search'**
-  String get circles_women_search_label;
-
-  /// State label shown when women-only search is enabled.
-  ///
-  /// In en, this message translates to:
-  /// **'On'**
-  String get circles_women_toggle_on;
-
-  /// State label shown when women-only search is disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get circles_women_toggle_off;
-
-  /// Privacy footnote beneath the women-only search toggle.
-  ///
-  /// In en, this message translates to:
-  /// **'Matching never shares your room or exact pin.'**
-  String get circles_women_footnote;
-
-  /// Label for the invite code input field on the Women-only circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Women-only circle invite code'**
-  String get circles_women_code_label;
-
-  /// Placeholder hint showing an example 8-character Crockford base32 invite code for a women-only circle.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. 7KQ2M9XR'**
-  String get circles_women_code_hint;
-
-  /// Primary submit button on the Women-only circle screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify & join'**
-  String get circles_women_submit;
-
-  /// Note shown explaining who is eligible for women-only circles and search.
-  ///
-  /// In en, this message translates to:
-  /// **'Only available when your profile gender is Woman.'**
-  String get circles_women_eligibility_note;
 
   /// Headline on the Invite neighbours screen or sheet.
   ///
@@ -1255,12 +1171,6 @@ abstract class AppLocalizations {
   /// **'You’re already a member of this circle.'**
   String get error_circle_already_member;
 
-  /// Error message when a user ineligible for women-only circles or search attempts to access them.
-  ///
-  /// In en, this message translates to:
-  /// **'Only available when your profile gender is Woman.'**
-  String get error_women_only_not_allowed;
-
   /// Error message when joining a circle by email domain finds no matching circle.
   ///
   /// In en, this message translates to:
@@ -1302,6 +1212,792 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get error_unknown;
+
+  /// Error message when Nearby is accessed without an active intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Post what you need first to see neighbours nearby.'**
+  String get error_intent_required;
+
+  /// Error message when creating an intent while one is already active.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an active post.'**
+  String get error_intent_already_active;
+
+  /// Error message when acting on an intent that has already ended.
+  ///
+  /// In en, this message translates to:
+  /// **'This post is no longer active.'**
+  String get error_intent_not_active;
+
+  /// Error message when the user must complete onboarding before using the feature.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish setting up your profile first.'**
+  String get error_onboarding_incomplete;
+
+  /// Approximate distance in metres shown on neighbour list rows.
+  ///
+  /// In en, this message translates to:
+  /// **'~{meters} m'**
+  String nearby_distance_approx(int meters);
+
+  /// Approximate distance in metres shown on radar blip tags; the tilde marks it as rounded (§13).
+  ///
+  /// In en, this message translates to:
+  /// **'~{meters} m away'**
+  String nearby_distance_away(int meters);
+
+  /// Badge label showing the current Nearby search radius in metres.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {meters} m'**
+  String nearby_range_within(int meters);
+
+  /// Distance chip label in metres on the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{meters} m'**
+  String nearby_range_step(int meters);
+
+  /// Remaining live time label in minutes on the live intent strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Live for {minutes} more min'**
+  String nearby_time_left_minutes(int minutes);
+
+  /// Remaining live time label when less than one minute remains.
+  ///
+  /// In en, this message translates to:
+  /// **'Live for < 1 min'**
+  String get nearby_time_left_less_than_minute;
+
+  /// Formatted Indian rupee amount.
+  ///
+  /// In en, this message translates to:
+  /// **'₹{amount}'**
+  String nearby_amount_inr(int amount);
+
+  /// Remaining amount needed to reach free delivery on a neighbour's cart.
+  ///
+  /// In en, this message translates to:
+  /// **'₹{amount} to go'**
+  String nearby_free_delivery_gap(int amount);
+
+  /// Title of the bottom sheet for creating a new live intent.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get intent_sheet_title;
+
+  /// Title of the bottom sheet when editing an existing live intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit your post'**
+  String get intent_sheet_edit_title;
+
+  /// Helper note under the intent sheet title explaining the 30-minute visibility window.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible nearby for 30 minutes.'**
+  String get intent_sheet_ttl_note;
+
+  /// Section label above the Need an item / I'm ordering selector.
+  ///
+  /// In en, this message translates to:
+  /// **'What are you doing?'**
+  String get intent_sheet_mode_label;
+
+  /// Intent mode chip label when the user needs an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Need an item'**
+  String get intent_sheet_mode_need_item;
+
+  /// Intent mode chip label when the user is placing an order.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m ordering'**
+  String get intent_sheet_mode_ordering;
+
+  /// Section label above the delivery platform chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform'**
+  String get intent_sheet_platform_label;
+
+  /// Delivery platform name for Blinkit.
+  ///
+  /// In en, this message translates to:
+  /// **'Blinkit'**
+  String get intent_sheet_platform_blinkit;
+
+  /// Delivery platform name for Zepto.
+  ///
+  /// In en, this message translates to:
+  /// **'Zepto'**
+  String get intent_sheet_platform_zepto;
+
+  /// Delivery platform name for Swiggy Instamart.
+  ///
+  /// In en, this message translates to:
+  /// **'Instamart'**
+  String get intent_sheet_platform_instamart;
+
+  /// Delivery platform name for Flipkart Minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Flipkart Minutes'**
+  String get intent_sheet_platform_flipkart_minutes;
+
+  /// Delivery platform name for bigbasket.
+  ///
+  /// In en, this message translates to:
+  /// **'bigbasket'**
+  String get intent_sheet_platform_bigbasket;
+
+  /// Delivery platform name for Amazon Now.
+  ///
+  /// In en, this message translates to:
+  /// **'Amazon Now'**
+  String get intent_sheet_platform_amazon_now;
+
+  /// Label for the item name text field on the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get intent_sheet_item_label;
+
+  /// Placeholder hint inside the item name text field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Cold coffee'**
+  String get intent_sheet_item_hint;
+
+  /// Validation error shown when the item name is empty or too long.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what you need (up to 60 characters).'**
+  String get intent_sheet_item_error;
+
+  /// Label for the approximate item share amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share (approx.)'**
+  String get intent_sheet_amount_label;
+
+  /// Placeholder hint inside the approximate amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 58'**
+  String get intent_sheet_amount_hint;
+
+  /// Validation error shown when the item amount is missing or out of range.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount between ₹1 and ₹1,00,000.'**
+  String get intent_sheet_amount_error;
+
+  /// Label for the optional current cart value field when ordering.
+  ///
+  /// In en, this message translates to:
+  /// **'Current cart · Optional'**
+  String get intent_sheet_cart_value_label;
+
+  /// Placeholder hint inside the optional current cart value field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 140'**
+  String get intent_sheet_cart_value_hint;
+
+  /// Validation error shown when an optional INR amount field is negative.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount.'**
+  String get intent_sheet_cart_value_error;
+
+  /// Label for the optional free-delivery threshold field.
+  ///
+  /// In en, this message translates to:
+  /// **'Free delivery at · Optional'**
+  String get intent_sheet_threshold_label;
+
+  /// Placeholder hint inside the optional free-delivery threshold field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 199'**
+  String get intent_sheet_threshold_hint;
+
+  /// Label for the optional delivery fee field.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fee · Optional'**
+  String get intent_sheet_delivery_fee_label;
+
+  /// Placeholder hint inside the optional delivery fee field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 30'**
+  String get intent_sheet_delivery_fee_hint;
+
+  /// Label for the optional landmark field on the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark · Optional'**
+  String get intent_sheet_landmark_label;
+
+  /// Placeholder hint inside the optional landmark field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Main gate'**
+  String get intent_sheet_landmark_hint;
+
+  /// Section label above the scan distance chips on the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get intent_sheet_radius_label;
+
+  /// Toggle label when editing an intent to also refresh device location.
+  ///
+  /// In en, this message translates to:
+  /// **'Update my location'**
+  String get intent_sheet_move_location_label;
+
+  /// Helper subtitle for the update my location toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your current spot for this post'**
+  String get intent_sheet_move_location_subtitle;
+
+  /// Primary submit button label when posting a new intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Find neighbours'**
+  String get intent_sheet_submit_create;
+
+  /// Primary submit button label when editing an active intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get intent_sheet_submit_edit;
+
+  /// Status message shown while obtaining a fresh location fix before posting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your location…'**
+  String get intent_sheet_fixing_location;
+
+  /// Status message shown while submitting the intent to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting…'**
+  String get intent_sheet_submitting;
+
+  /// Rate-limit notice showing remaining wait time in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {seconds} s'**
+  String intent_sheet_throttled_seconds(int seconds);
+
+  /// Rate-limit notice showing remaining wait time in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again in {minutes} min'**
+  String intent_sheet_throttled_minutes(int minutes);
+
+  /// Title of the saved-location fallback prompt when fresh GPS fix fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your saved place?'**
+  String get intent_sheet_fallback_title;
+
+  /// Body of the saved-location fallback prompt naming the saved landmark.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t get a fresh GPS fix. Post using {landmark}?'**
+  String intent_sheet_fallback_body(String landmark);
+
+  /// Body of the saved-location fallback prompt when no landmark label is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t get a fresh GPS fix. Post using your last saved place?'**
+  String get intent_sheet_fallback_body_no_landmark;
+
+  /// Confirm button label on the saved-location fallback prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Use saved place'**
+  String get intent_sheet_fallback_confirm;
+
+  /// Title of the location failure banner/card on the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t get your location'**
+  String get intent_sheet_location_failed_title;
+
+  /// Explanation when device location services are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on device location services and try again.'**
+  String get intent_sheet_location_failed_service_off;
+
+  /// Explanation when location permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow location permission to find neighbours near you.'**
+  String get intent_sheet_location_failed_denied;
+
+  /// Explanation when location permission is permanently denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission is off. Open settings to allow it.'**
+  String get intent_sheet_location_failed_denied_forever;
+
+  /// Explanation when obtaining a fresh location fix timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Location took too long. Check your signal and try again.'**
+  String get intent_sheet_location_failed_timeout;
+
+  /// Message shown when the user cannot post because they are already in an active group.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re already in an active group.'**
+  String get intent_sheet_blocked_already_in_group;
+
+  /// Headline on the live intent strip when the user needs an item.
+  ///
+  /// In en, this message translates to:
+  /// **'You need {itemName} · {amount}'**
+  String intent_strip_need_item(String itemName, String amount);
+
+  /// Headline on the live intent strip when the user is ordering.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re ordering {itemName} · {amount}'**
+  String intent_strip_ordering(String itemName, String amount);
+
+  /// Subtitle on the live intent strip combining platform and time left.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · {timeLeft}'**
+  String intent_strip_platform_line(String platform, String timeLeft);
+
+  /// Badge text when the live intent is expiring soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring in {minutes} min'**
+  String intent_strip_expiring_soon(int minutes);
+
+  /// Action button on the live intent strip to edit the active post.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get intent_strip_edit;
+
+  /// Action button on the live intent strip to stop the active post.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get intent_strip_stop;
+
+  /// Confirmation dialog title when stopping a live intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop searching?'**
+  String get intent_strip_stop_confirm_title;
+
+  /// Confirmation dialog body when stopping a live intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbours nearby will no longer see your post.'**
+  String get intent_strip_stop_confirm_body;
+
+  /// Destructive confirm button label in the stop-intent dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop post'**
+  String get intent_strip_stop_confirm_action;
+
+  /// Button label to renew an expired or expiring live intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get intent_strip_renew;
+
+  /// Main header title on the Nearby screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get nearby_page_title;
+
+  /// Center pill label on the Nearby radar representing the current user.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get nearby_radar_you;
+
+  /// Screen-reader label for the Nearby radar.
+  ///
+  /// In en, this message translates to:
+  /// **'Radar showing {count} neighbours within {meters} metres'**
+  String nearby_radar_semantic(int count, int meters);
+
+  /// Helper label shown above the Nearby radar.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a name to send a request'**
+  String get nearby_radar_hint;
+
+  /// Badge on the Nearby radar reminding users that locations are approximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate locations'**
+  String get nearby_radar_approx_badge;
+
+  /// Heading showing how many neighbours are visible nearby.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 neighbour} other{{count} neighbours}}'**
+  String nearby_results_count(int count);
+
+  /// Label indicating the Nearby neighbour list is sorted closest first.
+  ///
+  /// In en, this message translates to:
+  /// **'Closest first'**
+  String get nearby_results_sort;
+
+  /// Subtitle on a neighbour tile when that neighbour is ordering.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordering on {platform}'**
+  String nearby_person_ordering_on(String platform);
+
+  /// Subtitle on a neighbour tile when that neighbour needs an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs on {platform}'**
+  String nearby_person_needs_on(String platform);
+
+  /// Headline on the Nearby scanning state while auto-widening.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking within {meters} m…'**
+  String nearby_scanning_title(int meters);
+
+  /// Supporting copy on the Nearby scanning state.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ll widen the range automatically if nobody is nearby yet.'**
+  String get nearby_scanning_body;
+
+  /// Status label next to the range indicator while auto-widening is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Widening automatically'**
+  String get nearby_scanning_widening;
+
+  /// Secondary action allowing the user to return to Home while their intent stays live.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait in background'**
+  String get nearby_wait_in_background;
+
+  /// Headline when scanning reached 500 m with nobody nearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody nearby right now'**
+  String get nearby_nobody_title;
+
+  /// Supporting copy when scanning reached 500 m with nobody nearby.
+  ///
+  /// In en, this message translates to:
+  /// **'We’ve widened to 500 m and will keep listening for new neighbours.'**
+  String get nearby_nobody_body;
+
+  /// Headline when the user opens Nearby without an active intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Post what you need first'**
+  String get nearby_intent_required_title;
+
+  /// Supporting copy when the user opens Nearby without an active intent.
+  ///
+  /// In en, this message translates to:
+  /// **'Share what you’re ordering or need so neighbours nearby can find you.'**
+  String get nearby_intent_required_body;
+
+  /// Primary button label on the intent-required state to open the intent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get nearby_intent_required_cta;
+
+  /// Headline when the user's active intent has expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post expired'**
+  String get nearby_intent_expired_title;
+
+  /// Supporting copy when the user's active intent has expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Post again to stay visible nearby for another 30 minutes.'**
+  String get nearby_intent_expired_body;
+
+  /// Primary button label on the expired intent view to post a fresh intent prefilled from the previous one.
+  ///
+  /// In en, this message translates to:
+  /// **'Post again'**
+  String get nearby_ended_post_again;
+
+  /// Headline when the user's active intent was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post ended'**
+  String get nearby_intent_cancelled_title;
+
+  /// Supporting copy when the user's active intent was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new post whenever you’re ready to pool an order.'**
+  String get nearby_intent_cancelled_body;
+
+  /// Headline when the user's active intent matched into a group.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re matched!'**
+  String get nearby_intent_matched_title;
+
+  /// Supporting copy when the user's active intent matched into a group.
+  ///
+  /// In en, this message translates to:
+  /// **'Your post matched with a neighbour.'**
+  String get nearby_intent_matched_body;
+
+  /// Headline on the Nearby offline state screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection'**
+  String get nearby_offline_title;
+
+  /// Supporting copy on the Nearby offline state screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get nearby_offline_body;
+
+  /// Headline on the Nearby server-waking state screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae is waking up'**
+  String get nearby_server_waking_title;
+
+  /// Headline on the Nearby blocked state screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open Nearby right now'**
+  String get nearby_blocked_title;
+
+  /// Temporary snackbar shown when tapping a neighbour before Phase 5 requests ship.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests arrive in Phase 5'**
+  String get nearby_requests_phase5_stub;
+
+  /// Main header title on the Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home_title;
+
+  /// Supporting prompt above the Start searching button on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'Need an item or placing an order? Pool with neighbours nearby.'**
+  String get home_subtitle;
+
+  /// Primary CTA button label on Home to start searching for neighbours.
+  ///
+  /// In en, this message translates to:
+  /// **'Start searching'**
+  String get home_start_searching_cta;
+
+  /// Screen-reader label for tapping the live-intent strip on Home to open Nearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Nearby'**
+  String get home_live_strip_open_nearby;
+
+  /// Header title on the debug/profile-only developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer menu'**
+  String get dev_menu_title;
+
+  /// Button opening the state gallery for Nearby and IntentSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby & intent state gallery'**
+  String get dev_menu_gallery_button;
+
+  /// Section heading for API URL and socket connection status in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get dev_menu_env_section;
+
+  /// Label for the read-only API base URL row in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'API base URL'**
+  String get dev_menu_api_url_label;
+
+  /// Label for the realtime socket status row in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Socket status'**
+  String get dev_menu_socket_status_label;
+
+  /// Socket status value when the realtime client is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get dev_menu_socket_connected;
+
+  /// Socket status value when the realtime client is connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get dev_menu_socket_connecting;
+
+  /// Socket status value when the realtime client is disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get dev_menu_socket_disconnected;
+
+  /// Section heading for the debug/profile location override in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Location override'**
+  String get dev_menu_override_section;
+
+  /// Status copy when a fixed location override is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Override active (used instead of GPS)'**
+  String get dev_menu_override_active;
+
+  /// Status copy when no location override is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Using device GPS'**
+  String get dev_menu_override_inactive;
+
+  /// Input hint for the latitude field in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Latitude (-90 to 90)'**
+  String get dev_menu_override_lat_hint;
+
+  /// Input hint for the longitude field in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Longitude (-180 to 180)'**
+  String get dev_menu_override_lng_hint;
+
+  /// Button label to save the entered coordinates as a location override.
+  ///
+  /// In en, this message translates to:
+  /// **'Set location override'**
+  String get dev_menu_override_set_button;
+
+  /// Button label to clear the active location override.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear location override'**
+  String get dev_menu_override_clear_button;
+
+  /// Snackbar confirmation after saving a location override.
+  ///
+  /// In en, this message translates to:
+  /// **'Location override saved'**
+  String get dev_menu_override_saved;
+
+  /// Snackbar confirmation after clearing the location override.
+  ///
+  /// In en, this message translates to:
+  /// **'Location override cleared'**
+  String get dev_menu_override_cleared;
+
+  /// Snackbar error when the entered latitude or longitude is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid latitude and longitude coordinates'**
+  String get dev_menu_override_invalid;
+
+  /// Section heading for local server seed actions in the developer menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Local seed data'**
+  String get dev_menu_seed_section;
+
+  /// Button label to seed 5 fake neighbours around the current location.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed 5 people around me'**
+  String get dev_menu_seed_button;
+
+  /// Button label to clear all seeded neighbours on the local server.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear seed'**
+  String get dev_menu_clear_seed_button;
+
+  /// Snackbar confirmation after seeding fake neighbours.
+  ///
+  /// In en, this message translates to:
+  /// **'Seeded {count} people nearby'**
+  String dev_menu_seed_success(int count);
+
+  /// Snackbar confirmation after clearing seeded neighbours.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared seeded people'**
+  String get dev_menu_clear_seed_success;
+
+  /// Snackbar error when seeding fails because no location fix or override is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a location override or enable GPS first'**
+  String get dev_menu_seed_no_location;
+
+  /// Snackbar error when the seed endpoint returns HTTP 403.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs admin + ENABLE_DEV_ROUTES on a local server'**
+  String get dev_menu_seed_forbidden;
+
+  /// Header title on the developer state gallery page.
+  ///
+  /// In en, this message translates to:
+  /// **'State gallery'**
+  String get dev_gallery_title;
+
+  /// Section heading for NearbyPage state previews in the developer gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby states'**
+  String get dev_gallery_nearby_section;
+
+  /// Section heading for IntentSheet status previews in the developer gallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Intent sheet statuses'**
+  String get dev_gallery_sheet_section;
 }
 
 class _AppLocalizationsDelegate

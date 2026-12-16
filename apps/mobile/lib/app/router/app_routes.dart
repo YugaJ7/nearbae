@@ -42,9 +42,6 @@ abstract final class AppRoutes {
   /// Verify an invite code to join a circle route.
   static const String circlesVerify = '/circles/verify';
 
-  /// Women-only circles route.
-  static const String circlesWomenOnly = '/circles/women-only';
-
   /// Invite friends to a circle route template.
   static const String circlesInvite = '/circles/:circleId/invite';
 
@@ -64,4 +61,10 @@ abstract final class AppRoutes {
 
   /// Home screen route.
   static const String home = '/';
+
+  /// Nearby radar and neighbour list route.
+  static const String nearby = '/nearby';
+
+  /// Debug/profile-only developer menu route.
+  static const String devMenu = '/dev';
 }

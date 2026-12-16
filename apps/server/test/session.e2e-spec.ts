@@ -160,7 +160,7 @@ describe('POST /v1/auth/session (e2e)', () => {
     expect(res.body).toMatchObject({ error: { code: 'UPDATE_REQUIRED' } });
   });
 
-  it('auto-joins matching verified email domain circles and skips women-only for male users', async () => {
+  it('auto-joins every circle matching the verified email domain of the current token', async () => {
     const creatorToken = identity.idToken('sess-auto-creator', {
       email: 'creator@other.edu',
       emailVerified: true,
@@ -180,27 +180,25 @@ describe('POST /v1/auth/session (e2e)', () => {
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: false,
       })
       .expect(201);
     const openCircleId = (openRes.body as CircleDetailDto).id;
 
-    const womenRes = await request(server)
+    const secondRes = await request(server)
       .post('/v1/circles')
       .set('Authorization', `Bearer ${creatorToken}`)
       .set('X-Firebase-AppCheck', FAKE_APP_CHECK_TOKEN)
       .send({
-        name: 'AutoJoin Women Hostel',
+        name: 'AutoJoin Second Hostel',
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6332, lng: 77.4466 },
-        womenOnly: true,
       })
       .expect(201);
-    const womenCircleId = (womenRes.body as CircleDetailDto).id;
+    const secondCircleId = (secondRes.body as CircleDetailDto).id;
 
     const adminToken = identity.idToken(PLATFORM_ADMIN_UID, { admin: true });
-    for (const circleId of [openCircleId, womenCircleId]) {
+    for (const circleId of [openCircleId, secondCircleId]) {
       await request(server)
         .patch(`/v1/admin/circles/${circleId}`)
         .set('Authorization', `Bearer ${adminToken}`)
@@ -209,16 +207,18 @@ describe('POST /v1/auth/session (e2e)', () => {
         .expect(200);
     }
 
-    // New user with matching verified email joins only the open circle.
+    // New user with a matching verified email joins both circles.
     const studentRes = await post(
       identity.idToken('sess-auto-student', { email: 'neha@autojoin.edu', emailVerified: true }),
     ).expect(201);
     const studentBody = studentRes.body as SessionResponseDto;
-    expect(studentBody.autoJoinedCircleIds).toEqual([openCircleId]);
+    expect([...studentBody.autoJoinedCircleIds].sort()).toEqual(
+      [openCircleId, secondCircleId].sort(),
+    );
     expect(studentBody.user.verified).toBe(true);
     expect(studentBody.needsOnboarding.circle).toBe(false);
 
-    // Existing male user signing in with the matching email skips the women-only circle.
+    // An existing user signing in later with a matching email joins both too.
     const maleToken = identity.idToken('sess-auto-male', {
       email: 'rohan@nomatch.edu',
       emailVerified: true,
@@ -231,8 +231,7 @@ describe('POST /v1/auth/session (e2e)', () => {
       identity.idToken('sess-auto-male', { email: 'rohan@autojoin.edu', emailVerified: true }),
     ).expect(200);
     const maleBody = maleRes.body as SessionResponseDto;
-    expect(maleBody.autoJoinedCircleIds).toEqual([openCircleId]);
-    expect(maleBody.autoJoinedCircleIds).not.toContain(womenCircleId);
+    expect([...maleBody.autoJoinedCircleIds].sort()).toEqual([openCircleId, secondCircleId].sort());
     expect(maleBody.user.verified).toBe(true);
     expect(maleBody.needsOnboarding.circle).toBe(false);
   });

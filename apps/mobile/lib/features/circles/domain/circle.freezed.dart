@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Circle {
 
- String get id; String get name; CircleType get type; String get city; bool get womenOnly; int get memberCount; bool get isMember; String? get landmark; int? get approxDistanceM; bool get joinByEmail;
+ String get id; String get name; CircleType get type; String get city; int get memberCount; bool get isMember; String? get landmark; int? get approxDistanceM; bool get joinByEmail;
 /// Create a copy of Circle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $CircleCopyWith<Circle> get copyWith => _$CircleCopyWithImpl<Circle>(this as Cir
 @override
 bool operator ==(Object other) {
   final _this = this as Circle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Circle&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.womenOnly, _this.womenOnly) || other.womenOnly == _this.womenOnly)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount)&&(identical(other.isMember, _this.isMember) || other.isMember == _this.isMember)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.approxDistanceM, _this.approxDistanceM) || other.approxDistanceM == _this.approxDistanceM)&&(identical(other.joinByEmail, _this.joinByEmail) || other.joinByEmail == _this.joinByEmail));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Circle&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.memberCount, _this.memberCount) || other.memberCount == _this.memberCount)&&(identical(other.isMember, _this.isMember) || other.isMember == _this.isMember)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.approxDistanceM, _this.approxDistanceM) || other.approxDistanceM == _this.approxDistanceM)&&(identical(other.joinByEmail, _this.joinByEmail) || other.joinByEmail == _this.joinByEmail));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Circle;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.city,_this.womenOnly,_this.memberCount,_this.isMember,_this.landmark,_this.approxDistanceM,_this.joinByEmail);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.type,_this.city,_this.memberCount,_this.isMember,_this.landmark,_this.approxDistanceM,_this.joinByEmail);
 }
 
 @override
 String toString() {
   final _this = this as Circle;
-  return 'Circle(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, womenOnly: ${_this.womenOnly}, memberCount: ${_this.memberCount}, isMember: ${_this.isMember}, landmark: ${_this.landmark}, approxDistanceM: ${_this.approxDistanceM}, joinByEmail: ${_this.joinByEmail})';
+  return 'Circle(id: ${_this.id}, name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, memberCount: ${_this.memberCount}, isMember: ${_this.isMember}, landmark: ${_this.landmark}, approxDistanceM: ${_this.approxDistanceM}, joinByEmail: ${_this.joinByEmail})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CircleCopyWith<$Res>  {
   factory $CircleCopyWith(Circle value, $Res Function(Circle) _then) = _$CircleCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, CircleType type, String city, bool womenOnly, int memberCount, bool isMember, String? landmark, int? approxDistanceM, bool joinByEmail
+ String id, String name, CircleType type, String city, int memberCount, bool isMember, String? landmark, int? approxDistanceM, bool joinByEmail
 });
 
 
@@ -68,14 +68,13 @@ class _$CircleCopyWithImpl<$Res>
 
 /// Create a copy of Circle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? city = null,Object? womenOnly = null,Object? memberCount = null,Object? isMember = null,Object? landmark = freezed,Object? approxDistanceM = freezed,Object? joinByEmail = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? type = null,Object? city = null,Object? memberCount = null,Object? isMember = null,Object? landmark = freezed,Object? approxDistanceM = freezed,Object? joinByEmail = null,}) {
   return _then(Circle(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as String,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
 as int,isMember: null == isMember ? _self.isMember : isMember // ignore: cast_nullable_to_non_nullable
 as bool,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String?,approxDistanceM: freezed == approxDistanceM ? _self.approxDistanceM : approxDistanceM // ignore: cast_nullable_to_non_nullable
@@ -165,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  CircleType type,  String city,  bool womenOnly,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  CircleType type,  String city,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Circle() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
+return $default(_that.id,_that.name,_that.type,_that.city,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
   return orElse();
 
 }
@@ -186,10 +185,10 @@ return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  CircleType type,  String city,  bool womenOnly,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  CircleType type,  String city,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)  $default,) {final _that = this;
 switch (_that) {
 case _Circle():
-return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
+return $default(_that.id,_that.name,_that.type,_that.city,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +205,10 @@ return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  CircleType type,  String city,  bool womenOnly,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  CircleType type,  String city,  int memberCount,  bool isMember,  String? landmark,  int? approxDistanceM,  bool joinByEmail)?  $default,) {final _that = this;
 switch (_that) {
 case _Circle() when $default != null:
-return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
+return $default(_that.id,_that.name,_that.type,_that.city,_that.memberCount,_that.isMember,_that.landmark,_that.approxDistanceM,_that.joinByEmail);case _:
   return null;
 
 }
@@ -221,14 +220,13 @@ return $default(_that.id,_that.name,_that.type,_that.city,_that.womenOnly,_that.
 
 
 class _Circle implements Circle {
-  const _Circle({required this.id, required this.name, required this.type, required this.city, required this.womenOnly, required this.memberCount, required this.isMember, this.landmark, this.approxDistanceM, this.joinByEmail = false});
+  const _Circle({required this.id, required this.name, required this.type, required this.city, required this.memberCount, required this.isMember, this.landmark, this.approxDistanceM, this.joinByEmail = false});
   
 
 @override final  String id;
 @override final  String name;
 @override final  CircleType type;
 @override final  String city;
-@override final  bool womenOnly;
 @override final  int memberCount;
 @override final  bool isMember;
 @override final  String? landmark;
@@ -245,18 +243,18 @@ _$CircleCopyWith<_Circle> get copyWith => __$CircleCopyWithImpl<_Circle>(this, _
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Circle&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.womenOnly, womenOnly) || other.womenOnly == womenOnly)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.isMember, isMember) || other.isMember == isMember)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.approxDistanceM, approxDistanceM) || other.approxDistanceM == approxDistanceM)&&(identical(other.joinByEmail, joinByEmail) || other.joinByEmail == joinByEmail));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Circle&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.isMember, isMember) || other.isMember == isMember)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.approxDistanceM, approxDistanceM) || other.approxDistanceM == approxDistanceM)&&(identical(other.joinByEmail, joinByEmail) || other.joinByEmail == joinByEmail));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,type,city,womenOnly,memberCount,isMember,landmark,approxDistanceM,joinByEmail);
+    return Object.hash(runtimeType,id,name,type,city,memberCount,isMember,landmark,approxDistanceM,joinByEmail);
 }
 
 @override
 String toString() {
-    return 'Circle(id: $id, name: $name, type: $type, city: $city, womenOnly: $womenOnly, memberCount: $memberCount, isMember: $isMember, landmark: $landmark, approxDistanceM: $approxDistanceM, joinByEmail: $joinByEmail)';
+    return 'Circle(id: $id, name: $name, type: $type, city: $city, memberCount: $memberCount, isMember: $isMember, landmark: $landmark, approxDistanceM: $approxDistanceM, joinByEmail: $joinByEmail)';
 }
 
 
@@ -267,7 +265,7 @@ abstract mixin class _$CircleCopyWith<$Res> implements $CircleCopyWith<$Res> {
   factory _$CircleCopyWith(_Circle value, $Res Function(_Circle) _then) = __$CircleCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, CircleType type, String city, bool womenOnly, int memberCount, bool isMember, String? landmark, int? approxDistanceM, bool joinByEmail
+ String id, String name, CircleType type, String city, int memberCount, bool isMember, String? landmark, int? approxDistanceM, bool joinByEmail
 });
 
 
@@ -284,14 +282,13 @@ class __$CircleCopyWithImpl<$Res>
 
 /// Create a copy of Circle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? city = null,Object? womenOnly = null,Object? memberCount = null,Object? isMember = null,Object? landmark = freezed,Object? approxDistanceM = freezed,Object? joinByEmail = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? type = null,Object? city = null,Object? memberCount = null,Object? isMember = null,Object? landmark = freezed,Object? approxDistanceM = freezed,Object? joinByEmail = null,}) {
   return _then(_Circle(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
+as String,memberCount: null == memberCount ? _self.memberCount : memberCount // ignore: cast_nullable_to_non_nullable
 as int,isMember: null == isMember ? _self.isMember : isMember // ignore: cast_nullable_to_non_nullable
 as bool,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String?,approxDistanceM: freezed == approxDistanceM ? _self.approxDistanceM : approxDistanceM // ignore: cast_nullable_to_non_nullable
@@ -597,7 +594,7 @@ $CircleCopyWith<$Res> get circle {
 /// @nodoc
 mixin _$NewCircle {
 
- String get name; CircleType get type; String get city; bool get womenOnly; GeoPoint get point; String? get landmark;
+ String get name; CircleType get type; String get city; GeoPoint get point; String? get landmark;
 /// Create a copy of NewCircle
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -609,20 +606,20 @@ $NewCircleCopyWith<NewCircle> get copyWith => _$NewCircleCopyWithImpl<NewCircle>
 @override
 bool operator ==(Object other) {
   final _this = this as NewCircle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCircle&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.womenOnly, _this.womenOnly) || other.womenOnly == _this.womenOnly)&&(identical(other.point, _this.point) || other.point == _this.point)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewCircle&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.point, _this.point) || other.point == _this.point)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewCircle;
-  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.womenOnly,_this.point,_this.landmark);
+  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.point,_this.landmark);
 }
 
 @override
 String toString() {
   final _this = this as NewCircle;
-  return 'NewCircle(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, womenOnly: ${_this.womenOnly}, point: ${_this.point}, landmark: ${_this.landmark})';
+  return 'NewCircle(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, point: ${_this.point}, landmark: ${_this.landmark})';
 }
 
 
@@ -633,7 +630,7 @@ abstract mixin class $NewCircleCopyWith<$Res>  {
   factory $NewCircleCopyWith(NewCircle value, $Res Function(NewCircle) _then) = _$NewCircleCopyWithImpl;
 @useResult
 $Res call({
- String name, CircleType type, String city, bool womenOnly, GeoPoint point, String? landmark
+ String name, CircleType type, String city, GeoPoint point, String? landmark
 });
 
 
@@ -650,13 +647,12 @@ class _$NewCircleCopyWithImpl<$Res>
 
 /// Create a copy of NewCircle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? womenOnly = null,Object? point = null,Object? landmark = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? point = null,Object? landmark = freezed,}) {
   return _then(NewCircle(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,point: null == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
+as String,point: null == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
 as GeoPoint,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -743,10 +739,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  bool womenOnly,  GeoPoint point,  String? landmark)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  GeoPoint point,  String? landmark)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewCircle() when $default != null:
-return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_that.landmark);case _:
+return $default(_that.name,_that.type,_that.city,_that.point,_that.landmark);case _:
   return orElse();
 
 }
@@ -764,10 +760,10 @@ return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  bool womenOnly,  GeoPoint point,  String? landmark)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  GeoPoint point,  String? landmark)  $default,) {final _that = this;
 switch (_that) {
 case _NewCircle():
-return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_that.landmark);case _:
+return $default(_that.name,_that.type,_that.city,_that.point,_that.landmark);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -784,10 +780,10 @@ return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CircleType type,  String city,  bool womenOnly,  GeoPoint point,  String? landmark)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CircleType type,  String city,  GeoPoint point,  String? landmark)?  $default,) {final _that = this;
 switch (_that) {
 case _NewCircle() when $default != null:
-return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_that.landmark);case _:
+return $default(_that.name,_that.type,_that.city,_that.point,_that.landmark);case _:
   return null;
 
 }
@@ -799,13 +795,12 @@ return $default(_that.name,_that.type,_that.city,_that.womenOnly,_that.point,_th
 
 
 class _NewCircle implements NewCircle {
-  const _NewCircle({required this.name, required this.type, required this.city, required this.womenOnly, required this.point, this.landmark});
+  const _NewCircle({required this.name, required this.type, required this.city, required this.point, this.landmark});
   
 
 @override final  String name;
 @override final  CircleType type;
 @override final  String city;
-@override final  bool womenOnly;
 @override final  GeoPoint point;
 @override final  String? landmark;
 
@@ -819,18 +814,18 @@ _$NewCircleCopyWith<_NewCircle> get copyWith => __$NewCircleCopyWithImpl<_NewCir
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCircle&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.womenOnly, womenOnly) || other.womenOnly == womenOnly)&&(identical(other.point, point) || other.point == point)&&(identical(other.landmark, landmark) || other.landmark == landmark));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewCircle&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.point, point) || other.point == point)&&(identical(other.landmark, landmark) || other.landmark == landmark));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,type,city,womenOnly,point,landmark);
+    return Object.hash(runtimeType,name,type,city,point,landmark);
 }
 
 @override
 String toString() {
-    return 'NewCircle(name: $name, type: $type, city: $city, womenOnly: $womenOnly, point: $point, landmark: $landmark)';
+    return 'NewCircle(name: $name, type: $type, city: $city, point: $point, landmark: $landmark)';
 }
 
 
@@ -841,7 +836,7 @@ abstract mixin class _$NewCircleCopyWith<$Res> implements $NewCircleCopyWith<$Re
   factory _$NewCircleCopyWith(_NewCircle value, $Res Function(_NewCircle) _then) = __$NewCircleCopyWithImpl;
 @override @useResult
 $Res call({
- String name, CircleType type, String city, bool womenOnly, GeoPoint point, String? landmark
+ String name, CircleType type, String city, GeoPoint point, String? landmark
 });
 
 
@@ -858,13 +853,12 @@ class __$NewCircleCopyWithImpl<$Res>
 
 /// Create a copy of NewCircle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? type = null,Object? city = null,Object? womenOnly = null,Object? point = null,Object? landmark = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? type = null,Object? city = null,Object? point = null,Object? landmark = freezed,}) {
   return _then(_NewCircle(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,point: null == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
+as String,point: null == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
 as GeoPoint,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

@@ -13,7 +13,6 @@ void main() {
         type: api.CircleType.hostel,
         city: 'Delhi',
         landmark: 'North Campus',
-        womenOnly: true,
         memberCount: 42,
         approxDistanceM: 150,
         joinByEmail: true,
@@ -28,7 +27,6 @@ void main() {
           type: CircleType.hostel,
           city: 'Delhi',
           landmark: 'North Campus',
-          womenOnly: true,
           memberCount: 42,
           approxDistanceM: 150,
           joinByEmail: true,
@@ -43,7 +41,6 @@ void main() {
         name: 'Oak PG',
         type: api.CircleType.pg,
         city: 'Bengaluru',
-        womenOnly: false,
         memberCount: 5,
         isMember: true,
       );
@@ -62,7 +59,6 @@ void main() {
         name: 'Sunrise Society',
         type: api.CircleType.society,
         city: 'Pune',
-        womenOnly: false,
         memberCount: 120,
         isMember: true,
         myRole: api.MembershipRole.admin,
@@ -83,7 +79,6 @@ void main() {
         name: 'Tech Office',
         type: api.CircleType.office,
         city: 'Hyderabad',
-        womenOnly: false,
         memberCount: 300,
         isMember: true,
         myRole: api.MembershipRole.member,
@@ -154,7 +149,6 @@ void main() {
         type: CircleType.flat,
         city: 'Noida',
         landmark: 'Sector 62',
-        womenOnly: false,
         point: GeoPoint(lat: 28.627949, lng: 77.364961),
       );
 
@@ -163,7 +157,6 @@ void main() {
       expect(request.type, api.CircleType.flat);
       expect(request.city, 'Noida');
       expect(request.landmark, 'Sector 62');
-      expect(request.womenOnly, isFalse);
       expect(request.location.lat, 28.6279);
       expect(request.location.lng, 77.365);
     });

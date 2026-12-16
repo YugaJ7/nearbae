@@ -28,6 +28,7 @@ class const DevSeedRequest({
   )
   required final int count,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,

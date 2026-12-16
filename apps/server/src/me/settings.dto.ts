@@ -35,14 +35,6 @@ export class ReplaceSettingsRequestDto {
   @Type(() => NotificationSettingsRequestDto)
   readonly notifications!: NotificationSettingsRequestDto;
 
-  @ApiProperty()
-  @IsBoolean()
-  readonly womenOnlyRadar!: boolean;
-
-  @ApiProperty()
-  @IsBoolean()
-  readonly verifiedOnly!: boolean;
-
   @ApiProperty({ enum: THEME_PREFERENCES, enumName: 'ThemePreference' })
   @IsIn(THEME_PREFERENCES)
   readonly theme!: ThemePreference;

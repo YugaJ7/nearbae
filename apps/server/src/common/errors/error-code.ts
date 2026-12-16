@@ -23,7 +23,6 @@ export const ERROR_CODES = [
   'INTERNAL_ERROR',
   // profile
   'INVALID_UPI_ID',
-  'WOMEN_ONLY_NOT_ALLOWED',
   // circles
   'CIRCLE_CODE_INVALID',
   'CIRCLE_ALREADY_MEMBER',
@@ -31,7 +30,6 @@ export const ERROR_CODES = [
   'EMAIL_DOMAIN_NOT_ALLOWED',
   'INVITE_ATTEMPTS_LOCKED',
   'NOT_CIRCLE_MEMBER',
-  'NO_VERIFIED_CIRCLE',
   'LAST_ADMIN',
   // intents & nearby
   'INTENT_ALREADY_ACTIVE',

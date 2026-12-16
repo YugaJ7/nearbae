@@ -33,7 +33,6 @@ const _circleLocations = <String>[
   AppRoutes.circles,
   AppRoutes.circlesRequest,
   AppRoutes.circlesVerify,
-  AppRoutes.circlesWomenOnly,
   '/circles/c1/invite',
 ];
 
@@ -49,7 +48,7 @@ void main() {
   group('SessionUnknown', () {
     test('stays on splash', () {
       expect(
-        sessionRedirect(
+        resolveOnboardingRedirect(
           location: AppRoutes.splash,
           session: const SessionUnknown(),
           onboardingSeen: false,
@@ -64,7 +63,7 @@ void main() {
     ]) {
       test('redirects $loc to splash', () {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: loc,
             session: const SessionUnknown(),
             onboardingSeen: true,
@@ -84,7 +83,7 @@ void main() {
       for (final loc in _publicLocations) {
         test('allows public location $loc', () {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: state,
               onboardingSeen: false,
@@ -97,7 +96,7 @@ void main() {
       for (final loc in _privateLocations) {
         test('redirects private location $loc to signIn', () {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: state,
               onboardingSeen: true,
@@ -153,10 +152,11 @@ void main() {
         AppRoutes.legalPrivacy,
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: loc,
             session: needsLegal,
             onboardingSeen: true,
+            circlesEnabled: true,
             pendingInviteCode: 'ABCD2345',
           ),
           isNull,
@@ -179,10 +179,11 @@ void main() {
         AppRoutes.home,
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: loc,
             session: needsLegal,
             onboardingSeen: true,
+            circlesEnabled: true,
             pendingInviteCode: 'ABCD2345',
           ),
           AppRoutes.legalAccept,
@@ -192,10 +193,11 @@ void main() {
 
     test('needsProfile allows profileSetup only (wins over invite)', () {
       expect(
-        sessionRedirect(
+        resolveOnboardingRedirect(
           location: AppRoutes.profileSetup,
           session: needsProfile,
           onboardingSeen: true,
+          circlesEnabled: true,
           pendingInviteCode: 'ABCD2345',
         ),
         isNull,
@@ -208,10 +210,11 @@ void main() {
         AppRoutes.home,
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: loc,
             session: needsProfile,
             onboardingSeen: true,
+            circlesEnabled: true,
             pendingInviteCode: 'ABCD2345',
           ),
           AppRoutes.profileSetup,
@@ -219,69 +222,149 @@ void main() {
       }
     });
 
-    test('pending invite wins over circle and location steps', () {
-      for (final session in [readyUnverified, readyVerified]) {
-        for (final circleSkipped in [false, true]) {
-          for (final hasLocation in [false, true]) {
-            expect(
-              sessionRedirect(
-                location: AppRoutes.circlesVerify,
-                session: session,
-                onboardingSeen: true,
-                circleSkipped: circleSkipped,
-                hasLocation: hasLocation,
-                pendingInviteCode: 'ABCD2345',
-              ),
-              isNull,
-              reason: 'no loop when already on /circles/verify',
-            );
+    test('circles OFF skips circle step and sends to location then home', () {
+      expect(
+        resolveOnboardingRedirect(
+          location: AppRoutes.location,
+          session: readyUnverified,
+          onboardingSeen: true,
+        ),
+        isNull,
+      );
 
-            for (final loc in [
-              AppRoutes.home,
-              AppRoutes.circles,
-              AppRoutes.circlesRequest,
-              AppRoutes.circlesWomenOnly,
-              AppRoutes.location,
-              AppRoutes.signIn,
-            ]) {
+      for (final loc in [
+        AppRoutes.home,
+        ..._circleLocations,
+        AppRoutes.profileSetup,
+      ]) {
+        expect(
+          resolveOnboardingRedirect(
+            location: loc,
+            session: readyUnverified,
+            onboardingSeen: true,
+          ),
+          AppRoutes.location,
+          reason: 'circles OFF without location sends $loc to /location',
+        );
+      }
+
+      for (final loc in [..._circleLocations, AppRoutes.profileSetup]) {
+        expect(
+          resolveOnboardingRedirect(
+            location: loc,
+            session: readyUnverified,
+            onboardingSeen: true,
+            hasLocation: true,
+          ),
+          AppRoutes.home,
+          reason: 'circles OFF with location sends $loc to /',
+        );
+      }
+    });
+
+    test(
+      'circles OFF ignores pending invite code and goes to location/home',
+      () {
+        expect(
+          resolveOnboardingRedirect(
+            location: AppRoutes.home,
+            session: readyUnverified,
+            onboardingSeen: true,
+            pendingInviteCode: 'ABCD2345',
+          ),
+          AppRoutes.location,
+        );
+        expect(
+          resolveOnboardingRedirect(
+            location: AppRoutes.circlesVerify,
+            session: readyUnverified,
+            onboardingSeen: true,
+            hasLocation: true,
+            pendingInviteCode: 'ABCD2345',
+          ),
+          AppRoutes.home,
+        );
+        expect(
+          resolveOnboardingRedirect(
+            location: AppRoutes.home,
+            session: readyUnverified,
+            onboardingSeen: true,
+            locationSkipped: true,
+            pendingInviteCode: 'ABCD2345',
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test(
+      'pending invite wins over circle and location steps when circles ON',
+      () {
+        for (final session in [readyUnverified, readyVerified]) {
+          for (final circleSkipped in [false, true]) {
+            for (final hasLocation in [false, true]) {
               expect(
-                sessionRedirect(
-                  location: loc,
+                resolveOnboardingRedirect(
+                  location: AppRoutes.circlesVerify,
                   session: session,
                   onboardingSeen: true,
-                  circleSkipped: circleSkipped,
-                  hasLocation: hasLocation,
-                  pendingInviteCode: 'ABCD2345',
-                ),
-                '/circles/verify?code=ABCD2345',
-                reason:
-                    'loc=$loc verified=${session.user.verified} '
-                    'skipped=$circleSkipped hasLocation=$hasLocation',
-              );
-            }
-
-            for (final legalDoc in [
-              AppRoutes.legalTerms,
-              AppRoutes.legalPrivacy,
-            ]) {
-              expect(
-                sessionRedirect(
-                  location: legalDoc,
-                  session: session,
-                  onboardingSeen: true,
+                  circlesEnabled: true,
                   circleSkipped: circleSkipped,
                   hasLocation: hasLocation,
                   pendingInviteCode: 'ABCD2345',
                 ),
                 isNull,
+                reason: 'no loop when already on /circles/verify',
               );
+
+              for (final loc in [
+                AppRoutes.home,
+                AppRoutes.circles,
+                AppRoutes.circlesRequest,
+                AppRoutes.location,
+                AppRoutes.signIn,
+              ]) {
+                expect(
+                  resolveOnboardingRedirect(
+                    location: loc,
+                    session: session,
+                    onboardingSeen: true,
+                    circlesEnabled: true,
+                    circleSkipped: circleSkipped,
+                    hasLocation: hasLocation,
+                    pendingInviteCode: 'ABCD2345',
+                  ),
+                  '/circles/verify?code=ABCD2345',
+                  reason:
+                      'loc=$loc verified=${session.user.verified} '
+                      'skipped=$circleSkipped hasLocation=$hasLocation',
+                );
+              }
+
+              for (final legalDoc in [
+                AppRoutes.legalTerms,
+                AppRoutes.legalPrivacy,
+              ]) {
+                expect(
+                  resolveOnboardingRedirect(
+                    location: legalDoc,
+                    session: session,
+                    onboardingSeen: true,
+                    circlesEnabled: true,
+                    circleSkipped: circleSkipped,
+                    hasLocation: hasLocation,
+                    pendingInviteCode: 'ABCD2345',
+                  ),
+                  isNull,
+                );
+              }
             }
           }
         }
-      }
-    });
+      },
+    );
 
-    test('unverified and not skipped redirects to /circles', () {
+    test('circles ON: unverified and not skipped redirects to /circles', () {
       for (final hasLocation in [false, true]) {
         for (final loc in [
           ..._publicLocations.where(
@@ -293,10 +376,11 @@ void main() {
           AppRoutes.home,
         ]) {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: readyUnverified,
               onboardingSeen: true,
+              circlesEnabled: true,
               hasLocation: hasLocation,
             ),
             AppRoutes.circles,
@@ -306,10 +390,11 @@ void main() {
 
         for (final loc in _circleLocations) {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: readyUnverified,
               onboardingSeen: true,
+              circlesEnabled: true,
               hasLocation: hasLocation,
             ),
             isNull,
@@ -326,10 +411,11 @@ void main() {
         (readyVerified, true),
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: AppRoutes.location,
             session: session,
             onboardingSeen: true,
+            circlesEnabled: true,
             circleSkipped: skipped,
           ),
           isNull,
@@ -345,10 +431,11 @@ void main() {
           AppRoutes.home,
         ]) {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: session,
               onboardingSeen: true,
+              circlesEnabled: true,
               circleSkipped: skipped,
             ),
             AppRoutes.location,
@@ -356,13 +443,14 @@ void main() {
           );
         }
 
-        // Circle routes stay reachable (e.g. invite page right after create).
+        // Circle routes stay reachable when circles ON (e.g. invite page).
         for (final loc in _circleLocations) {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: session,
               onboardingSeen: true,
+              circlesEnabled: true,
               circleSkipped: skipped,
             ),
             isNull,
@@ -388,10 +476,11 @@ void main() {
             AppRoutes.profileSetup,
           ]) {
             expect(
-              sessionRedirect(
+              resolveOnboardingRedirect(
                 location: loc,
                 session: session,
                 onboardingSeen: true,
+                circlesEnabled: true,
                 circleSkipped: skipped,
                 hasLocation: true,
               ),
@@ -410,20 +499,22 @@ void main() {
         (readyVerified, true),
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: AppRoutes.home,
             session: session,
             onboardingSeen: true,
+            circlesEnabled: true,
             circleSkipped: circleSkipped,
             locationSkipped: true,
           ),
           isNull,
         );
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: AppRoutes.location,
             session: session,
             onboardingSeen: true,
+            circlesEnabled: true,
             circleSkipped: circleSkipped,
             locationSkipped: true,
           ),
@@ -437,15 +528,42 @@ void main() {
           AppRoutes.profileSetup,
         ]) {
           expect(
-            sessionRedirect(
+            resolveOnboardingRedirect(
               location: loc,
               session: session,
               onboardingSeen: true,
+              circlesEnabled: true,
               circleSkipped: circleSkipped,
               locationSkipped: true,
             ),
             AppRoutes.home,
           );
+        }
+      }
+    });
+
+    test('Terms and Privacy stay readable for everyone', () {
+      for (final circlesEnabled in [false, true]) {
+        for (final session in [
+          const SessionSignedOut(),
+          needsLegal,
+          readyUnverified,
+          readyVerified,
+        ]) {
+          for (final loc in [AppRoutes.legalTerms, AppRoutes.legalPrivacy]) {
+            expect(
+              resolveOnboardingRedirect(
+                location: loc,
+                session: session,
+                onboardingSeen: true,
+                circlesEnabled: circlesEnabled,
+              ),
+              isNull,
+              reason:
+                  'loc=$loc circles=$circlesEnabled '
+                  'session=${session.runtimeType}',
+            );
+          }
         }
       }
     });
@@ -460,10 +578,11 @@ void main() {
         AppRoutes.legalPrivacy,
       ]) {
         expect(
-          sessionRedirect(
+          resolveOnboardingRedirect(
             location: loc,
             session: readyVerified,
             onboardingSeen: true,
+            circlesEnabled: true,
             hasLocation: true,
           ),
           isNull,

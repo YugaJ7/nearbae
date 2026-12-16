@@ -21,8 +21,6 @@ export function storedUser(overrides: Partial<User> = {}): User {
         order_runs: true,
         messages: true,
       },
-      womenOnlyRadar: false,
-      verifiedOnly: false,
       theme: 'system',
     },
     status: 'active',

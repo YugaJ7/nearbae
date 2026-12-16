@@ -36,6 +36,7 @@ function toIdentity(decoded: DecodedIdToken): VerifiedIdentity {
     emailVerified: decoded.email_verified === true,
     signInProvider: decoded.firebase.sign_in_provider,
     adminClaim: decoded.admin === true,
+    expiresAt: Number.isFinite(decoded.exp) ? new Date(decoded.exp * 1000) : undefined,
   };
 }
 

@@ -508,7 +508,7 @@ as AppFailure,
 /// @nodoc
 mixin _$RequestCircleState {
 
- String get name; CircleType get type; String get city; String get landmark; bool get womenOnly; GeoPoint? get point; LocationFix? get locationIssue; bool get showErrors; RequestCircleStatus get status;
+ String get name; CircleType get type; String get city; String get landmark; GeoPoint? get point; LocationFix? get locationIssue; bool get showErrors; RequestCircleStatus get status;
 /// Create a copy of RequestCircleState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -520,20 +520,20 @@ $RequestCircleStateCopyWith<RequestCircleState> get copyWith => _$RequestCircleS
 @override
 bool operator ==(Object other) {
   final _this = this as RequestCircleState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RequestCircleState&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.womenOnly, _this.womenOnly) || other.womenOnly == _this.womenOnly)&&(identical(other.point, _this.point) || other.point == _this.point)&&(identical(other.locationIssue, _this.locationIssue) || other.locationIssue == _this.locationIssue)&&(identical(other.showErrors, _this.showErrors) || other.showErrors == _this.showErrors)&&(identical(other.status, _this.status) || other.status == _this.status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RequestCircleState&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.point, _this.point) || other.point == _this.point)&&(identical(other.locationIssue, _this.locationIssue) || other.locationIssue == _this.locationIssue)&&(identical(other.showErrors, _this.showErrors) || other.showErrors == _this.showErrors)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RequestCircleState;
-  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.landmark,_this.womenOnly,_this.point,_this.locationIssue,_this.showErrors,_this.status);
+  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.landmark,_this.point,_this.locationIssue,_this.showErrors,_this.status);
 }
 
 @override
 String toString() {
   final _this = this as RequestCircleState;
-  return 'RequestCircleState(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, landmark: ${_this.landmark}, womenOnly: ${_this.womenOnly}, point: ${_this.point}, locationIssue: ${_this.locationIssue}, showErrors: ${_this.showErrors}, status: ${_this.status})';
+  return 'RequestCircleState(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, landmark: ${_this.landmark}, point: ${_this.point}, locationIssue: ${_this.locationIssue}, showErrors: ${_this.showErrors}, status: ${_this.status})';
 }
 
 
@@ -544,7 +544,7 @@ abstract mixin class $RequestCircleStateCopyWith<$Res>  {
   factory $RequestCircleStateCopyWith(RequestCircleState value, $Res Function(RequestCircleState) _then) = _$RequestCircleStateCopyWithImpl;
 @useResult
 $Res call({
- String name, CircleType type, String city, String landmark, bool womenOnly, GeoPoint? point, LocationFix? locationIssue, bool showErrors, RequestCircleStatus status
+ String name, CircleType type, String city, String landmark, GeoPoint? point, LocationFix? locationIssue, bool showErrors, RequestCircleStatus status
 });
 
 
@@ -561,14 +561,13 @@ class _$RequestCircleStateCopyWithImpl<$Res>
 
 /// Create a copy of RequestCircleState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? landmark = null,Object? womenOnly = null,Object? point = freezed,Object? locationIssue = freezed,Object? showErrors = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? landmark = null,Object? point = freezed,Object? locationIssue = freezed,Object? showErrors = null,Object? status = null,}) {
   return _then(RequestCircleState(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String,landmark: null == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,point: freezed == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
+as String,point: freezed == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
 as GeoPoint?,locationIssue: freezed == locationIssue ? _self.locationIssue : locationIssue // ignore: cast_nullable_to_non_nullable
 as LocationFix?,showErrors: null == showErrors ? _self.showErrors : showErrors // ignore: cast_nullable_to_non_nullable
 as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
@@ -666,10 +665,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  String landmark,  bool womenOnly,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  String landmark,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RequestCircleState() when $default != null:
-return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
+return $default(_that.name,_that.type,_that.city,_that.landmark,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
   return orElse();
 
 }
@@ -687,10 +686,10 @@ return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  String landmark,  bool womenOnly,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  CircleType type,  String city,  String landmark,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)  $default,) {final _that = this;
 switch (_that) {
 case _RequestCircleState():
-return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
+return $default(_that.name,_that.type,_that.city,_that.landmark,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -707,10 +706,10 @@ return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CircleType type,  String city,  String landmark,  bool womenOnly,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  CircleType type,  String city,  String landmark,  GeoPoint? point,  LocationFix? locationIssue,  bool showErrors,  RequestCircleStatus status)?  $default,) {final _that = this;
 switch (_that) {
 case _RequestCircleState() when $default != null:
-return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
+return $default(_that.name,_that.type,_that.city,_that.landmark,_that.point,_that.locationIssue,_that.showErrors,_that.status);case _:
   return null;
 
 }
@@ -722,14 +721,13 @@ return $default(_that.name,_that.type,_that.city,_that.landmark,_that.womenOnly,
 
 
 class _RequestCircleState extends RequestCircleState {
-  const _RequestCircleState({this.name = '', this.type = CircleType.hostel, this.city = '', this.landmark = '', this.womenOnly = false, this.point, this.locationIssue, this.showErrors = false, this.status = const RequestCircleStatus.editing()}): super._();
+  const _RequestCircleState({this.name = '', this.type = CircleType.hostel, this.city = '', this.landmark = '', this.point, this.locationIssue, this.showErrors = false, this.status = const RequestCircleStatus.editing()}): super._();
   
 
 @override@JsonKey() final  String name;
 @override@JsonKey() final  CircleType type;
 @override@JsonKey() final  String city;
 @override@JsonKey() final  String landmark;
-@override@JsonKey() final  bool womenOnly;
 @override final  GeoPoint? point;
 @override final  LocationFix? locationIssue;
 @override@JsonKey() final  bool showErrors;
@@ -745,18 +743,18 @@ _$RequestCircleStateCopyWith<_RequestCircleState> get copyWith => __$RequestCirc
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RequestCircleState&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.womenOnly, womenOnly) || other.womenOnly == womenOnly)&&(identical(other.point, point) || other.point == point)&&(identical(other.locationIssue, locationIssue) || other.locationIssue == locationIssue)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RequestCircleState&&(identical(other.name, name) || other.name == name)&&(identical(other.type, type) || other.type == type)&&(identical(other.city, city) || other.city == city)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.point, point) || other.point == point)&&(identical(other.locationIssue, locationIssue) || other.locationIssue == locationIssue)&&(identical(other.showErrors, showErrors) || other.showErrors == showErrors)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,name,type,city,landmark,womenOnly,point,locationIssue,showErrors,status);
+    return Object.hash(runtimeType,name,type,city,landmark,point,locationIssue,showErrors,status);
 }
 
 @override
 String toString() {
-    return 'RequestCircleState(name: $name, type: $type, city: $city, landmark: $landmark, womenOnly: $womenOnly, point: $point, locationIssue: $locationIssue, showErrors: $showErrors, status: $status)';
+    return 'RequestCircleState(name: $name, type: $type, city: $city, landmark: $landmark, point: $point, locationIssue: $locationIssue, showErrors: $showErrors, status: $status)';
 }
 
 
@@ -767,7 +765,7 @@ abstract mixin class _$RequestCircleStateCopyWith<$Res> implements $RequestCircl
   factory _$RequestCircleStateCopyWith(_RequestCircleState value, $Res Function(_RequestCircleState) _then) = __$RequestCircleStateCopyWithImpl;
 @override @useResult
 $Res call({
- String name, CircleType type, String city, String landmark, bool womenOnly, GeoPoint? point, LocationFix? locationIssue, bool showErrors, RequestCircleStatus status
+ String name, CircleType type, String city, String landmark, GeoPoint? point, LocationFix? locationIssue, bool showErrors, RequestCircleStatus status
 });
 
 
@@ -784,14 +782,13 @@ class __$RequestCircleStateCopyWithImpl<$Res>
 
 /// Create a copy of RequestCircleState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? type = null,Object? city = null,Object? landmark = null,Object? womenOnly = null,Object? point = freezed,Object? locationIssue = freezed,Object? showErrors = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? type = null,Object? city = null,Object? landmark = null,Object? point = freezed,Object? locationIssue = freezed,Object? showErrors = null,Object? status = null,}) {
   return _then(_RequestCircleState(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String,landmark: null == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
-as String,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,point: freezed == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
+as String,point: freezed == point ? _self.point : point // ignore: cast_nullable_to_non_nullable
 as GeoPoint?,locationIssue: freezed == locationIssue ? _self.locationIssue : locationIssue // ignore: cast_nullable_to_non_nullable
 as LocationFix?,showErrors: null == showErrors ? _self.showErrors : showErrors // ignore: cast_nullable_to_non_nullable
 as bool,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable

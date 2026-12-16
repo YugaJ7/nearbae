@@ -9,18 +9,10 @@ import 'package:nearbae/features/location/domain/location_fix.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Screen for creating a new circle with name, type, city, optional landmark,
-/// current location fix, and (when eligible) the women-only toggle.
+/// and current location fix.
 class RequestCirclePage extends StatefulWidget {
   /// Creates a [RequestCirclePage].
-  const new({
-    required this.canCreateWomenOnly,
-    required this.onCreated,
-    required this.onBack,
-    super.key,
-  });
-
-  /// Whether the signed-in user is eligible to create a women-only circle.
-  final bool canCreateWomenOnly;
+  const new({required this.onCreated, required this.onBack, super.key});
 
   /// Called once the new circle is created.
   final ValueChanged<MyCircle> onCreated;
@@ -228,18 +220,6 @@ class _RequestCirclePageState extends State<RequestCirclePage> {
                     locationErrorText,
                     style: t.captionDefault.copyWith(color: c.textDanger),
                   ),
-                ),
-              ],
-              if (widget.canCreateWomenOnly) ...[
-                const SizedBox(height: NbSpacing.lg),
-                NbToggleCard(
-                  label: l10n.circles_request_women_only_label,
-                  value: state.womenOnly,
-                  onLabel: l10n.circles_women_toggle_on,
-                  offLabel: l10n.circles_women_toggle_off,
-                  onChanged: isBusy
-                      ? null
-                      : (value) => cubit.womenOnlyChanged(value: value),
                 ),
               ],
               if (submitFailure != null) ...[

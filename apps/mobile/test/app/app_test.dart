@@ -20,6 +20,7 @@ import 'package:nearbae/features/circles/domain/circles_repository.dart';
 import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cubit.dart';
 import 'package:nearbae/features/circles/presentation/cubit/join_circle_cubit.dart';
 import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
+import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
@@ -155,7 +156,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Nearbae is getting ready'), findsOneWidget);
+    expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
 
     themeCubit.setMode(ThemeMode.light);
     await tester.pumpAndSettle();
@@ -290,7 +291,6 @@ void main() {
             name: 'Kaveri Hostel',
             type: CircleType.hostel,
             city: 'Bengaluru',
-            womenOnly: false,
             memberCount: 12,
             isMember: false,
           ),

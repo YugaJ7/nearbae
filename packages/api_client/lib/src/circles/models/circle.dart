@@ -33,9 +33,6 @@ class const Circle({
 
   @JsonKey(includeIfNull: false) final String? landmark,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
-
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -72,7 +69,6 @@ class const Circle({
     "type",
     "city",
     "landmark",
-    "womenOnly",
     "memberCount",
     "approxDistanceM",
     "joinByEmail",

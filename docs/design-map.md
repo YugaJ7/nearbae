@@ -23,11 +23,11 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | legal | Terms viewer · Privacy viewer | — | awaiting |
 | legal | Re-accept on version change | — | awaiting |
 | profile_setup | Set up your profile | `Set up your profile.png` | ref |
-| circles | Choose a circle | `Choose a circle.png` | ref |
-| circles | Request a new circle | `Request a new circle.png` | ref |
-| circles | Verify your circle | `Verify your circle.png` | ref |
-| circles | Women-only circle | `Women-only circle.png` | ref |
-| circles | Invite friends (share link) | — | awaiting (built from design-system pieces; awaiting design reference) |
+| circles | Choose a circle | `Choose a circle.png` | v2 (switched off in v1) |
+| circles | Request a new circle | `Request a new circle.png` | v2 (switched off in v1) |
+| circles | Verify your circle | `Verify your circle.png` | v2 (switched off in v1) |
+| circles | Women-only circle | `Women-only circle.png` | **removed** (ADR 0031) |
+| circles | Invite friends (share link) | — | v2 (switched off in v1) |
 | location | Set your location | `Set your location.png` | ref |
 | location | Location off | — | awaiting (built from design-system pieces; awaiting design reference) |
 | home | Home | `Home.png` | ref |
@@ -52,7 +52,7 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | group_order | Ordered | `Group chat · Ordered.png` | ref |
 | group_order | Handover (meeting point, quick replies) | `Group chat · Handover.png` | ref |
 | group_order | Received | `Group chat · Received.png` | ref |
-| group_order | Read-only (48 h) | `Group chat · Read-only.png` | ref |
+| group_order | Read-only (48 h) | `Group chat · Read-only.png` | **removed** (ADR 0031) |
 | group_order | Leave group | `Group chat · Leave group.png` | ref |
 | group_order | Host dropped out, Group full, Find another person | — | awaiting |
 | ratings | Rate the order | `Rate the order.png` | ref |

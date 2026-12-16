@@ -27,20 +27,20 @@ $UserSettingsCopyWith<UserSettings> get copyWith => _$UserSettingsCopyWithImpl<U
 @override
 bool operator ==(Object other) {
   final _this = this as UserSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserSettings&&(identical(other.notifications, _this.notifications) || other.notifications == _this.notifications)&&(identical(other.womenOnlyRadar, _this.womenOnlyRadar) || other.womenOnlyRadar == _this.womenOnlyRadar)&&(identical(other.verifiedOnly, _this.verifiedOnly) || other.verifiedOnly == _this.verifiedOnly)&&(identical(other.theme, _this.theme) || other.theme == _this.theme)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserSettings&&(identical(other.notifications, _this.notifications) || other.notifications == _this.notifications)&&(identical(other.theme, _this.theme) || other.theme == _this.theme)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as UserSettings;
-  return Object.hash(runtimeType,_this.notifications,_this.womenOnlyRadar,_this.verifiedOnly,_this.theme,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.notifications,_this.theme,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as UserSettings;
-  return 'UserSettings(notifications: ${_this.notifications}, womenOnlyRadar: ${_this.womenOnlyRadar}, verifiedOnly: ${_this.verifiedOnly}, theme: ${_this.theme}, additionalProperties: ${_this.additionalProperties})';
+  return 'UserSettings(notifications: ${_this.notifications}, theme: ${_this.theme}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $UserSettingsCopyWith<$Res>  {
   factory $UserSettingsCopyWith(UserSettings value, $Res Function(UserSettings) _then) = _$UserSettingsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) NotificationSettings notifications,@JsonKey(required: true, disallowNullValue: true) bool womenOnlyRadar,@JsonKey(required: true, disallowNullValue: true) bool verifiedOnly,@JsonKey(required: true, disallowNullValue: true, fromJson: UserSettings._read_theme, toJson: UserSettings._write_theme) ThemePreference theme,@JsonKey(readValue: UserSettings._extras, fromJson: UserSettings._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) NotificationSettings notifications,@JsonKey(required: true, disallowNullValue: true, fromJson: UserSettings._read_theme, toJson: UserSettings._write_theme) ThemePreference theme,@JsonKey(readValue: UserSettings._extras, fromJson: UserSettings._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,10 @@ class _$UserSettingsCopyWithImpl<$Res>
 
 /// Create a copy of UserSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? notifications = null,Object? womenOnlyRadar = null,Object? verifiedOnly = null,Object? theme = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? notifications = null,Object? theme = null,Object? additionalProperties = null,}) {
   return _then(UserSettings(
 notifications: null == notifications ? _self.notifications : notifications // ignore: cast_nullable_to_non_nullable
-as NotificationSettings,womenOnlyRadar: null == womenOnlyRadar ? _self.womenOnlyRadar : womenOnlyRadar // ignore: cast_nullable_to_non_nullable
-as bool,verifiedOnly: null == verifiedOnly ? _self.verifiedOnly : verifiedOnly // ignore: cast_nullable_to_non_nullable
-as bool,theme: null == theme ? _self.theme : theme // ignore: cast_nullable_to_non_nullable
+as NotificationSettings,theme: null == theme ? _self.theme : theme // ignore: cast_nullable_to_non_nullable
 as ThemePreference,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));

@@ -18,14 +18,6 @@ class const UserSettings({
   @JsonKey(required: true, disallowNullValue: true)
   required final NotificationSettings notifications,
 
-  /// Only see women's intents (requires `gender == female`).
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnlyRadar,
-
-  /// Only see intents of verified circle members.
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool verifiedOnly,
-
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -41,12 +33,7 @@ class const UserSettings({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$UserSettings {
-  static const _knownKeys = <String>{
-    "notifications",
-    "womenOnlyRadar",
-    "verifiedOnly",
-    "theme",
-  };
+  static const _knownKeys = <String>{"notifications", "theme"};
 
   factory UserSettings.fromJson(Map<String, Object?> json) =>
       _$UserSettingsFromJson(json);

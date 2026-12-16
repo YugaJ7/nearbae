@@ -22,14 +22,12 @@ enum ErrorCodeValue {
   serviceUnavailable("SERVICE_UNAVAILABLE"),
   internalError("INTERNAL_ERROR"),
   invalidUpiId("INVALID_UPI_ID"),
-  womenOnlyNotAllowed("WOMEN_ONLY_NOT_ALLOWED"),
   circleCodeInvalid("CIRCLE_CODE_INVALID"),
   circleAlreadyMember("CIRCLE_ALREADY_MEMBER"),
   emailDomainNoMatch("EMAIL_DOMAIN_NO_MATCH"),
   emailDomainNotAllowed("EMAIL_DOMAIN_NOT_ALLOWED"),
   inviteAttemptsLocked("INVITE_ATTEMPTS_LOCKED"),
   notCircleMember("NOT_CIRCLE_MEMBER"),
-  noVerifiedCircle("NO_VERIFIED_CIRCLE"),
   lastAdmin("LAST_ADMIN"),
   intentAlreadyActive("INTENT_ALREADY_ACTIVE"),
   intentNotActive("INTENT_NOT_ACTIVE"),
@@ -109,9 +107,6 @@ sealed class ErrorCode {
   );
   static const internalError = ErrorCodeKnown(ErrorCodeValue.internalError);
   static const invalidUpiId = ErrorCodeKnown(ErrorCodeValue.invalidUpiId);
-  static const womenOnlyNotAllowed = ErrorCodeKnown(
-    ErrorCodeValue.womenOnlyNotAllowed,
-  );
   static const circleCodeInvalid = ErrorCodeKnown(
     ErrorCodeValue.circleCodeInvalid,
   );
@@ -128,9 +123,6 @@ sealed class ErrorCode {
     ErrorCodeValue.inviteAttemptsLocked,
   );
   static const notCircleMember = ErrorCodeKnown(ErrorCodeValue.notCircleMember);
-  static const noVerifiedCircle = ErrorCodeKnown(
-    ErrorCodeValue.noVerifiedCircle,
-  );
   static const lastAdmin = ErrorCodeKnown(ErrorCodeValue.lastAdmin);
   static const intentAlreadyActive = ErrorCodeKnown(
     ErrorCodeValue.intentAlreadyActive,

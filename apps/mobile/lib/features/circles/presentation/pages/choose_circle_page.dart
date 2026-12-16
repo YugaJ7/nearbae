@@ -7,15 +7,14 @@ import 'package:nearbae/features/circles/domain/circle.dart';
 import 'package:nearbae/features/circles/presentation/bloc/circle_search_bloc.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
-/// Screen for searching and selecting a circle, jumping to women-only circles,
-/// requesting a new circle, or skipping circle selection.
+/// Screen for searching and selecting a circle, requesting a new circle,
+/// or skipping circle selection.
 class ChooseCirclePage extends StatefulWidget {
   /// Creates a [ChooseCirclePage].
   const new({
     required this.onSkip,
     required this.onCircleSelected,
     required this.onRequestCircle,
-    required this.onWomenOnly,
     required this.onBack,
     super.key,
   });
@@ -28,9 +27,6 @@ class ChooseCirclePage extends StatefulWidget {
 
   /// Called when the user chooses to request a new circle.
   final VoidCallback onRequestCircle;
-
-  /// Called when the user taps the women-only circle card.
-  final VoidCallback onWomenOnly;
 
   /// Called when the user taps the back button.
   final VoidCallback onBack;
@@ -150,13 +146,6 @@ class _ChooseCirclePageState extends State<ChooseCirclePage> {
                   ),
                 ),
               },
-              const SizedBox(height: NbSpacing.md),
-              NbCircleTile(
-                icon: NbIcons.shieldCheck,
-                title: l10n.circles_choose_women_title,
-                subtitle: l10n.circles_choose_women_subtitle,
-                onTap: widget.onWomenOnly,
-              ),
               if (!isEmpty) ...[
                 const SizedBox(height: NbSpacing.sm),
                 NbButton(
@@ -205,7 +194,7 @@ class _CircleResultTile extends StatelessWidget {
         : baseSubtitle;
 
     return NbCircleTile(
-      icon: circle.womenOnly ? NbIcons.shieldCheck : NbIcons.users,
+      icon: NbIcons.users,
       title: circle.name,
       subtitle: subtitle,
       badge: isMember ? l10n.circles_choose_member_badge : null,

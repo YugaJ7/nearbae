@@ -20,8 +20,6 @@ IntentCreateRequest _$IntentCreateRequestFromJson(Map<String, dynamic> json) {
       'radiusM',
       'location',
       'landmark',
-      'circleOnly',
-      'womenOnly',
     ],
     requiredKeys: const [
       'mode',
@@ -30,8 +28,6 @@ IntentCreateRequest _$IntentCreateRequestFromJson(Map<String, dynamic> json) {
       'amountInr',
       'radiusM',
       'location',
-      'circleOnly',
-      'womenOnly',
     ],
     disallowNullValues: const [
       'mode',
@@ -44,8 +40,6 @@ IntentCreateRequest _$IntentCreateRequestFromJson(Map<String, dynamic> json) {
       'radiusM',
       'location',
       'landmark',
-      'circleOnly',
-      'womenOnly',
     ],
   );
   return IntentCreateRequest(
@@ -64,8 +58,6 @@ IntentCreateRequest _$IntentCreateRequestFromJson(Map<String, dynamic> json) {
     radiusM: IntentCreateRequest._read_radiusM(json['radiusM']),
     location: GeoPointInput.fromJson(json['location'] as Map<String, dynamic>),
     landmark: json['landmark'] as String?,
-    circleOnly: json['circleOnly'] as bool,
-    womenOnly: json['womenOnly'] as bool,
   );
 }
 
@@ -89,6 +81,4 @@ Map<String, dynamic> _$IntentCreateRequestToJson(
   'radiusM': ?IntentCreateRequest._write_radiusM(instance.radiusM),
   'location': instance.location.toJson(),
   'landmark': ?instance.landmark,
-  'circleOnly': instance.circleOnly,
-  'womenOnly': instance.womenOnly,
 };

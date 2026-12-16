@@ -12,7 +12,6 @@ Me _buildMe({
   Avatar avatar = const Avatar(type: AvatarType.initial, value: 'teal'),
   String? upiId = 'asha@upi',
   bool verified = true,
-  bool womenOnlyRadar = false,
 }) => Me(
   id: ObjectId(id),
   email: email,
@@ -27,16 +26,14 @@ Me _buildMe({
     ordersPooled: 3,
     feesSavedInr: Inr(120),
   ),
-  settings: UserSettings(
-    notifications: const NotificationSettings(
+  settings: const UserSettings(
+    notifications: NotificationSettings(
       nearbyOrders: true,
       requests: true,
       orderUpdates: true,
       orderRuns: true,
       messages: true,
     ),
-    womenOnlyRadar: womenOnlyRadar,
-    verifiedOnly: false,
     theme: ThemePreference.system,
   ),
   status: UserStatus.active,
@@ -60,11 +57,6 @@ void main() {
           verified: true,
         ),
       );
-    });
-
-    test('maps womenOnlyRadar true from settings', () {
-      final user = _buildMe(womenOnlyRadar: true).toDomain();
-      expect(user.womenOnlyRadar, isTrue);
     });
 
     test('maps nullable fields as null', () {

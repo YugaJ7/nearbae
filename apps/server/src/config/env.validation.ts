@@ -1,3 +1,8 @@
+import {
+  DEFAULT_INTENT_LOCATION_FUZZ_M,
+  MAX_INTENT_LOCATION_FUZZ_M,
+} from '../intents/location-fuzz';
+
 /**
  * Typed, fail-closed validation of the server environment (SPEC §6.2, ADR 0025 rule 1).
  * Error messages name the offending keys but never echo their values (they may be secrets).
@@ -21,6 +26,10 @@ export interface Env {
   readonly APP_CHECK_ENFORCE: boolean;
   readonly DEFAULT_FEE_SAVED_INR: number;
   readonly ENABLE_DEV_ROUTES: boolean;
+  /** Feature switch for circles (ADR 0031); defaults to false. */
+  readonly CIRCLES_ENABLED: boolean;
+  /** Max random offset in metres applied to stored intent locations (ADR 0031 #15). */
+  readonly INTENT_LOCATION_FUZZ_M: number;
   readonly ADMIN_UIDS: readonly string[];
   /** True when the `RENDER` env var is present (set by Render on every service). */
   readonly RENDER: boolean;
@@ -246,6 +255,13 @@ export function validateEnv(raw: Raw): Env {
       Number.MAX_SAFE_INTEGER,
     ),
     ENABLE_DEV_ROUTES: read.boolean('ENABLE_DEV_ROUTES', false),
+    CIRCLES_ENABLED: read.boolean('CIRCLES_ENABLED', false),
+    INTENT_LOCATION_FUZZ_M: read.integer(
+      'INTENT_LOCATION_FUZZ_M',
+      DEFAULT_INTENT_LOCATION_FUZZ_M,
+      0,
+      MAX_INTENT_LOCATION_FUZZ_M,
+    ),
     ADMIN_UIDS: parseCsv(readString(raw, 'ADMIN_UIDS')),
     RENDER: readString(raw, 'RENDER') !== undefined,
   };

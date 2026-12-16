@@ -9,4 +9,6 @@ module.exports = {
   globalTeardown: '<rootDir>/support/global-teardown.ts',
   setupFiles: ['<rootDir>/support/test-env.ts'],
   testTimeout: 120000,
+  // Suites share one in-memory DB and wipe collections in beforeEach: run them one at a time.
+  maxWorkers: 1,
 };

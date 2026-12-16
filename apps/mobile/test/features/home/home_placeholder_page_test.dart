@@ -6,11 +6,14 @@ import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
+import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
+import 'package:nearbae/features/circles/presentation/widgets/join_circle_prompt.dart';
 import 'package:nearbae/features/home/presentation/pages/home_placeholder_page.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
+import 'package:nearbae/features/session/domain/session_user.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
@@ -60,7 +63,7 @@ void main() {
     HydratedBloc.storage = null;
   });
 
-  Widget buildSubject({double textScale = 1.0}) {
+  Widget buildSubject({double textScale = 1.0, bool circlesEnabled = false}) {
     return MultiBlocProvider(
       providers: [
         BlocProvider<ThemeCubit>.value(value: themeCubit),
@@ -76,7 +79,7 @@ void main() {
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: NbTextScaleClamp(child: child!),
         ),
-        home: const HomePlaceholderPage(),
+        home: HomePlaceholderPage(circlesEnabled: circlesEnabled),
       ),
     );
   }
@@ -176,5 +179,57 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('JoinCirclePrompt visibility', () {
+    const account = AuthAccount(
+      uid: 'uid-1',
+      email: 'a@example.com',
+      emailVerified: true,
+    );
+    const unverifiedUser = SessionUser(
+      id: 'u1',
+      email: 'a@example.com',
+      verified: false,
+    );
+
+    setUp(() {
+      when(() => authRepo.currentAccount).thenReturn(account);
+      when(() => sessionRepo.startSession()).thenAnswer(
+        (_) async => const Ok(
+          SessionStart(
+            user: unverifiedUser,
+            onboarding: OnboardingStatus(
+              needsLegal: false,
+              needsProfile: false,
+              needsCircle: true,
+            ),
+            isNewUser: false,
+          ),
+        ),
+      );
+    });
+
+    testWidgets('hides JoinCirclePrompt when circlesEnabled is false', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildSubject());
+      accountController.add(account);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(JoinCirclePrompt), findsNothing);
+    });
+
+    testWidgets('shows JoinCirclePrompt when circlesEnabled is true', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildSubject(circlesEnabled: true));
+      accountController.add(account);
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(JoinCirclePrompt), findsOneWidget);
+    });
   });
 }

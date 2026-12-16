@@ -62,8 +62,6 @@ describe('UsersRepository (MongoDB)', () => {
           order_runs: true,
           messages: true,
         },
-        womenOnlyRadar: false,
-        verifiedOnly: false,
         theme: 'system',
       },
       moderation: { openReportCount: 0, hiddenFromNearby: false },
@@ -134,5 +132,32 @@ describe('UsersRepository (MongoDB)', () => {
     await expect(
       users.create({ ...newUser('uid-g'), gender: 'unknown' as unknown as 'other' }),
     ).rejects.toThrow(/gender/);
+  });
+
+  it('reads stored documents that still contain extra legacy settings fields without throwing', async () => {
+    await users.collection.insertOne({
+      ...newUser('uid-legacy'),
+      status: 'active',
+      stats: { ratingUp: 0, ratingDown: 0, ordersPooled: 0, feesSavedInr: 0 },
+      settings: {
+        notifications: {
+          nearby_orders: true,
+          requests: true,
+          order_updates: true,
+          order_runs: true,
+          messages: true,
+        },
+        legacyRemovedSetting: true,
+        theme: 'system',
+      },
+      moderation: { openReportCount: 0, hiddenFromNearby: false },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await expect(repository.findByFirebaseUid('uid-legacy')).resolves.toMatchObject({
+      firebaseUid: 'uid-legacy',
+      settings: { theme: 'system' },
+    });
   });
 });

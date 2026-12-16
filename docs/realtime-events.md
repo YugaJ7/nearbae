@@ -99,7 +99,7 @@ Admin suspension and account deletion also emit `session.revoked` and disconnect
 - **Background (`paused`):** disconnect after a **10 s grace period**. While the app is backgrounded, delivery is FCM only.
   - "Has a live socket" therefore roughly means "the app is in the foreground". The server uses this for message pushes (§3.6).
   - It also stops idle phones keeping the Render instance awake.
-- **Background waiting** (the Nearby "wait in background" state) does **not** keep a socket. It relies on `request.incoming` FCM, which is high priority.
+- **Background waiting** (the Nearby "wait in background" state) does **not** keep a socket and uses no foreground service. The intent stays live. It relies on `request.incoming` FCM, which is high priority and ships in Phase 5 (ADR 0031 #10).
 
 ### 2.6 Render free tier
 
@@ -168,9 +168,10 @@ Summary:
 - Intent `— → active` → `added`.
 - `active → active` edit → `updated`.
 - `active → matched | cancelled | expired` → `removed`. See [state-machines §1](state-machines.md#1-intent).
+- `removed` is also sent when an edit (`PATCH /v1/intents/{id}`: smaller radius, new location, …) drops a viewer who could see the intent before the edit; those viewers get `removed`, the others `updated`. An intent that expired before the sweeper ran and is closed when its owner posts again also sends `removed`.
 - `removed` is also sent when visibility changes: a block in either direction, the author joins a group with the viewer, the viewer's request to the author ended `declined` or `expired`, or auto-hide after 3 reports.
 
-**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 100 m, `status: active`). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, circle-only, women-only, `womenOnlyRadar`, `verifiedOnly`, hidden targets). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
+**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 500 m, `status: active`). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, people already in a group together, hidden targets, moderation; ADR 0031 removed circle-only, women-only, `womenOnlyRadar` and `verifiedOnly`). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
 
 ```ts
 type NearbyOp = 'added'|'updated'|'removed'|'resync';
@@ -185,11 +186,9 @@ interface NearbyPerson {        // same shape as the items of GET /v1/nearby
   amountInr: number;
   cartValueInr: number | null;
   freeDeliveryGapInr: number | null;  // poster's own threshold − cartValueInr, when both set (ADR 0026)
-  distanceM: number;            // rounded to 5 m, minimum 5. No coordinates or bearing, ever
+  distanceM: number;            // rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). No coordinates or bearing, ever
   landmark: string | null;
-  circleName: string | null;
-  circleOnly: boolean;
-  womenOnly: boolean;
+  circleName: string | null;    // always null in v1 (circles off, ADR 0031)
   postedAt: string;
   expiresAt: string;
 }
@@ -207,14 +206,15 @@ interface NearbyChanged {
     "person": { "intentId": "675f…a1",
       "user": { "id": "675e…19", "name": "Neha", "avatar": {"type":"initial","value":"teal"}, "ratingUp": 12, "ratingDown": 0, "verifiedCircleName": "ABES Girls Hostel B" },
       "mode": "ordering", "platform": "blinkit", "samePlatform": true, "itemName": "Maggi + Coke", "amountInr": 60,
-      "cartValueInr": 120, "freeDeliveryGapInr": 79, "distanceM": 25, "landmark": "Gate 2", "circleName": "ABES Girls Hostel B",
-      "circleOnly": false, "womenOnly": false, "postedAt": "2026-12-08T21:14:02Z", "expiresAt": "2026-12-08T21:44:02Z" } } }
+      "cartValueInr": 120, "freeDeliveryGapInr": 79, "distanceM": 25, "landmark": "Gate 2", "circleName": null,
+      "postedAt": "2026-12-08T21:14:02Z", "expiresAt": "2026-12-08T21:44:02Z" } } }
 ```
 
 **Client:**
 - Upsert or remove in the list, then sort with the §13 comparator: same platform → closest → most recent.
 - The radar computes display positions locally from `distanceM`, plus a bearing derived from a per-intent random seed and jitter. **It is never a real direction.**
 - On `resync`, call `GET /v1/nearby`.
+- **Poll fallback (ADR 0031 #9):** while the Nearby screen is open and the socket is not connected, call `GET /v1/nearby` every **15 s**. Stop polling as soon as the socket connects (the connect resync replaces it).
 
 **Rate limits:**
 - Coalesce per (viewer, intent) over **2 s**, keeping the last state.
@@ -520,7 +520,8 @@ interface SessionRevoked { reason: 'token_expired'|'suspended'|'deleted'|'replac
 | state-machines § | Transition | Events |
 |---|---|---|
 | §1 Intent | create / edit | `nearby.changed` (added/updated) |
-| §1 Intent | renew | `intent.updated` (renewed) |
+| §1 Intent | edit | `nearby.changed` (updated) to viewers who still qualify, (removed) to viewers the edit dropped |
+| §1 Intent | renew | `intent.updated` (renewed) + `nearby.changed` (updated, new `expiresAt`) |
 | §1 Intent | expiry notice | `intent.updated` (expiring) + FCM |
 | §1 Intent | `→ expired` | `intent.updated` (expired) + FCM, `nearby.changed` (removed), `request.updated` (cancelled, `intent_ended`) for pending ones |
 | §1 Intent | `→ cancelled` / `→ matched` | `nearby.changed` (removed), `intent.updated` |
@@ -589,7 +590,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 - **Socket:** coalesced over 2 s per (viewer, intent); at most 30 events per minute per viewer, then `resync` (§3.1).
 - **FCM "someone nearby started ordering":** at most **1 per viewer per 15 min**. Only viewers with an active intent, the category enabled and no live socket.
 - **Privacy:**
-  - `distanceM` is rounded to **5 m** (minimum 5). The 5 m rounding is an accepted risk (ADR).
+  - `distanceM` is rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). The 5 m rounding at short range is an accepted risk (ADR).
   - Payloads never include coordinates, bearing, raw distance, gender, email or UPI ID.
   - The radar position is synthetic on the client.
 - Blocked users never appear in either direction. A new block immediately emits `nearby.changed {removed}` to both sides.
@@ -716,7 +717,7 @@ The default title for every push is the app name (`notif_title_default` = "Nearb
   5. Token expiry: with a fake `exp = now + 1 s`, expect `session.revoked {token_expired}` and then a disconnect.
   6. The socket event and the FCM fake share the same `eventId`. FCM is skipped when a live socket exists for the message and nearby rules.
   7. Nearby coalescing (2 s) and the 15 min push limit, using fake timers.
-  8. Visibility: blocked, women-only, circle-only and mutual-radius pairs never receive `nearby.changed` about each other.
+  8. Visibility: blocked, same-group, hidden and mutual-radius pairs never receive `nearby.changed` about each other.
   9. Leaving a group triggers the final `group.updated` and then no further group events.
 - **Contract test:** every emitted payload is validated with Ajv against the JSON Schemas exported from `docs/api/openapi.yaml` components plus the `Rt*` envelope schemas.
 

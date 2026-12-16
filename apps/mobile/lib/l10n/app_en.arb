@@ -118,7 +118,7 @@
   "@onboarding_safely_title": {
     "description": "Headline on the third onboarding page about safety and trust."
   },
-  "onboarding_safely_body": "Join a verified or women-only circle. Agree on payment first and meet at a shared spot.",
+  "onboarding_safely_body": "Join a verified circle. Agree on payment first and meet at a shared spot.",
   "@onboarding_safely_body": {
     "description": "Body copy on the third onboarding page explaining safe pooling practices."
   },
@@ -400,7 +400,7 @@
   "@profile_setup_gender_required": {
     "description": "Validation error shown when no gender option is selected."
   },
-  "profile_setup_gender_help": "Gender is used for women-only circle eligibility.",
+  "profile_setup_gender_help": "Helps keep your profile complete. You can choose Prefer not to say.",
   "@profile_setup_gender_help": {
     "description": "Helper text explaining why gender is asked on profile setup."
   },
@@ -489,14 +489,6 @@
   "circles_choose_member_badge": "Member",
   "@circles_choose_member_badge": {
     "description": "Badge shown on a circle tile when the current user is already a member."
-  },
-  "circles_choose_women_title": "Women-only circle",
-  "@circles_choose_women_title": {
-    "description": "Title of the women-only circle entry tile on the Choose a circle screen."
-  },
-  "circles_choose_women_subtitle": "Visible to verified members only",
-  "@circles_choose_women_subtitle": {
-    "description": "Subtitle of the women-only circle entry tile on the Choose a circle screen."
   },
   "circles_choose_privacy_note": "Your exact address stays private before a match.",
   "@circles_choose_privacy_note": {
@@ -592,10 +584,6 @@
   "@circles_request_use_location": {
     "description": "Button label to capture the device's current location for the new circle."
   },
-  "circles_request_women_only_label": "Women-only circle",
-  "@circles_request_women_only_label": {
-    "description": "Toggle label allowing eligible female users to create a women-only circle."
-  },
   "circles_request_privacy_note": "Only people with your invite code can join.",
   "@circles_request_privacy_note": {
     "description": "Privacy note explaining who can join a newly created circle."
@@ -645,50 +633,6 @@
   "circles_verify_submit": "Verify & join",
   "@circles_verify_submit": {
     "description": "Primary submit button on the Verify your circle screen."
-  },
-  "circles_women_header": "Women-only circle",
-  "@circles_women_header": {
-    "description": "Header bar title on the Women-only circle screen."
-  },
-  "circles_women_title": "Choose who can see you.",
-  "@circles_women_title": {
-    "description": "Headline on the Women-only circle screen."
-  },
-  "circles_women_body": "When women-only mode is on, your intent is visible only to verified women in your circle.",
-  "@circles_women_body": {
-    "description": "Supporting copy explaining how women-only search visibility works."
-  },
-  "circles_women_search_label": "Women-only search",
-  "@circles_women_search_label": {
-    "description": "Label for the women-only search visibility toggle."
-  },
-  "circles_women_toggle_on": "On",
-  "@circles_women_toggle_on": {
-    "description": "State label shown when women-only search is enabled."
-  },
-  "circles_women_toggle_off": "Off",
-  "@circles_women_toggle_off": {
-    "description": "State label shown when women-only search is disabled."
-  },
-  "circles_women_footnote": "Matching never shares your room or exact pin.",
-  "@circles_women_footnote": {
-    "description": "Privacy footnote beneath the women-only search toggle."
-  },
-  "circles_women_code_label": "Women-only circle invite code",
-  "@circles_women_code_label": {
-    "description": "Label for the invite code input field on the Women-only circle screen."
-  },
-  "circles_women_code_hint": "e.g. 7KQ2M9XR",
-  "@circles_women_code_hint": {
-    "description": "Placeholder hint showing an example 8-character Crockford base32 invite code for a women-only circle."
-  },
-  "circles_women_submit": "Verify & join",
-  "@circles_women_submit": {
-    "description": "Primary submit button on the Women-only circle screen."
-  },
-  "circles_women_eligibility_note": "Only available when your profile gender is Woman.",
-  "@circles_women_eligibility_note": {
-    "description": "Note shown explaining who is eligible for women-only circles and search."
   },
   "circles_invite_title": "Invite neighbours",
   "@circles_invite_title": {
@@ -862,10 +806,6 @@
   "@error_circle_already_member": {
     "description": "Error message when the user tries to join a circle they already belong to."
   },
-  "error_women_only_not_allowed": "Only available when your profile gender is Woman.",
-  "@error_women_only_not_allowed": {
-    "description": "Error message when a user ineligible for women-only circles or search attempts to access them."
-  },
   "error_email_domain_no_match": "Your email domain doesn’t match a circle yet.",
   "@error_email_domain_no_match": {
     "description": "Error message when joining a circle by email domain finds no matching circle."
@@ -893,5 +833,665 @@
   "error_unknown": "Something went wrong. Please try again.",
   "@error_unknown": {
     "description": "Fallback error message for unexpected failures."
+  },
+  "error_intent_required": "Post what you need first to see neighbours nearby.",
+  "@error_intent_required": {
+    "description": "Error message when Nearby is accessed without an active intent."
+  },
+  "error_intent_already_active": "You already have an active post.",
+  "@error_intent_already_active": {
+    "description": "Error message when creating an intent while one is already active."
+  },
+  "error_intent_not_active": "This post is no longer active.",
+  "@error_intent_not_active": {
+    "description": "Error message when acting on an intent that has already ended."
+  },
+  "error_onboarding_incomplete": "Finish setting up your profile first.",
+  "@error_onboarding_incomplete": {
+    "description": "Error message when the user must complete onboarding before using the feature."
+  },
+  "nearby_distance_approx": "~{meters} m",
+  "@nearby_distance_approx": {
+    "description": "Approximate distance in metres shown on neighbour list rows.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "28"
+      }
+    }
+  },
+  "nearby_distance_away": "~{meters} m away",
+  "@nearby_distance_away": {
+    "description": "Approximate distance in metres shown on radar blip tags; the tilde marks it as rounded (§13).",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "28"
+      }
+    }
+  },
+  "nearby_range_within": "Within {meters} m",
+  "@nearby_range_within": {
+    "description": "Badge label showing the current Nearby search radius in metres.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "50"
+      }
+    }
+  },
+  "nearby_range_step": "{meters} m",
+  "@nearby_range_step": {
+    "description": "Distance chip label in metres on the intent sheet.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "50"
+      }
+    }
+  },
+  "nearby_time_left_minutes": "Live for {minutes} more min",
+  "@nearby_time_left_minutes": {
+    "description": "Remaining live time label in minutes on the live intent strip.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "24"
+      }
+    }
+  },
+  "nearby_time_left_less_than_minute": "Live for < 1 min",
+  "@nearby_time_left_less_than_minute": {
+    "description": "Remaining live time label when less than one minute remains."
+  },
+  "nearby_amount_inr": "₹{amount}",
+  "@nearby_amount_inr": {
+    "description": "Formatted Indian rupee amount.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "example": "58"
+      }
+    }
+  },
+  "nearby_free_delivery_gap": "₹{amount} to go",
+  "@nearby_free_delivery_gap": {
+    "description": "Remaining amount needed to reach free delivery on a neighbour's cart.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "example": "39"
+      }
+    }
+  },
+  "intent_sheet_title": "What do you need?",
+  "@intent_sheet_title": {
+    "description": "Title of the bottom sheet for creating a new live intent."
+  },
+  "intent_sheet_edit_title": "Edit your post",
+  "@intent_sheet_edit_title": {
+    "description": "Title of the bottom sheet when editing an existing live intent."
+  },
+  "intent_sheet_ttl_note": "Visible nearby for 30 minutes.",
+  "@intent_sheet_ttl_note": {
+    "description": "Helper note under the intent sheet title explaining the 30-minute visibility window."
+  },
+  "intent_sheet_mode_label": "What are you doing?",
+  "@intent_sheet_mode_label": {
+    "description": "Section label above the Need an item / I'm ordering selector."
+  },
+  "intent_sheet_mode_need_item": "Need an item",
+  "@intent_sheet_mode_need_item": {
+    "description": "Intent mode chip label when the user needs an item."
+  },
+  "intent_sheet_mode_ordering": "I’m ordering",
+  "@intent_sheet_mode_ordering": {
+    "description": "Intent mode chip label when the user is placing an order."
+  },
+  "intent_sheet_platform_label": "Platform",
+  "@intent_sheet_platform_label": {
+    "description": "Section label above the delivery platform chips."
+  },
+  "intent_sheet_platform_blinkit": "Blinkit",
+  "@intent_sheet_platform_blinkit": {
+    "description": "Delivery platform name for Blinkit."
+  },
+  "intent_sheet_platform_zepto": "Zepto",
+  "@intent_sheet_platform_zepto": {
+    "description": "Delivery platform name for Zepto."
+  },
+  "intent_sheet_platform_instamart": "Instamart",
+  "@intent_sheet_platform_instamart": {
+    "description": "Delivery platform name for Swiggy Instamart."
+  },
+  "intent_sheet_platform_flipkart_minutes": "Flipkart Minutes",
+  "@intent_sheet_platform_flipkart_minutes": {
+    "description": "Delivery platform name for Flipkart Minutes."
+  },
+  "intent_sheet_platform_bigbasket": "bigbasket",
+  "@intent_sheet_platform_bigbasket": {
+    "description": "Delivery platform name for bigbasket."
+  },
+  "intent_sheet_platform_amazon_now": "Amazon Now",
+  "@intent_sheet_platform_amazon_now": {
+    "description": "Delivery platform name for Amazon Now."
+  },
+  "intent_sheet_item_label": "Item",
+  "@intent_sheet_item_label": {
+    "description": "Label for the item name text field on the intent sheet."
+  },
+  "intent_sheet_item_hint": "e.g. Cold coffee",
+  "@intent_sheet_item_hint": {
+    "description": "Placeholder hint inside the item name text field."
+  },
+  "intent_sheet_item_error": "Enter what you need (up to 60 characters).",
+  "@intent_sheet_item_error": {
+    "description": "Validation error shown when the item name is empty or too long."
+  },
+  "intent_sheet_amount_label": "Your share (approx.)",
+  "@intent_sheet_amount_label": {
+    "description": "Label for the approximate item share amount field."
+  },
+  "intent_sheet_amount_hint": "e.g. 58",
+  "@intent_sheet_amount_hint": {
+    "description": "Placeholder hint inside the approximate amount field."
+  },
+  "intent_sheet_amount_error": "Enter an amount between ₹1 and ₹1,00,000.",
+  "@intent_sheet_amount_error": {
+    "description": "Validation error shown when the item amount is missing or out of range."
+  },
+  "intent_sheet_cart_value_label": "Current cart · Optional",
+  "@intent_sheet_cart_value_label": {
+    "description": "Label for the optional current cart value field when ordering."
+  },
+  "intent_sheet_cart_value_hint": "e.g. 140",
+  "@intent_sheet_cart_value_hint": {
+    "description": "Placeholder hint inside the optional current cart value field."
+  },
+  "intent_sheet_cart_value_error": "Enter a valid amount.",
+  "@intent_sheet_cart_value_error": {
+    "description": "Validation error shown when an optional INR amount field is negative."
+  },
+  "intent_sheet_threshold_label": "Free delivery at · Optional",
+  "@intent_sheet_threshold_label": {
+    "description": "Label for the optional free-delivery threshold field."
+  },
+  "intent_sheet_threshold_hint": "e.g. 199",
+  "@intent_sheet_threshold_hint": {
+    "description": "Placeholder hint inside the optional free-delivery threshold field."
+  },
+  "intent_sheet_delivery_fee_label": "Delivery fee · Optional",
+  "@intent_sheet_delivery_fee_label": {
+    "description": "Label for the optional delivery fee field."
+  },
+  "intent_sheet_delivery_fee_hint": "e.g. 30",
+  "@intent_sheet_delivery_fee_hint": {
+    "description": "Placeholder hint inside the optional delivery fee field."
+  },
+  "intent_sheet_landmark_label": "Landmark · Optional",
+  "@intent_sheet_landmark_label": {
+    "description": "Label for the optional landmark field on the intent sheet."
+  },
+  "intent_sheet_landmark_hint": "e.g. Main gate",
+  "@intent_sheet_landmark_hint": {
+    "description": "Placeholder hint inside the optional landmark field."
+  },
+  "intent_sheet_radius_label": "Distance",
+  "@intent_sheet_radius_label": {
+    "description": "Section label above the scan distance chips on the intent sheet."
+  },
+  "intent_sheet_move_location_label": "Update my location",
+  "@intent_sheet_move_location_label": {
+    "description": "Toggle label when editing an intent to also refresh device location."
+  },
+  "intent_sheet_move_location_subtitle": "Use your current spot for this post",
+  "@intent_sheet_move_location_subtitle": {
+    "description": "Helper subtitle for the update my location toggle."
+  },
+  "intent_sheet_submit_create": "Find neighbours",
+  "@intent_sheet_submit_create": {
+    "description": "Primary submit button label when posting a new intent."
+  },
+  "intent_sheet_submit_edit": "Save changes",
+  "@intent_sheet_submit_edit": {
+    "description": "Primary submit button label when editing an active intent."
+  },
+  "intent_sheet_fixing_location": "Getting your location…",
+  "@intent_sheet_fixing_location": {
+    "description": "Status message shown while obtaining a fresh location fix before posting."
+  },
+  "intent_sheet_submitting": "Posting…",
+  "@intent_sheet_submitting": {
+    "description": "Status message shown while submitting the intent to the server."
+  },
+  "intent_sheet_throttled_seconds": "Try again in {seconds} s",
+  "@intent_sheet_throttled_seconds": {
+    "description": "Rate-limit notice showing remaining wait time in seconds.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "25"
+      }
+    }
+  },
+  "intent_sheet_throttled_minutes": "Try again in {minutes} min",
+  "@intent_sheet_throttled_minutes": {
+    "description": "Rate-limit notice showing remaining wait time in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "intent_sheet_fallback_title": "Use your saved place?",
+  "@intent_sheet_fallback_title": {
+    "description": "Title of the saved-location fallback prompt when fresh GPS fix fails."
+  },
+  "intent_sheet_fallback_body": "We couldn’t get a fresh GPS fix. Post using {landmark}?",
+  "@intent_sheet_fallback_body": {
+    "description": "Body of the saved-location fallback prompt naming the saved landmark.",
+    "placeholders": {
+      "landmark": {
+        "type": "String",
+        "example": "Hostel C gate"
+      }
+    }
+  },
+  "intent_sheet_fallback_body_no_landmark": "We couldn’t get a fresh GPS fix. Post using your last saved place?",
+  "@intent_sheet_fallback_body_no_landmark": {
+    "description": "Body of the saved-location fallback prompt when no landmark label is saved."
+  },
+  "intent_sheet_fallback_confirm": "Use saved place",
+  "@intent_sheet_fallback_confirm": {
+    "description": "Confirm button label on the saved-location fallback prompt."
+  },
+  "intent_sheet_location_failed_title": "Couldn’t get your location",
+  "@intent_sheet_location_failed_title": {
+    "description": "Title of the location failure banner/card on the intent sheet."
+  },
+  "intent_sheet_location_failed_service_off": "Turn on device location services and try again.",
+  "@intent_sheet_location_failed_service_off": {
+    "description": "Explanation when device location services are disabled."
+  },
+  "intent_sheet_location_failed_denied": "Allow location permission to find neighbours near you.",
+  "@intent_sheet_location_failed_denied": {
+    "description": "Explanation when location permission was denied."
+  },
+  "intent_sheet_location_failed_denied_forever": "Location permission is off. Open settings to allow it.",
+  "@intent_sheet_location_failed_denied_forever": {
+    "description": "Explanation when location permission is permanently denied."
+  },
+  "intent_sheet_location_failed_timeout": "Location took too long. Check your signal and try again.",
+  "@intent_sheet_location_failed_timeout": {
+    "description": "Explanation when obtaining a fresh location fix timed out."
+  },
+  "intent_sheet_blocked_already_in_group": "You’re already in an active group.",
+  "@intent_sheet_blocked_already_in_group": {
+    "description": "Message shown when the user cannot post because they are already in an active group."
+  },
+  "intent_strip_need_item": "You need {itemName} · {amount}",
+  "@intent_strip_need_item": {
+    "description": "Headline on the live intent strip when the user needs an item.",
+    "placeholders": {
+      "itemName": {
+        "type": "String",
+        "example": "Cold coffee"
+      },
+      "amount": {
+        "type": "String",
+        "example": "₹58"
+      }
+    }
+  },
+  "intent_strip_ordering": "You’re ordering {itemName} · {amount}",
+  "@intent_strip_ordering": {
+    "description": "Headline on the live intent strip when the user is ordering.",
+    "placeholders": {
+      "itemName": {
+        "type": "String",
+        "example": "Cold coffee"
+      },
+      "amount": {
+        "type": "String",
+        "example": "₹58"
+      }
+    }
+  },
+  "intent_strip_platform_line": "{platform} · {timeLeft}",
+  "@intent_strip_platform_line": {
+    "description": "Subtitle on the live intent strip combining platform and time left.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      },
+      "timeLeft": {
+        "type": "String",
+        "example": "Live for 24 more min"
+      }
+    }
+  },
+  "intent_strip_expiring_soon": "Expiring in {minutes} min",
+  "@intent_strip_expiring_soon": {
+    "description": "Badge text when the live intent is expiring soon.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "intent_strip_edit": "Edit",
+  "@intent_strip_edit": {
+    "description": "Action button on the live intent strip to edit the active post."
+  },
+  "intent_strip_stop": "Stop",
+  "@intent_strip_stop": {
+    "description": "Action button on the live intent strip to stop the active post."
+  },
+  "intent_strip_stop_confirm_title": "Stop searching?",
+  "@intent_strip_stop_confirm_title": {
+    "description": "Confirmation dialog title when stopping a live intent."
+  },
+  "intent_strip_stop_confirm_body": "Neighbours nearby will no longer see your post.",
+  "@intent_strip_stop_confirm_body": {
+    "description": "Confirmation dialog body when stopping a live intent."
+  },
+  "intent_strip_stop_confirm_action": "Stop post",
+  "@intent_strip_stop_confirm_action": {
+    "description": "Destructive confirm button label in the stop-intent dialog."
+  },
+  "intent_strip_renew": "Renew",
+  "@intent_strip_renew": {
+    "description": "Button label to renew an expired or expiring live intent."
+  },
+  "nearby_page_title": "Nearby",
+  "@nearby_page_title": {
+    "description": "Main header title on the Nearby screen."
+  },
+  "nearby_radar_you": "You",
+  "@nearby_radar_you": {
+    "description": "Center pill label on the Nearby radar representing the current user."
+  },
+  "nearby_radar_semantic": "Radar showing {count} neighbours within {meters} metres",
+  "@nearby_radar_semantic": {
+    "description": "Screen-reader label for the Nearby radar.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "meters": {
+        "type": "int",
+        "example": "50"
+      }
+    }
+  },
+  "nearby_radar_hint": "Tap a name to send a request",
+  "@nearby_radar_hint": {
+    "description": "Helper label shown above the Nearby radar."
+  },
+  "nearby_radar_approx_badge": "Approximate locations",
+  "@nearby_radar_approx_badge": {
+    "description": "Badge on the Nearby radar reminding users that locations are approximate."
+  },
+  "nearby_results_count": "{count, plural, =1{1 neighbour} other{{count} neighbours}}",
+  "@nearby_results_count": {
+    "description": "Heading showing how many neighbours are visible nearby.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "nearby_results_sort": "Closest first",
+  "@nearby_results_sort": {
+    "description": "Label indicating the Nearby neighbour list is sorted closest first."
+  },
+  "nearby_person_ordering_on": "Ordering on {platform}",
+  "@nearby_person_ordering_on": {
+    "description": "Subtitle on a neighbour tile when that neighbour is ordering.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "nearby_person_needs_on": "Needs on {platform}",
+  "@nearby_person_needs_on": {
+    "description": "Subtitle on a neighbour tile when that neighbour needs an item.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Zepto"
+      }
+    }
+  },
+  "nearby_scanning_title": "Looking within {meters} m…",
+  "@nearby_scanning_title": {
+    "description": "Headline on the Nearby scanning state while auto-widening.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "example": "50"
+      }
+    }
+  },
+  "nearby_scanning_body": "We’ll widen the range automatically if nobody is nearby yet.",
+  "@nearby_scanning_body": {
+    "description": "Supporting copy on the Nearby scanning state."
+  },
+  "nearby_scanning_widening": "Widening automatically",
+  "@nearby_scanning_widening": {
+    "description": "Status label next to the range indicator while auto-widening is active."
+  },
+  "nearby_wait_in_background": "Wait in background",
+  "@nearby_wait_in_background": {
+    "description": "Secondary action allowing the user to return to Home while their intent stays live."
+  },
+  "nearby_nobody_title": "Nobody nearby right now",
+  "@nearby_nobody_title": {
+    "description": "Headline when scanning reached 500 m with nobody nearby."
+  },
+  "nearby_nobody_body": "We’ve widened to 500 m and will keep listening for new neighbours.",
+  "@nearby_nobody_body": {
+    "description": "Supporting copy when scanning reached 500 m with nobody nearby."
+  },
+  "nearby_intent_required_title": "Post what you need first",
+  "@nearby_intent_required_title": {
+    "description": "Headline when the user opens Nearby without an active intent."
+  },
+  "nearby_intent_required_body": "Share what you’re ordering or need so neighbours nearby can find you.",
+  "@nearby_intent_required_body": {
+    "description": "Supporting copy when the user opens Nearby without an active intent."
+  },
+  "nearby_intent_required_cta": "What do you need?",
+  "@nearby_intent_required_cta": {
+    "description": "Primary button label on the intent-required state to open the intent sheet."
+  },
+  "nearby_intent_expired_title": "Your post expired",
+  "@nearby_intent_expired_title": {
+    "description": "Headline when the user's active intent has expired."
+  },
+  "nearby_intent_expired_body": "Post again to stay visible nearby for another 30 minutes.",
+  "@nearby_intent_expired_body": {
+    "description": "Supporting copy when the user's active intent has expired."
+  },
+  "nearby_ended_post_again": "Post again",
+  "@nearby_ended_post_again": {
+    "description": "Primary button label on the expired intent view to post a fresh intent prefilled from the previous one."
+  },
+  "nearby_intent_cancelled_title": "Your post ended",
+  "@nearby_intent_cancelled_title": {
+    "description": "Headline when the user's active intent was stopped."
+  },
+  "nearby_intent_cancelled_body": "Start a new post whenever you’re ready to pool an order.",
+  "@nearby_intent_cancelled_body": {
+    "description": "Supporting copy when the user's active intent was stopped."
+  },
+  "nearby_intent_matched_title": "You’re matched!",
+  "@nearby_intent_matched_title": {
+    "description": "Headline when the user's active intent matched into a group."
+  },
+  "nearby_intent_matched_body": "Your post matched with a neighbour.",
+  "@nearby_intent_matched_body": {
+    "description": "Supporting copy when the user's active intent matched into a group."
+  },
+  "nearby_offline_title": "No internet connection",
+  "@nearby_offline_title": {
+    "description": "Headline on the Nearby offline state screen."
+  },
+  "nearby_offline_body": "Check your connection and try again.",
+  "@nearby_offline_body": {
+    "description": "Supporting copy on the Nearby offline state screen."
+  },
+  "nearby_server_waking_title": "Nearbae is waking up",
+  "@nearby_server_waking_title": {
+    "description": "Headline on the Nearby server-waking state screen."
+  },
+  "nearby_blocked_title": "Can’t open Nearby right now",
+  "@nearby_blocked_title": {
+    "description": "Headline on the Nearby blocked state screen."
+  },
+  "nearby_requests_phase5_stub": "Requests arrive in Phase 5",
+  "@nearby_requests_phase5_stub": {
+    "description": "Temporary snackbar shown when tapping a neighbour before Phase 5 requests ship."
+  },
+  "home_title": "Home",
+  "@home_title": {
+    "description": "Main header title on the Home screen."
+  },
+  "home_subtitle": "Need an item or placing an order? Pool with neighbours nearby.",
+  "@home_subtitle": {
+    "description": "Supporting prompt above the Start searching button on Home."
+  },
+  "home_start_searching_cta": "Start searching",
+  "@home_start_searching_cta": {
+    "description": "Primary CTA button label on Home to start searching for neighbours."
+  },
+  "home_live_strip_open_nearby": "Open Nearby",
+  "@home_live_strip_open_nearby": {
+    "description": "Screen-reader label for tapping the live-intent strip on Home to open Nearby."
+  },
+  "dev_menu_title": "Developer menu",
+  "@dev_menu_title": {
+    "description": "Header title on the debug/profile-only developer menu."
+  },
+  "dev_menu_gallery_button": "Nearby & intent state gallery",
+  "@dev_menu_gallery_button": {
+    "description": "Button opening the state gallery for Nearby and IntentSheet."
+  },
+  "dev_menu_env_section": "Environment",
+  "@dev_menu_env_section": {
+    "description": "Section heading for API URL and socket connection status in the developer menu."
+  },
+  "dev_menu_api_url_label": "API base URL",
+  "@dev_menu_api_url_label": {
+    "description": "Label for the read-only API base URL row in the developer menu."
+  },
+  "dev_menu_socket_status_label": "Socket status",
+  "@dev_menu_socket_status_label": {
+    "description": "Label for the realtime socket status row in the developer menu."
+  },
+  "dev_menu_socket_connected": "Connected",
+  "@dev_menu_socket_connected": {
+    "description": "Socket status value when the realtime client is connected."
+  },
+  "dev_menu_socket_connecting": "Connecting",
+  "@dev_menu_socket_connecting": {
+    "description": "Socket status value when the realtime client is connecting."
+  },
+  "dev_menu_socket_disconnected": "Disconnected",
+  "@dev_menu_socket_disconnected": {
+    "description": "Socket status value when the realtime client is disconnected."
+  },
+  "dev_menu_override_section": "Location override",
+  "@dev_menu_override_section": {
+    "description": "Section heading for the debug/profile location override in the developer menu."
+  },
+  "dev_menu_override_active": "Override active (used instead of GPS)",
+  "@dev_menu_override_active": {
+    "description": "Status copy when a fixed location override is active."
+  },
+  "dev_menu_override_inactive": "Using device GPS",
+  "@dev_menu_override_inactive": {
+    "description": "Status copy when no location override is set."
+  },
+  "dev_menu_override_lat_hint": "Latitude (-90 to 90)",
+  "@dev_menu_override_lat_hint": {
+    "description": "Input hint for the latitude field in the developer menu."
+  },
+  "dev_menu_override_lng_hint": "Longitude (-180 to 180)",
+  "@dev_menu_override_lng_hint": {
+    "description": "Input hint for the longitude field in the developer menu."
+  },
+  "dev_menu_override_set_button": "Set location override",
+  "@dev_menu_override_set_button": {
+    "description": "Button label to save the entered coordinates as a location override."
+  },
+  "dev_menu_override_clear_button": "Clear location override",
+  "@dev_menu_override_clear_button": {
+    "description": "Button label to clear the active location override."
+  },
+  "dev_menu_override_saved": "Location override saved",
+  "@dev_menu_override_saved": {
+    "description": "Snackbar confirmation after saving a location override."
+  },
+  "dev_menu_override_cleared": "Location override cleared",
+  "@dev_menu_override_cleared": {
+    "description": "Snackbar confirmation after clearing the location override."
+  },
+  "dev_menu_override_invalid": "Enter valid latitude and longitude coordinates",
+  "@dev_menu_override_invalid": {
+    "description": "Snackbar error when the entered latitude or longitude is invalid."
+  },
+  "dev_menu_seed_section": "Local seed data",
+  "@dev_menu_seed_section": {
+    "description": "Section heading for local server seed actions in the developer menu."
+  },
+  "dev_menu_seed_button": "Seed 5 people around me",
+  "@dev_menu_seed_button": {
+    "description": "Button label to seed 5 fake neighbours around the current location."
+  },
+  "dev_menu_clear_seed_button": "Clear seed",
+  "@dev_menu_clear_seed_button": {
+    "description": "Button label to clear all seeded neighbours on the local server."
+  },
+  "dev_menu_seed_success": "Seeded {count} people nearby",
+  "@dev_menu_seed_success": {
+    "description": "Snackbar confirmation after seeding fake neighbours.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "5"
+      }
+    }
+  },
+  "dev_menu_clear_seed_success": "Cleared seeded people",
+  "@dev_menu_clear_seed_success": {
+    "description": "Snackbar confirmation after clearing seeded neighbours."
+  },
+  "dev_menu_seed_no_location": "Set a location override or enable GPS first",
+  "@dev_menu_seed_no_location": {
+    "description": "Snackbar error when seeding fails because no location fix or override is available."
+  },
+  "dev_menu_seed_forbidden": "Needs admin + ENABLE_DEV_ROUTES on a local server",
+  "@dev_menu_seed_forbidden": {
+    "description": "Snackbar error when the seed endpoint returns HTTP 403."
+  },
+  "dev_gallery_title": "State gallery",
+  "@dev_gallery_title": {
+    "description": "Header title on the developer state gallery page."
+  },
+  "dev_gallery_nearby_section": "Nearby states",
+  "@dev_gallery_nearby_section": {
+    "description": "Section heading for NearbyPage state previews in the developer gallery."
+  },
+  "dev_gallery_sheet_section": "Intent sheet statuses",
+  "@dev_gallery_sheet_section": {
+    "description": "Section heading for IntentSheet status previews in the developer gallery."
   }
 }

@@ -32,7 +32,6 @@ export interface Circle {
   readonly landmark?: string;
   readonly inviteCode: string;
   readonly emailDomains: readonly string[];
-  readonly womenOnly: boolean;
   readonly adminIds: readonly Types.ObjectId[];
   readonly memberCount: number;
   readonly status: CircleStatus;
@@ -101,7 +100,6 @@ export const CircleSchema = new Schema<Circle>(
       type: [String],
       default: [],
     },
-    womenOnly: { type: Boolean, required: true, default: false },
     adminIds: {
       type: [{ type: Schema.Types.ObjectId, ref: 'User' }],
       default: [],

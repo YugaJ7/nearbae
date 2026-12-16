@@ -78,7 +78,7 @@ class const NearbyPerson({
   )
   required final int? freeDeliveryGapInr,
 
-  /// Approximate distance rounded to 5 m (minimum 5).
+  /// Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -89,14 +89,8 @@ class const NearbyPerson({
 
   @JsonKey(required: true) required final String? landmark,
 
-  /// A circle shared with the viewer, if any.
+  /// Always null in v1 (circles are off, ADR 0031 #1); reserved for a shared circle in v2.
   @JsonKey(required: true) required final String? circleName,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool circleOnly,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
 
   @JsonKey(
     required: true,
@@ -134,8 +128,6 @@ class const NearbyPerson({
     "distanceM",
     "landmark",
     "circleName",
-    "circleOnly",
-    "womenOnly",
     "postedAt",
     "expiresAt",
   };

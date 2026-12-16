@@ -10,7 +10,6 @@ extension ApiCircleMapper on api.Circle {
     type: type.toDomain(),
     city: city,
     landmark: landmark,
-    womenOnly: womenOnly,
     memberCount: memberCount,
     approxDistanceM: approxDistanceM,
     joinByEmail: joinByEmail ?? false,
@@ -27,7 +26,6 @@ extension ApiCircleDetailMapper on api.CircleDetail {
       type: type.toDomain(),
       city: city,
       landmark: landmark,
-      womenOnly: womenOnly,
       memberCount: memberCount,
       approxDistanceM: approxDistanceM,
       joinByEmail: joinByEmail ?? false,
@@ -113,7 +111,6 @@ extension NewCircleApiMapper on NewCircle {
     type: type.toApi(),
     city: city,
     landmark: landmark,
-    womenOnly: womenOnly,
     location: point.toApi(),
   );
 }

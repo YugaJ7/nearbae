@@ -77,3 +77,6 @@ Thumbs.db
 **/test/**/goldens/windows/
 **/test/**/goldens/linux/
 **/test/**/failures/
+
+# Personal pre-launch checklist (kept local, ADR 0031 #19)
+PRE_LAUNCH_CHECKLIST.md

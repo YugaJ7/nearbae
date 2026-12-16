@@ -22,9 +22,6 @@ export interface CircleVerification {
   /** Normalises user input (trim, uppercase, Crockford aliases) for lookups; `null` if it cannot be a code. */
   normalizeInviteCode(raw: string): string | null;
 
-  /** Throws 403 `WOMEN_ONLY_NOT_ALLOWED` unless the circle is open or the user's gender is `female`. */
-  assertCanJoin(gender: string | null | undefined, circle: { readonly womenOnly: boolean }): void;
-
   /** Throws 429 `THROTTLED` when `userId` already created 3 circles in the last 24 h. */
   assertCanCreateCircle(userId: string): Promise<void>;
 

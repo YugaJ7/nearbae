@@ -62,6 +62,8 @@ describe('validateEnv', () => {
       APP_CHECK_ENFORCE: true,
       DEFAULT_FEE_SAVED_INR: 30,
       ENABLE_DEV_ROUTES: false,
+      CIRCLES_ENABLED: false,
+      INTENT_LOCATION_FUZZ_M: 25,
       ADMIN_UIDS: ['uidA', 'uidB'],
       RENDER: false,
     });
@@ -162,6 +164,27 @@ describe('validateEnv', () => {
 
   it.each(['yes', '1', 'TRUE '])('rejects a non-boolean APP_CHECK_ENFORCE=%s', (value) => {
     expectRejected(baseEnv({ APP_CHECK_ENFORCE: value }), 'APP_CHECK_ENFORCE');
+  });
+
+  it('CIRCLES_ENABLED defaults to false when unset', () => {
+    expect(validateEnv(baseEnv()).CIRCLES_ENABLED).toBe(false);
+  });
+
+  it('CIRCLES_ENABLED=true parses to true', () => {
+    expect(validateEnv(baseEnv({ CIRCLES_ENABLED: 'true' })).CIRCLES_ENABLED).toBe(true);
+  });
+
+  it('INTENT_LOCATION_FUZZ_M defaults to 25 and accepts 0', () => {
+    expect(validateEnv(baseEnv()).INTENT_LOCATION_FUZZ_M).toBe(25);
+    expect(validateEnv(baseEnv({ INTENT_LOCATION_FUZZ_M: '0' })).INTENT_LOCATION_FUZZ_M).toBe(0);
+  });
+
+  it('rejects INTENT_LOCATION_FUZZ_M above 50', () => {
+    expectRejected(baseEnv({ INTENT_LOCATION_FUZZ_M: '51' }), 'INTENT_LOCATION_FUZZ_M');
+  });
+
+  it('rejects a non-boolean CIRCLES_ENABLED', () => {
+    expectRejected(baseEnv({ CIRCLES_ENABLED: 'yes' }), 'CIRCLES_ENABLED');
   });
 
   it('rejects an invalid WEB_BASE_URL', () => {

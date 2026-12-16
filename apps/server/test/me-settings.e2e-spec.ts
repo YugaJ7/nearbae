@@ -1,11 +1,9 @@
 import type { INestApplication } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 
 import type { MeDto } from '../src/users/me.dto';
-import { USER_MODEL, type User, type UserSettings } from '../src/users/user.schema';
+import type { UserSettings } from '../src/users/user.schema';
 import { FAKE_APP_CHECK_TOKEN, FakeIdentityVerifier } from './support/fake-identity-verifier';
 import { createTestApp } from './support/test-app';
 
@@ -13,7 +11,9 @@ const SESSION = '/v1/auth/session';
 const ME = '/v1/me';
 const ME_SETTINGS = '/v1/me/settings';
 
-function makeSettings(overrides: Partial<UserSettings> = {}): UserSettings {
+type SettingsPayload = Pick<UserSettings, 'notifications' | 'theme'>;
+
+function makeSettings(overrides: Partial<SettingsPayload> = {}): SettingsPayload {
   return {
     notifications: {
       nearby_orders: false,
@@ -22,8 +22,6 @@ function makeSettings(overrides: Partial<UserSettings> = {}): UserSettings {
       order_runs: true,
       messages: false,
     },
-    womenOnlyRadar: false,
-    verifiedOnly: true,
     theme: 'dark',
     ...overrides,
   };
@@ -33,12 +31,10 @@ describe('PUT /v1/me/settings (e2e)', () => {
   const identity = new FakeIdentityVerifier();
   let app: INestApplication;
   let server: App;
-  let users: Model<User>;
 
   beforeAll(async () => {
     app = await createTestApp(identity);
     server = app.getHttpServer() as App;
-    users = app.get<Model<User>>(getModelToken(USER_MODEL));
   });
 
   afterAll(async () => {
@@ -71,9 +67,8 @@ describe('PUT /v1/me/settings (e2e)', () => {
     const uid = 'settings-replace-ok';
     const token = identity.idToken(uid);
     await startSession(token).expect(201);
-    await users.updateOne({ firebaseUid: uid }, { $set: { gender: 'female' } });
 
-    const payload = makeSettings({ womenOnlyRadar: true, theme: 'light' });
+    const payload = makeSettings({ theme: 'light' });
     const res = await putSettings(token, payload as unknown as Record<string, unknown>).expect(200);
     expect(res.body).toEqual(payload);
 
@@ -109,27 +104,23 @@ describe('PUT /v1/me/settings (e2e)', () => {
     expect(badTheme.body).toMatchObject({ error: { code: 'VALIDATION_FAILED' } });
   });
 
-  it('returns 403 WOMEN_ONLY_NOT_ALLOWED when womenOnlyRadar is true for non-female or unset gender', async () => {
-    const maleUid = 'settings-women-only-male';
-    const maleToken = identity.idToken(maleUid);
-    await startSession(maleToken).expect(201);
-    await users.updateOne({ firebaseUid: maleUid }, { $set: { gender: 'male' } });
+  it('returns 400 VALIDATION_FAILED when womenOnlyRadar or verifiedOnly is sent', async () => {
+    const token = identity.idToken('settings-removed-fields');
+    await startSession(token).expect(201);
 
-    const maleRes = await putSettings(
-      maleToken,
-      makeSettings({ womenOnlyRadar: true }) as unknown as Record<string, unknown>,
-    ).expect(403);
-    expect(maleRes.body).toMatchObject({ error: { code: 'WOMEN_ONLY_NOT_ALLOWED' } });
+    const base = makeSettings();
 
-    const unsetUid = 'settings-women-only-unset';
-    const unsetToken = identity.idToken(unsetUid);
-    await startSession(unsetToken).expect(201);
+    const withWomenOnly = await putSettings(token, {
+      ...base,
+      womenOnlyRadar: true,
+    }).expect(400);
+    expect(withWomenOnly.body).toMatchObject({ error: { code: 'VALIDATION_FAILED' } });
 
-    const unsetRes = await putSettings(
-      unsetToken,
-      makeSettings({ womenOnlyRadar: true }) as unknown as Record<string, unknown>,
-    ).expect(403);
-    expect(unsetRes.body).toMatchObject({ error: { code: 'WOMEN_ONLY_NOT_ALLOWED' } });
+    const withVerifiedOnly = await putSettings(token, {
+      ...base,
+      verifiedOnly: false,
+    }).expect(400);
+    expect(withVerifiedOnly.body).toMatchObject({ error: { code: 'VALIDATION_FAILED' } });
   });
 
   it('checks token revocation on PUT /v1/me/settings', async () => {

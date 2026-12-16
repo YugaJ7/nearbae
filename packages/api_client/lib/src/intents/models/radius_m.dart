@@ -6,7 +6,9 @@ part 'radius_m.freezed.dart';
 
 enum RadiusMValue {
   field50(50),
-  field100(100);
+  field100(100),
+  field200(200),
+  field500(500);
 
   const RadiusMValue(this.value);
   final int value;
@@ -16,6 +18,8 @@ sealed class RadiusM {
   const RadiusM();
   static const field50 = RadiusMKnown(RadiusMValue.field50);
   static const field100 = RadiusMKnown(RadiusMValue.field100);
+  static const field200 = RadiusMKnown(RadiusMValue.field200);
+  static const field500 = RadiusMKnown(RadiusMValue.field500);
   factory RadiusM.fromJson(Object? json) {
     if (json is double && json.isFinite && json == json.toInt()) {
       json = json.toInt();

@@ -19,6 +19,7 @@ class const FindMoreRequest({
   @JsonKey(required: true, disallowNullValue: true)
   required final GeoPointInput location,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,

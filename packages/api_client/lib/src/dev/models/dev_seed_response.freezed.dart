@@ -27,20 +27,20 @@ $DevSeedResponseCopyWith<DevSeedResponse> get copyWith => _$DevSeedResponseCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as DevSeedResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DevSeedResponse&&(identical(other.circleId, _this.circleId) || other.circleId == _this.circleId)&&const DeepCollectionEquality().equals(other.userIds, _this.userIds)&&const DeepCollectionEquality().equals(other.intentIds, _this.intentIds)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DevSeedResponse&&const DeepCollectionEquality().equals(other.userIds, _this.userIds)&&const DeepCollectionEquality().equals(other.intentIds, _this.intentIds)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DevSeedResponse;
-  return Object.hash(runtimeType,_this.circleId,const DeepCollectionEquality().hash(_this.userIds),const DeepCollectionEquality().hash(_this.intentIds),const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.userIds),const DeepCollectionEquality().hash(_this.intentIds),const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as DevSeedResponse;
-  return 'DevSeedResponse(circleId: ${_this.circleId}, userIds: ${_this.userIds}, intentIds: ${_this.intentIds}, additionalProperties: ${_this.additionalProperties})';
+  return 'DevSeedResponse(userIds: ${_this.userIds}, intentIds: ${_this.intentIds}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $DevSeedResponseCopyWith<$Res>  {
   factory $DevSeedResponseCopyWith(DevSeedResponse value, $Res Function(DevSeedResponse) _then) = _$DevSeedResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, fromJson: DevSeedResponse._read_circleId, toJson: DevSeedResponse._write_circleId) ObjectId circleId,@JsonKey(required: true, disallowNullValue: true, fromJson: DevSeedResponse._read_userIds, toJson: DevSeedResponse._write_userIds) List<ObjectId> userIds,@JsonKey(required: true, disallowNullValue: true, fromJson: DevSeedResponse._read_intentIds, toJson: DevSeedResponse._write_intentIds) List<ObjectId> intentIds,@JsonKey(readValue: DevSeedResponse._extras, fromJson: DevSeedResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true, fromJson: DevSeedResponse._read_userIds, toJson: DevSeedResponse._write_userIds) List<ObjectId> userIds,@JsonKey(required: true, disallowNullValue: true, fromJson: DevSeedResponse._read_intentIds, toJson: DevSeedResponse._write_intentIds) List<ObjectId> intentIds,@JsonKey(readValue: DevSeedResponse._extras, fromJson: DevSeedResponse._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$ObjectIdCopyWith<$Res> get circleId;
+
 
 }
 /// @nodoc
@@ -68,25 +68,15 @@ class _$DevSeedResponseCopyWithImpl<$Res>
 
 /// Create a copy of DevSeedResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? circleId = null,Object? userIds = null,Object? intentIds = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? userIds = null,Object? intentIds = null,Object? additionalProperties = null,}) {
   return _then(DevSeedResponse(
-circleId: null == circleId ? _self.circleId : circleId // ignore: cast_nullable_to_non_nullable
-as ObjectId,userIds: null == userIds ? _self.userIds : userIds // ignore: cast_nullable_to_non_nullable
+userIds: null == userIds ? _self.userIds : userIds // ignore: cast_nullable_to_non_nullable
 as List<ObjectId>,intentIds: null == intentIds ? _self.intentIds : intentIds // ignore: cast_nullable_to_non_nullable
 as List<ObjectId>,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }
-/// Create a copy of DevSeedResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ObjectIdCopyWith<$Res> get circleId {
-  
-  return $ObjectIdCopyWith<$Res>(_self.circleId, (value) {
-    return _then(_self.copyWith(circleId: value));
-  });
-}
+
 }
 
 

@@ -10,6 +10,7 @@ class AppEnv {
     required this.firebaseAuthDomain,
     required this.googleServerClientId,
     required this.enableDevTools,
+    this.circlesEnabled = false,
   });
 
   /// Reads the compile-time defines. Throws [StateError] if a required key
@@ -20,15 +21,17 @@ class AppEnv {
     const web = String.fromEnvironment('WEB_BASE_URL');
     const authDomain = String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
     const serverClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
-    const devTools = bool.fromEnvironment('ENABLE_DEV_TOOLS');
+    const circlesEnabled = bool.fromEnvironment('CIRCLES_ENABLED');
     return AppEnv.validated(
       apiBaseUrl: api,
       socketUrl: socket.isEmpty ? api : socket,
       webBaseUrl: web,
       firebaseAuthDomain: authDomain,
       googleServerClientId: serverClientId,
-      // Dev tools never ship in release builds, whatever the file says.
-      enableDevTools: kDebugMode && devTools,
+      // Dev tools are enabled in debug and profile builds only (ADR 0031).
+      enableDevTools: !kReleaseMode,
+      // ignore: avoid_redundant_argument_values, compile-time define may be true.
+      circlesEnabled: circlesEnabled,
     );
   }
 
@@ -40,6 +43,7 @@ class AppEnv {
     required String firebaseAuthDomain,
     required String googleServerClientId,
     required bool enableDevTools,
+    bool circlesEnabled = false,
   }) {
     for (final MapEntry(:key, :value) in {
       'API_BASE_URL': apiBaseUrl,
@@ -63,6 +67,7 @@ class AppEnv {
       firebaseAuthDomain: firebaseAuthDomain,
       googleServerClientId: googleServerClientId,
       enableDevTools: enableDevTools,
+      circlesEnabled: circlesEnabled,
     );
   }
 
@@ -72,4 +77,5 @@ class AppEnv {
   final String firebaseAuthDomain;
   final String googleServerClientId;
   final bool enableDevTools;
+  final bool circlesEnabled;
 }

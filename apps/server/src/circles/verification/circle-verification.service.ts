@@ -62,16 +62,6 @@ export class CircleVerificationService implements CircleVerification {
     throw new AppException('CIRCLE_CODE_INVALID', 'Invite code not valid', HttpStatus.NOT_FOUND);
   }
 
-  assertCanJoin(gender: string | null | undefined, circle: { readonly womenOnly: boolean }): void {
-    if (circle.womenOnly && gender !== 'female') {
-      throw new AppException(
-        'WOMEN_ONLY_NOT_ALLOWED',
-        'This circle is for women only',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-  }
-
   /**
    * Counts attempts, not successes: a failed create still uses one of the 3 daily slots. The attempt is recorded
    * before counting, so parallel requests cannot exceed the limit (ADR 0030 #6).

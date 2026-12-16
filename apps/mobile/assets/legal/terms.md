@@ -30,9 +30,9 @@ Nearbae **only helps users find and talk to each other**. Nearbae:
 - You may hold only one account, and it is for your personal use only.
 - You are responsible for everything that happens under your account. Tell us at once at [grievance email] if you think your account has been misused.
 
-## 3. Circles and verification
+## 3. Circles and verification *(v2 — switched off in v1)*
 
-Some features are limited to verified members of a circle (for example, a hostel or PG). You can join a circle with an invite code, a matching college email, or admin approval. Women-only circles are available only to users who identify as women. Giving false information to join a circle is a breach of these Terms.
+Circles (such as a hostel or PG group) are switched off in v1 and planned for v2. When enabled, giving false information to join a circle is a breach of these Terms.
 
 ## 4. How pooled orders work
 
@@ -41,13 +41,13 @@ Some features are limited to verified members of a circle (for example, a hostel
 3. Once accepted, a temporary group chat opens. The group agrees on who places the order (the **host**), each person's share, and a public place to hand over items.
 4. Joiners pay their share **directly to the host** before the host places the order.
 5. The host places the order in the official app and hands over items at the agreed place.
-6. Each person marks their items as received, and the chat closes.
+6. Each person marks their items as received; once everyone marks received, the group is deleted at once and you can rate the order.
 
 ## 5. Payments between users
 
 - All payments are made **directly between users**. Nearbae is not a party to these payments and does not process, hold, refund or guarantee them.
 - Shares shown in the app are estimates based on what users enter. Users must check the final amount with each other.
-- If an item is missing, damaged, out of stock or priced differently, the users involved must settle it between themselves. Nearbae may help by providing chat history for 48 hours after an order closes, but cannot force a refund.
+- If an item is missing, damaged, out of stock or priced differently, the users involved must settle it between themselves. Nearbae cannot force a refund (group chats are deleted as soon as every member marks received).
 
 ## 6. Your responsibilities
 
@@ -63,7 +63,7 @@ You must **not**:
 - harass, threaten, stalk, abuse or discriminate against anyone;
 - use the Service to buy or exchange alcohol, tobacco, drugs, medicines needing a prescription, weapons or anything illegal;
 - send spam, fake requests or false payment confirmations;
-- impersonate another person or misrepresent your gender, age or circle;
+- impersonate another person or misrepresent your age;
 - collect other users' data, or use their location or contact details for any purpose other than completing a pooled order;
 - misuse the Service for commercial resale;
 - try to hack, reverse engineer, overload or interfere with the Service.

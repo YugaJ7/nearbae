@@ -163,30 +163,17 @@ describe('MeService', () => {
     expect(me.upiId).toBeNull();
   });
 
-  it('sets settings.womenOnlyRadar: false when gender is non-female, but not when female', async () => {
-    const user = acceptedUser({
-      settings: { ...acceptedUser().settings, womenOnlyRadar: true },
-    });
-    const updateProfile = jest.fn().mockResolvedValue({
-      ...user,
-      gender: 'male',
-      settings: { ...user.settings, womenOnlyRadar: false },
-    });
+  it('updates gender without any settings side effect', async () => {
+    const user = acceptedUser();
+    const updateProfile = jest.fn().mockResolvedValue({ ...user, gender: 'male' });
     const { service } = makeService({
       requireActiveUser: jest.fn().mockResolvedValue(user),
       updateProfile,
     });
 
-    await service.update(IDENTITY, { gender: 'male' });
-    expect(updateProfile).toHaveBeenCalledWith(
-      user._id,
-      { gender: 'male', 'settings.womenOnlyRadar': false },
-      [],
-    );
-
-    updateProfile.mockClear();
-    await service.update(IDENTITY, { gender: 'female' });
-    expect(updateProfile).toHaveBeenCalledWith(user._id, { gender: 'female' }, []);
+    const me = await service.update(IDENTITY, { gender: 'male' });
+    expect(updateProfile).toHaveBeenCalledWith(user._id, { gender: 'male' }, []);
+    expect(me.gender).toBe('male');
   });
 
   it('propagates the error from requireActiveUser when repository returns null', async () => {
@@ -256,13 +243,11 @@ describe('MeService', () => {
         order_runs: true,
         messages: false,
       },
-      womenOnlyRadar: true,
-      verifiedOnly: true,
       theme: 'dark' as const,
     };
 
-    it('replaces and returns settings for an active female user', async () => {
-      const user = storedUser({ gender: 'female' });
+    it('replaces and returns settings for an active user', async () => {
+      const user = storedUser();
       const replaceSettings = jest.fn().mockResolvedValue({ ...user, settings: validSettings });
       const { service } = makeService({
         requireActiveUser: jest.fn().mockResolvedValue(user),
@@ -275,23 +260,8 @@ describe('MeService', () => {
       expect(result).toEqual(validSettings);
     });
 
-    it('rejects womenOnlyRadar: true for non-female user with 403 WOMEN_ONLY_NOT_ALLOWED', async () => {
-      const user = storedUser({ gender: 'male' });
-      const replaceSettings = jest.fn();
-      const { service } = makeService({
-        requireActiveUser: jest.fn().mockResolvedValue(user),
-        replaceSettings,
-      });
-
-      await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toMatchObject({
-        code: 'WOMEN_ONLY_NOT_ALLOWED',
-        status: HttpStatus.FORBIDDEN,
-      });
-      expect(replaceSettings).not.toHaveBeenCalled();
-    });
-
     it('propagates error from requireActiveUser when repository returns null', async () => {
-      const user = storedUser({ gender: 'female' });
+      const user = storedUser();
       const suspended = new AppException(
         'ACCOUNT_SUSPENDED',
         'Account is suspended',
@@ -306,19 +276,6 @@ describe('MeService', () => {
 
       await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toBe(suspended);
       expect(requireActiveUser).toHaveBeenCalledTimes(2);
-    });
-
-    it('rejects WOMEN_ONLY_NOT_ALLOWED when gender changed before the write', async () => {
-      const requireActiveUser = jest
-        .fn()
-        .mockResolvedValueOnce(storedUser({ gender: 'female' }))
-        .mockResolvedValueOnce(storedUser({ gender: 'male' }));
-      const replaceSettings = jest.fn().mockResolvedValue(null);
-      const { service } = makeService({ requireActiveUser, replaceSettings });
-
-      await expect(service.replaceSettings(IDENTITY, validSettings)).rejects.toMatchObject({
-        code: 'WOMEN_ONLY_NOT_ALLOWED',
-      });
     });
   });
 
