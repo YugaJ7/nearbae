@@ -13,6 +13,8 @@ Object.assign(process.env, {
   APP_CHECK_ENFORCE: 'true',
   ENABLE_DEV_ROUTES: 'false',
   CIRCLES_ENABLED: 'true',
+  // Exact positions keep distance assertions deterministic; fuzz is unit-tested.
+  INTENT_LOCATION_FUZZ_M: '0',
   DEFAULT_FEE_SAVED_INR: '30',
   ADMIN_UIDS: '',
 });

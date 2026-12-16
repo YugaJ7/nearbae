@@ -60,6 +60,20 @@ The answers simplify v1 to one loop: **enter what you need → scan → connect 
     as the OpenAPI onboarding gate already required. v1 has no circle requirement. Stopping an intent and reading
     `GET /v1/intents/me` stay allowed.
 
+### Phase 4 report answers (2026-12-16)
+15. **Location fuzz (anti-trilateration, "do the best"):** every intent location write is moved to a uniformly random
+    point within `INTENT_LOCATION_FUZZ_M` metres (default 25, max 50; 0 only in tests) before it is stored. The precise
+    fix is never persisted; the offset is fixed for the intent's life, so repeated queries cannot average it out, and the
+    write limit (#13) stops forcing fresh draws. Range matching and displayed distances use the moved point, so two
+    people 50 m apart may first appear after the auto-widen to 100 m.
+16. **Range picking stays automatic:** the scan keeps auto-widening 50 → 100 → 200 → 500 m (#8); there is no fixed
+    range chip in v1.
+17. **Edit keeps the widened range:** after an auto-widen, the live strip and a later Edit use the widened radius.
+18. **Design pass deferred to Phase 5:** Home, Nearby and the intent sheet are matched to the Figma frames in Phase 5,
+    when the savings, order-run, chat and Ask content exists.
+19. **Legal version bump deferred:** bump the terms/privacy version once, before publishing, after the app is
+    complete. Tracked in the git-ignored pre-launch checklist (`PRE_LAUNCH_CHECKLIST.md`).
+
 ## Consequences
 - Contract changes: remove `womenOnly`, `circleOnly`, `circleIds`, `womenOnlyRadar`, `verifiedOnly`,
   `WOMEN_ONLY_NOT_ALLOWED`, `NO_VERIFIED_CIRCLE`; `RadiusM` becomes 50 | 100 | 200 | 500; `verifiedCircleName` and

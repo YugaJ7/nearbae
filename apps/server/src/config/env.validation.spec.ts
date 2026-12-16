@@ -63,6 +63,7 @@ describe('validateEnv', () => {
       DEFAULT_FEE_SAVED_INR: 30,
       ENABLE_DEV_ROUTES: false,
       CIRCLES_ENABLED: false,
+      INTENT_LOCATION_FUZZ_M: 25,
       ADMIN_UIDS: ['uidA', 'uidB'],
       RENDER: false,
     });
@@ -171,6 +172,15 @@ describe('validateEnv', () => {
 
   it('CIRCLES_ENABLED=true parses to true', () => {
     expect(validateEnv(baseEnv({ CIRCLES_ENABLED: 'true' })).CIRCLES_ENABLED).toBe(true);
+  });
+
+  it('INTENT_LOCATION_FUZZ_M defaults to 25 and accepts 0', () => {
+    expect(validateEnv(baseEnv()).INTENT_LOCATION_FUZZ_M).toBe(25);
+    expect(validateEnv(baseEnv({ INTENT_LOCATION_FUZZ_M: '0' })).INTENT_LOCATION_FUZZ_M).toBe(0);
+  });
+
+  it('rejects INTENT_LOCATION_FUZZ_M above 50', () => {
+    expectRejected(baseEnv({ INTENT_LOCATION_FUZZ_M: '51' }), 'INTENT_LOCATION_FUZZ_M');
   });
 
   it('rejects a non-boolean CIRCLES_ENABLED', () => {

@@ -8,6 +8,7 @@ import { toIntentDto } from './intent.mapper';
 import { INTENT_LIFETIME_MS, toIntentPoint, type Intent } from './intent.schema';
 import type { IntentCreateRequestDto, IntentDto, IntentUpdateRequestDto } from './intents.dto';
 import { IntentsRepository, type IntentUpdateFields } from './intents.repository';
+import { type LatLng, LocationFuzzer } from './location-fuzz';
 import { LocationWriteLimiter } from './location-write-limiter';
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/;
@@ -23,7 +24,10 @@ function parseObjectId(raw: string): Types.ObjectId {
   return new Types.ObjectId(raw);
 }
 
-function buildUpdateFields(dto: IntentUpdateRequestDto): IntentUpdateFields {
+function buildUpdateFields(
+  dto: IntentUpdateRequestDto,
+  fuzz: (position: LatLng) => LatLng,
+): IntentUpdateFields {
   const fields: {
     platform?: IntentUpdateFields['platform'];
     itemName?: string;
@@ -45,7 +49,7 @@ function buildUpdateFields(dto: IntentUpdateRequestDto): IntentUpdateFields {
   }
   if (dto.deliveryFeeInr !== undefined) fields.deliveryFeeInr = dto.deliveryFeeInr;
   if (dto.radiusM !== undefined) fields.radiusM = dto.radiusM;
-  if (dto.location !== undefined) fields.location = toIntentPoint(dto.location);
+  if (dto.location !== undefined) fields.location = toIntentPoint(fuzz(dto.location));
   if (dto.landmark !== undefined) {
     fields.landmark = dto.landmark.length > 0 ? dto.landmark : null;
   }
@@ -65,6 +69,7 @@ function newIntentData(
   user: User,
   dto: IntentCreateRequestDto,
   now: Date,
+  location: LatLng,
 ): Parameters<IntentsRepository['create']>[0] {
   return {
     userId: user._id,
@@ -76,7 +81,7 @@ function newIntentData(
     freeDeliveryThresholdInr: dto.freeDeliveryThresholdInr,
     deliveryFeeInr: dto.deliveryFeeInr,
     radiusM: dto.radiusM,
-    location: toIntentPoint(dto.location),
+    location: toIntentPoint(location),
     landmark: dto.landmark !== undefined && dto.landmark.length > 0 ? dto.landmark : undefined,
     expiresAt: new Date(now.getTime() + INTENT_LIFETIME_MS),
   };
@@ -91,6 +96,7 @@ export class IntentsService {
     private readonly repository: IntentsRepository,
     @Inject(INTENT_EVENTS) private readonly events: IntentEventsPort,
     private readonly locationLimiter: LocationWriteLimiter,
+    private readonly locationFuzzer: LocationFuzzer,
   ) {}
 
   async create(user: User, dto: IntentCreateRequestDto): Promise<IntentDto> {
@@ -112,7 +118,9 @@ export class IntentsService {
     const release = this.locationLimiter.reserve(user._id.toHexString(), now);
     let result: Awaited<ReturnType<IntentsRepository['create']>>;
     try {
-      result = await this.repository.create(newIntentData(user, dto, now));
+      result = await this.repository.create(
+        newIntentData(user, dto, now, this.locationFuzzer.fuzz(dto.location)),
+      );
     } catch (error: unknown) {
       release();
       throw error;
@@ -141,7 +149,7 @@ export class IntentsService {
 
   async update(user: User, rawIntentId: string, dto: IntentUpdateRequestDto): Promise<IntentDto> {
     const intentId = parseObjectId(rawIntentId);
-    const fields = buildUpdateFields(dto);
+    const fields = buildUpdateFields(dto, (position) => this.locationFuzzer.fuzz(position));
     if (Object.keys(fields).length === 0) {
       throw new AppException(
         'VALIDATION_FAILED',

@@ -5,6 +5,7 @@ import type { User } from '../users/user.schema';
 import type { IntentEventsPort } from './intent-events.port';
 import { INTENT_LIFETIME_MS, type Intent } from './intent.schema';
 import type { IntentsRepository } from './intents.repository';
+import { LocationFuzzer } from './location-fuzz';
 import { LocationWriteLimiter } from './location-write-limiter';
 import { IntentsService } from './intents.service';
 
@@ -97,7 +98,12 @@ function makeDeps() {
     onIntentExpired,
   };
 
-  const service = new IntentsService(repository, events, new LocationWriteLimiter());
+  const service = new IntentsService(
+    repository,
+    events,
+    new LocationWriteLimiter(),
+    new LocationFuzzer(0),
+  );
   return {
     service,
     repository: {

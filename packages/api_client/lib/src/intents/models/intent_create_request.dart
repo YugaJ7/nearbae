@@ -81,7 +81,7 @@ class const IntentCreateRequest({
   )
   required final RadiusM radiusM,
 
-  /// The caller's own position. Accepted on write only; rounded to 4 decimals; never returned.
+  /// Device fix. The server stores it moved by a random offset of up to 25 m (`INTENT_LOCATION_FUZZ_M`, ADR 0031 #15), so the precise fix is never kept and distances are approximate.
   @JsonKey(required: true, disallowNullValue: true)
   required final GeoPointInput location,
 

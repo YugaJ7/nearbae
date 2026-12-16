@@ -3132,7 +3132,9 @@ components:
             description: "Optional. Delivery / small-cart fee the poster would pay alone. Credited as fees saved; default appConfig.defaultFeeSavedInr. ADR 0026.",
           }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
-        location: { $ref: "#/components/schemas/GeoPointInput" }
+        location:
+          allOf: [{ $ref: "#/components/schemas/GeoPointInput" }]
+          description: "Device fix. The server stores it moved by a random offset of up to 25 m (`INTENT_LOCATION_FUZZ_M`, ADR 0031 #15), so the precise fix is never kept and distances are approximate."
         landmark: { type: string, maxLength: 80 }
     IntentUpdateRequest:
       type: object
@@ -3158,7 +3160,9 @@ components:
             description: "`null` clears it.",
           }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
-        location: { $ref: "#/components/schemas/GeoPointInput" }
+        location:
+          allOf: [{ $ref: "#/components/schemas/GeoPointInput" }]
+          description: "Device fix. The server stores it moved by a random offset of up to 25 m (`INTENT_LOCATION_FUZZ_M`, ADR 0031 #15), so the precise fix is never kept and distances are approximate."
         landmark: { type: string, maxLength: 80 }
     Intent:
       type: object
