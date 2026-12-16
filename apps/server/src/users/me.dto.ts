@@ -47,9 +47,6 @@ export class UserSettingsDto {
   @ApiProperty({ type: NotificationSettingsDto })
   readonly notifications!: NotificationSettingsDto;
 
-  @ApiProperty() readonly womenOnlyRadar!: boolean;
-  @ApiProperty() readonly verifiedOnly!: boolean;
-
   @ApiProperty({ enum: THEME_PREFERENCES, enumName: 'ThemePreference' })
   readonly theme!: ThemePreference;
 }

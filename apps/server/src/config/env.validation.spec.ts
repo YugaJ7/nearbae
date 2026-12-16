@@ -62,6 +62,7 @@ describe('validateEnv', () => {
       APP_CHECK_ENFORCE: true,
       DEFAULT_FEE_SAVED_INR: 30,
       ENABLE_DEV_ROUTES: false,
+      CIRCLES_ENABLED: false,
       ADMIN_UIDS: ['uidA', 'uidB'],
       RENDER: false,
     });
@@ -162,6 +163,18 @@ describe('validateEnv', () => {
 
   it.each(['yes', '1', 'TRUE '])('rejects a non-boolean APP_CHECK_ENFORCE=%s', (value) => {
     expectRejected(baseEnv({ APP_CHECK_ENFORCE: value }), 'APP_CHECK_ENFORCE');
+  });
+
+  it('CIRCLES_ENABLED defaults to false when unset', () => {
+    expect(validateEnv(baseEnv()).CIRCLES_ENABLED).toBe(false);
+  });
+
+  it('CIRCLES_ENABLED=true parses to true', () => {
+    expect(validateEnv(baseEnv({ CIRCLES_ENABLED: 'true' })).CIRCLES_ENABLED).toBe(true);
+  });
+
+  it('rejects a non-boolean CIRCLES_ENABLED', () => {
+    expectRejected(baseEnv({ CIRCLES_ENABLED: 'yes' }), 'CIRCLES_ENABLED');
   });
 
   it('rejects an invalid WEB_BASE_URL', () => {

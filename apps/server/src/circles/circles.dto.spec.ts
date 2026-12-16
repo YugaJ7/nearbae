@@ -18,7 +18,6 @@ describe('circles DTOs', () => {
       city: '  Ghaziabad ',
       location: { lat: 28.6331, lng: 77.4465 },
       landmark: '  Near ABES gate 2  ',
-      womenOnly: true,
     };
 
     it('accepts a valid request and trims string fields', async () => {
@@ -49,6 +48,15 @@ describe('circles DTOs', () => {
         emailDomains: ['abes.ac.in'],
       });
       expect(errors.length).toBeGreaterThan(0);
+    });
+
+    it('rejects womenOnly as an unknown field', async () => {
+      const { errors } = await validateAs(CircleCreateRequestDto, {
+        ...valid,
+        womenOnly: true,
+      });
+      expect(errors.length).toBeGreaterThan(0);
+      expect(errors[0]?.property).toBe('womenOnly');
     });
 
     it('rejects invalid circle type and too-short name', async () => {

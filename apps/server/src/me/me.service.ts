@@ -12,7 +12,6 @@ import type { User, UserSettings } from '../users/user.schema';
 import { type ProfileSet, type ProfileUnsetKey, UsersRepository } from '../users/users.repository';
 import { UsersService } from '../users/users.service';
 import type { ReplaceSettingsRequestDto } from './settings.dto';
-import { assertWomenOnlyRadarAllowed } from './settings.policy';
 import type { UpdateMeRequestDto } from './update-me.dto';
 
 /** Reads and updates the signed-in caller's private profile (`GET` / `PATCH /v1/me`). */
@@ -67,9 +66,6 @@ export class MeService {
     const set: ProfileSet = {
       ...(dto.name !== undefined ? { name: dto.name } : {}),
       ...(dto.gender !== undefined ? { gender: dto.gender } : {}),
-      ...(dto.gender !== undefined && dto.gender !== 'female'
-        ? { 'settings.womenOnlyRadar': false as const }
-        : {}),
       ...(dto.avatar !== undefined
         ? { avatar: { type: dto.avatar.type, value: dto.avatar.value } }
         : {}),
@@ -90,13 +86,12 @@ export class MeService {
     return toMe(updated, await this.context(updated._id));
   }
 
-  /** Replaces the caller's notification, privacy, and theme settings (`PUT /v1/me/settings`). */
+  /** Replaces the caller's notification and theme settings (`PUT /v1/me/settings`). */
   async replaceSettings(
     identity: VerifiedIdentity,
     dto: ReplaceSettingsRequestDto,
   ): Promise<UserSettingsDto> {
     const user = await this.users.requireActiveUser(identity);
-    assertWomenOnlyRadarAllowed(user.gender, dto.womenOnlyRadar);
 
     const settings: UserSettings = {
       notifications: {
@@ -106,15 +101,12 @@ export class MeService {
         order_runs: dto.notifications.order_runs,
         messages: dto.notifications.messages,
       },
-      womenOnlyRadar: dto.womenOnlyRadar,
-      verifiedOnly: dto.verifiedOnly,
       theme: dto.theme,
     };
 
     const updated = await this.repository.replaceSettings(user._id, settings);
     if (updated === null) {
-      const current = await this.users.requireActiveUser(identity);
-      assertWomenOnlyRadarAllowed(current.gender, dto.womenOnlyRadar);
+      await this.users.requireActiveUser(identity);
       throw new AppException(
         'INTERNAL_ERROR',
         'Failed to update settings',
@@ -122,7 +114,7 @@ export class MeService {
       );
     }
 
-    const { notifications, womenOnlyRadar, verifiedOnly, theme } = updated.settings;
+    const { notifications, theme } = updated.settings;
     return {
       notifications: {
         nearby_orders: notifications.nearby_orders,
@@ -131,8 +123,6 @@ export class MeService {
         order_runs: notifications.order_runs,
         messages: notifications.messages,
       },
-      womenOnlyRadar,
-      verifiedOnly,
       theme,
     };
   }

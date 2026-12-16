@@ -75,17 +75,15 @@ describe('Circles endpoints (e2e)', () => {
   it('creates circle, returns admin inviteCode, hides coordinates, and enforces search/preview/join/leave', async () => {
     const adminToken = await createUser('circ-admin', 'admin@example.edu', 'female');
     const memberToken = await createUser('circ-member', 'member@example.edu', 'female');
-    const maleToken = await createUser('circ-male', 'male@example.edu', 'male');
 
-    // Create women-only circle
+    // Create circle
     const createRes = await auth(request(server).post('/v1/circles'), adminToken)
       .send({
-        name: 'Sunrise Girls PG',
+        name: 'Sunrise PG',
         type: 'pg',
         city: 'Ghaziabad',
         location: { lat: 28.633149, lng: 77.446551 },
         landmark: 'Near ABES gate 2',
-        womenOnly: true,
       })
       .expect(201);
 
@@ -100,19 +98,12 @@ describe('Circles endpoints (e2e)', () => {
     const stored = await circles.findById(created.id).lean<Circle>().exec();
     expect(stored?.location.coordinates).toEqual([77.4466, 28.6331]);
 
-    // Search omits women-only for male, includes for female with rounded distance
-    const maleSearch = await auth(
-      request(server).get('/v1/circles?near=28.6331,77.4465'),
-      maleToken,
-    ).expect(200);
-    const maleItems = (maleSearch.body as CircleListResponseDto).items;
-    expect(maleItems.some((c) => c.id === created.id)).toBe(false);
-
-    const femaleSearch = await auth(
+    // Search includes circle with rounded distance
+    const searchRes = await auth(
       request(server).get('/v1/circles?near=28.6331,77.4465'),
       memberToken,
     ).expect(200);
-    const hit = (femaleSearch.body as CircleListResponseDto).items.find((c) => c.id === created.id);
+    const hit = (searchRes.body as CircleListResponseDto).items.find((c) => c.id === created.id);
     expect(hit).toBeDefined();
     expect(hit?.approxDistanceM).toBe(0);
     expect('inviteCode' in (hit as unknown as Record<string, unknown>)).toBe(false);
@@ -135,13 +126,7 @@ describe('Circles endpoints (e2e)', () => {
     ).expect(403);
     expect(deniedLink.body).toMatchObject({ error: { code: 'NOT_CIRCLE_MEMBER' } });
 
-    // Male cannot join women-only circle (403)
-    const maleJoin = await auth(request(server).post(`/v1/circles/${created.id}/join`), maleToken)
-      .send({ code: created.inviteCode })
-      .expect(403);
-    expect(maleJoin.body).toMatchObject({ error: { code: 'WOMEN_ONLY_NOT_ALLOWED' } });
-
-    // Female joins with code: gets CircleDetail WITHOUT inviteCode or emailDomains
+    // Member joins with code: gets CircleDetail WITHOUT inviteCode or emailDomains
     const joinRes = await auth(request(server).post(`/v1/circles/${created.id}/join`), memberToken)
       .send({ code: created.inviteCode })
       .expect(200);
@@ -216,7 +201,6 @@ describe('Circles endpoints (e2e)', () => {
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: false,
       })
       .expect(201);
     const circleId = (createRes.body as CircleDetailDto).id;
@@ -267,7 +251,6 @@ describe('Circles endpoints (e2e)', () => {
           type: 'hostel',
           city: 'Ghaziabad',
           location: { lat: 28.6331, lng: 77.4465 },
-          womenOnly: false,
         })
         .expect(201);
     }
@@ -278,7 +261,6 @@ describe('Circles endpoints (e2e)', () => {
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: false,
       })
       .expect(429);
     expect(fourth.body).toMatchObject({ error: { code: 'THROTTLED' } });
@@ -295,7 +277,6 @@ describe('Circles endpoints (e2e)', () => {
         type: 'hostel',
         city: 'Ghaziabad',
         location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: false,
       })
       .expect(201);
     const created = createRes.body as CircleDetailDto;
@@ -354,34 +335,5 @@ describe('Circles endpoints (e2e)', () => {
       unverifiedToken,
     ).expect(401);
     expect(res.body).toMatchObject({ error: { code: 'EMAIL_NOT_VERIFIED' } });
-  });
-
-  it('denies preview of a women-only circle invite to a male user and allows a female user', async () => {
-    const adminToken = await createUser('circ-wo-admin', 'wo-admin@example.edu', 'female');
-    const maleToken = await createUser('circ-wo-male', 'wo-male@example.edu', 'male');
-    const femaleToken = await createUser('circ-wo-female', 'wo-female@example.edu', 'female');
-
-    const createRes = await auth(request(server).post('/v1/circles'), adminToken)
-      .send({
-        name: 'Lotus Women PG',
-        type: 'pg',
-        city: 'Ghaziabad',
-        location: { lat: 28.6331, lng: 77.4465 },
-        womenOnly: true,
-      })
-      .expect(201);
-    const created = createRes.body as CircleDetailDto;
-
-    const maleRes = await auth(
-      request(server).get(`/v1/circle-invites/${created.inviteCode}`),
-      maleToken,
-    ).expect(403);
-    expect(maleRes.body).toMatchObject({ error: { code: 'WOMEN_ONLY_NOT_ALLOWED' } });
-
-    const femaleRes = await auth(
-      request(server).get(`/v1/circle-invites/${created.inviteCode}`),
-      femaleToken,
-    ).expect(200);
-    expect((femaleRes.body as CircleDto).id).toBe(created.id);
   });
 });

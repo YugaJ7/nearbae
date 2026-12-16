@@ -16,7 +16,6 @@ export function storedCircle(overrides: Partial<Circle> = {}): Circle {
     landmark: 'Near gate 2',
     inviteCode: '7KQ2M9XR',
     emailDomains: [],
-    womenOnly: false,
     adminIds: [creatorId],
     memberCount: 1,
     status: 'active',

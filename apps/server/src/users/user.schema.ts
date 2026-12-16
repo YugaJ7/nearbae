@@ -32,8 +32,6 @@ export interface UserStats {
 
 export interface UserSettings {
   readonly notifications: Readonly<Record<NotificationCategory, boolean>>;
-  readonly womenOnlyRadar: boolean;
-  readonly verifiedOnly: boolean;
   readonly theme: ThemePreference;
 }
 
@@ -111,8 +109,6 @@ export const UserSchema = new Schema<User>(
         order_runs: enabled,
         messages: enabled,
       },
-      womenOnlyRadar: { type: Boolean, default: false },
-      verifiedOnly: { type: Boolean, default: false },
       theme: { type: String, enum: THEME_PREFERENCES, default: 'system' },
     },
     legal: {

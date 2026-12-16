@@ -11,6 +11,8 @@ export interface VerifiedIdentity {
   readonly signInProvider: string | undefined;
   /** The `admin` custom claim; only meaningful together with `ADMIN_UIDS` (ADR 0025). */
   readonly adminClaim: boolean;
+  /** Token expiry (`exp`); the socket gateway disconnects at this time (realtime-events §2.3). */
+  readonly expiresAt?: Date;
 }
 
 export interface VerifyIdTokenOptions {

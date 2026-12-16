@@ -115,6 +115,21 @@ describe('toMe', () => {
   it('refuses a soft-deleted user without an email', () => {
     expect(() => toMe(storedUser({ email: undefined }), NO_ME_CONTEXT)).toThrow();
   });
+
+  it('ignores extra legacy settings keys on stored documents', () => {
+    const base = storedUser();
+    const user = storedUser({
+      settings: {
+        ...base.settings,
+        legacyRemovedFlag: true,
+      } as unknown as typeof base.settings,
+    });
+
+    const me = toMe(user, NO_ME_CONTEXT);
+
+    expect(me.settings).toEqual(base.settings);
+    expect(me.settings).not.toHaveProperty('legacyRemovedFlag');
+  });
 });
 
 describe('user constants', () => {

@@ -14,8 +14,6 @@ function validPayload(overrides: Record<string, unknown> = {}): Record<string, u
       order_runs: false,
       messages: true,
     },
-    womenOnlyRadar: false,
-    verifiedOnly: true,
     theme: 'dark',
     ...overrides,
   };
@@ -90,11 +88,13 @@ describe('ReplaceSettingsRequestDto', () => {
 
     const missing = await validateDto({});
     expect(missing.errors.length).toBeGreaterThan(0);
+  });
 
-    const badWomenOnly = await validateDto(validPayload({ womenOnlyRadar: 'true' }));
-    expect(badWomenOnly.errors.length).toBeGreaterThan(0);
+  it('rejects removed womenOnlyRadar and verifiedOnly properties', async () => {
+    const withWomenOnly = await validateDto(validPayload({ womenOnlyRadar: false }));
+    expect(withWomenOnly.errors.length).toBeGreaterThan(0);
 
-    const badVerifiedOnly = await validateDto(validPayload({ verifiedOnly: 1 }));
-    expect(badVerifiedOnly.errors.length).toBeGreaterThan(0);
+    const withVerifiedOnly = await validateDto(validPayload({ verifiedOnly: true }));
+    expect(withVerifiedOnly.errors.length).toBeGreaterThan(0);
   });
 });

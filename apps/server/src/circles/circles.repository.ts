@@ -18,7 +18,6 @@ export interface NewCircleData {
   readonly landmark?: string;
   readonly inviteCode: string;
   readonly emailDomains: readonly string[];
-  readonly womenOnly: boolean;
   readonly adminIds: readonly Types.ObjectId[];
   readonly memberCount: number;
   readonly status: 'active';
@@ -35,7 +34,6 @@ export interface NewMembershipData {
 export interface CircleSearchParams {
   readonly query?: string;
   readonly near?: { readonly lat: number; readonly lng: number };
-  readonly excludeWomenOnly: boolean;
   readonly limit: number;
 }
 
@@ -93,9 +91,6 @@ export class CirclesRepository {
 
   async search(params: CircleSearchParams): Promise<CircleSearchHit[]> {
     const baseFilter: Record<string, unknown> = { status: 'active' };
-    if (params.excludeWomenOnly) {
-      baseFilter.womenOnly = { $ne: true };
-    }
     const queryText = params.query?.trim();
 
     if (params.near !== undefined) {

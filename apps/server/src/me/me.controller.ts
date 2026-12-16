@@ -44,7 +44,7 @@ export class MeController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     operationId: 'replaceSettings',
-    summary: 'Replace notification, privacy and theme settings',
+    summary: 'Replace notification and theme settings',
   })
   @ApiOkResponse({ type: UserSettingsDto })
   async replaceSettings(

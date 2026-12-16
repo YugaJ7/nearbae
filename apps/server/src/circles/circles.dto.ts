@@ -1,7 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
-  IsBoolean,
   IsIn,
   IsInt,
   IsNumber,
@@ -98,10 +97,6 @@ export class CircleCreateRequestDto {
   @IsString()
   @MaxLength(CIRCLE_LANDMARK_MAX_LENGTH)
   readonly landmark?: string;
-
-  @ApiProperty({ example: false })
-  @IsBoolean()
-  readonly womenOnly!: boolean;
 }
 
 /** Body for `POST /v1/circles/{circleId}/join`. */
@@ -158,9 +153,6 @@ export class CircleDto {
 
   @ApiProperty({ type: String, nullable: true, example: 'Near gate 2' })
   readonly landmark!: string | null;
-
-  @ApiProperty({ example: false })
-  readonly womenOnly!: boolean;
 
   @ApiProperty({ minimum: 0, example: 142 })
   readonly memberCount!: number;

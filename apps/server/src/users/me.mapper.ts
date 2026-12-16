@@ -19,7 +19,7 @@ export function toMe(user: User, context: MeContext): MeDto {
   if (user.email === undefined) {
     throw new Error('toMe called for a user without an email');
   }
-  const { notifications, womenOnlyRadar, verifiedOnly, theme } = user.settings;
+  const { notifications, theme } = user.settings;
   return {
     id: user._id.toHexString(),
     email: user.email,
@@ -42,8 +42,6 @@ export function toMe(user: User, context: MeContext): MeDto {
         order_runs: notifications.order_runs,
         messages: notifications.messages,
       },
-      womenOnlyRadar,
-      verifiedOnly,
       theme,
     },
     legal:

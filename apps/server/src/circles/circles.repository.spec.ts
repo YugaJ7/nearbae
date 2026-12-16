@@ -62,7 +62,7 @@ function makeModels() {
 }
 
 describe('CirclesRepository', () => {
-  it('search uses $geoNear first stage with womenOnly filter when near is provided', async () => {
+  it('search uses $geoNear first stage when near is provided', async () => {
     const m = makeModels();
     const circle = storedCircle();
     m.exec.mockResolvedValue([{ ...circle, distanceM: 123.4 }]);
@@ -71,7 +71,6 @@ describe('CirclesRepository', () => {
     const hits = await repo.search({
       near: { lat: 28.6331, lng: 77.4465 },
       query: 'ABES',
-      excludeWomenOnly: true,
       limit: 10,
     });
 
@@ -86,7 +85,6 @@ describe('CirclesRepository', () => {
           maxDistance: 50_000,
           query: {
             status: 'active',
-            womenOnly: { $ne: true },
             $or: [{ name: /ABES/i }, { landmark: /ABES/i }],
           },
         },
@@ -103,7 +101,6 @@ describe('CirclesRepository', () => {
     const repo = new CirclesRepository(m.circleModel, m.membershipModel);
     const hits = await repo.search({
       query: 'hostel',
-      excludeWomenOnly: false,
       limit: 20,
     });
 
@@ -129,7 +126,6 @@ describe('CirclesRepository', () => {
       location: { type: 'Point', coordinates: [77.4465, 28.6331] },
       inviteCode: '7KQ2M9XR',
       emailDomains: [],
-      womenOnly: false,
       adminIds: [creatorId],
       memberCount: 1,
       status: 'active',

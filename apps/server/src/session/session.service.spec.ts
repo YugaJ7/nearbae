@@ -1,4 +1,7 @@
+import type { ConfigService } from '@nestjs/config';
+
 import type { CirclesService } from '../circles/circles.service';
+import type { Env } from '../config/env.validation';
 import type { AppConfigService } from '../app-config/app-config.service';
 import type { AppConfigDto } from '../app-config/app-config.dto';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
@@ -24,13 +27,20 @@ function circlesStub(joined: string[] = [], memberships = 0): CirclesService {
   } as unknown as CirclesService;
 }
 
-function serviceReturning(result: SessionUser): SessionService {
+function configReturning(circlesEnabled: boolean): ConfigService<Env, true> {
+  return {
+    get: jest.fn((key: string) => (key === 'CIRCLES_ENABLED' ? circlesEnabled : undefined)),
+  } as unknown as ConfigService<Env, true>;
+}
+
+function serviceReturning(result: SessionUser, circlesEnabled = true): SessionService {
   const users = { startSession: jest.fn().mockResolvedValue(result) };
   const appConfig = { getConfig: () => LEGAL_V1 };
   return new SessionService(
     users as unknown as UsersService,
     appConfig as unknown as AppConfigService,
     circlesStub(),
+    configReturning(circlesEnabled),
   );
 }
 
@@ -85,6 +95,7 @@ describe('SessionService', () => {
       users as unknown as UsersService,
       { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
       circlesStub(),
+      configReturning(true),
     );
 
     await expect(service.start(IDENTITY)).rejects.toThrow('suspended');
@@ -99,10 +110,64 @@ describe('SessionService', () => {
       users as unknown as UsersService,
       { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
       circles,
+      configReturning(true),
     );
     const session = await service.start(IDENTITY);
     expect(session.autoJoinedCircleIds).toEqual(['c1']);
     expect(session.user.verified).toBe(true);
+    expect(session.needsOnboarding.circle).toBe(false);
+  });
+
+  it('with CIRCLES_ENABLED=true a user with zero memberships needs circle onboarding', async () => {
+    const user = storedUser({ ...accepted('1.0'), name: 'Aditi', gender: 'female' });
+    const session = await serviceReturning({ user, isNewUser: false }, true).start(IDENTITY);
+
+    expect(session.needsOnboarding.circle).toBe(true);
+    expect(session.user.verified).toBe(false);
+  });
+
+  it('with CIRCLES_ENABLED=false a new user gets no circle onboarding step and no auto-join', async () => {
+    const user = storedUser();
+    const users = { startSession: jest.fn().mockResolvedValue({ user, isNewUser: true }) };
+    const autoJoinByEmail = jest.fn().mockResolvedValue([]);
+    const circles = {
+      autoJoinByEmail,
+      countMemberships: jest.fn().mockResolvedValue(0),
+    } as unknown as CirclesService;
+    const service = new SessionService(
+      users as unknown as UsersService,
+      { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
+      circles,
+      configReturning(false),
+    );
+
+    const session = await service.start(IDENTITY);
+
+    expect(autoJoinByEmail).not.toHaveBeenCalled();
+    expect(session.autoJoinedCircleIds).toEqual([]);
+    expect(session.needsOnboarding).toEqual({ legal: true, profile: true, circle: false });
+    expect(session.user.verified).toBe(false);
+  });
+
+  it('with CIRCLES_ENABLED=false auto-join is skipped even when a circle lists the email domain', async () => {
+    const user = storedUser({ ...accepted('1.0'), name: 'Aditi', gender: 'female' });
+    const users = { startSession: jest.fn().mockResolvedValue({ user, isNewUser: false }) };
+    const autoJoinByEmail = jest.fn().mockResolvedValue(['c1']);
+    const circles = {
+      autoJoinByEmail,
+      countMemberships: jest.fn().mockResolvedValue(1),
+    } as unknown as CirclesService;
+    const service = new SessionService(
+      users as unknown as UsersService,
+      { getConfig: () => LEGAL_V1 } as unknown as AppConfigService,
+      circles,
+      configReturning(false),
+    );
+
+    const session = await service.start(IDENTITY);
+
+    expect(autoJoinByEmail).not.toHaveBeenCalled();
+    expect(session.autoJoinedCircleIds).toEqual([]);
     expect(session.needsOnboarding.circle).toBe(false);
   });
 });

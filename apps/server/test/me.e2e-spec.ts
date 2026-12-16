@@ -162,13 +162,15 @@ describe('Me profile endpoints (e2e)', () => {
     expect('upiId' in (doc as unknown as Record<string, unknown>)).toBe(false);
   });
 
-  it('PATCH /v1/me switches settings.womenOnlyRadar off when gender changes away from female', async () => {
-    const uid = 'me-gender-radar';
+  it('PATCH /v1/me updates gender without side effects on settings', async () => {
+    const uid = 'me-gender-update';
     const token = await createOnboardedUser(uid);
-    await users.updateOne({ firebaseUid: uid }, { $set: { 'settings.womenOnlyRadar': true } });
+    const before = (await getMe(token).expect(200)).body as MeDto;
 
     const res = await patchMe(token, { gender: 'male' }).expect(200);
-    expect((res.body as MeDto).settings.womenOnlyRadar).toBe(false);
+    const after = res.body as MeDto;
+    expect(after.gender).toBe('male');
+    expect(after.settings).toEqual(before.settings);
   });
 
   it('PATCH /v1/me returns 400 VALIDATION_FAILED for empty, blank name, preset avatar, or unknown field', async () => {

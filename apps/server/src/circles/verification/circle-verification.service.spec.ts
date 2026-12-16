@@ -158,31 +158,6 @@ describe('CircleVerificationService', () => {
     });
   });
 
-  describe('assertCanJoin', () => {
-    const { service } = setup();
-    it('lets anyone join an open circle', () => {
-      expect(() => {
-        service.assertCanJoin(null, { womenOnly: false });
-      }).not.toThrow();
-    });
-    it('lets women join a women-only circle', () => {
-      expect(() => {
-        service.assertCanJoin('female', { womenOnly: true });
-      }).not.toThrow();
-    });
-    it.each(['male', 'other', 'prefer_not', null, undefined])('blocks %p from women-only', (g) => {
-      expect(() => {
-        service.assertCanJoin(g, { womenOnly: true });
-      }).toThrow(AppException);
-      try {
-        service.assertCanJoin(g, { womenOnly: true });
-      } catch (e) {
-        expect((e as AppException).code).toBe('WOMEN_ONLY_NOT_ALLOWED');
-        expect((e as AppException).getStatus()).toBe(403);
-      }
-    });
-  });
-
   describe('assertCanCreateCircle', () => {
     it('records the attempt first and keeps it while within the limit', async () => {
       const { service, creations } = setup(0, MAX_CIRCLES_PER_DAY - 1);

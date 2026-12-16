@@ -6,15 +6,17 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { AppConfigModule } from './app-config/app-config.module';
 import { AuthModule } from './auth/auth.module';
-import { AdminModule } from './admin/admin.module';
-import { CirclesModule } from './circles/circles.module';
 import { IP_THROTTLER, USER_THROTTLER } from './common/http/throttler.guards';
 import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
+import { devModules, featureModules } from './config/features';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
 import { HealthModule } from './health/health.module';
+import { IntentExpiryModule } from './intents/expiry/intent-expiry.module';
+import { IntentsModule } from './intents/intents.module';
 import { LegalModule } from './legal/legal.module';
 import { MeModule } from './me/me.module';
+import { NearbyModule } from './nearby/nearby.module';
 import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
 
@@ -56,8 +58,11 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     HealthModule,
     AppConfigModule,
     UsersModule,
-    CirclesModule,
-    AdminModule,
+    ...featureModules(process.env.CIRCLES_ENABLED === 'true'),
+    ...devModules(process.env.ENABLE_DEV_ROUTES === 'true'),
+    IntentsModule,
+    IntentExpiryModule,
+    NearbyModule,
     SessionModule,
     LegalModule,
     MeModule,

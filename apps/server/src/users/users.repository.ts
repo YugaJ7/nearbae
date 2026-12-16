@@ -20,9 +20,7 @@ export type ProvisionResult =
   | { readonly kind: 'email_taken' };
 
 /** Fields that `PATCH /v1/me` can set on an active user document. */
-export type ProfileSet = Partial<Pick<User, 'name' | 'gender' | 'avatar' | 'upiId'>> & {
-  'settings.womenOnlyRadar'?: false;
-};
+export type ProfileSet = Partial<Pick<User, 'name' | 'gender' | 'avatar' | 'upiId'>>;
 
 /** Fields that `PATCH /v1/me` can unset on an active user document. */
 export type ProfileUnsetKey = 'upiId';
@@ -136,15 +134,10 @@ export class UsersRepository {
    * Replaces `settings` on an active user document.
    * Returns the updated user, or `null` if no active user matched.
    */
-  /** `womenOnlyRadar: true` only matches a `female` user, so a concurrent gender change cannot slip past. */
   async replaceSettings(userId: Types.ObjectId, settings: UserSettings): Promise<User | null> {
     return this.users
       .findOneAndUpdate(
-        {
-          _id: userId,
-          status: 'active',
-          ...(settings.womenOnlyRadar ? { gender: 'female' } : {}),
-        },
+        { _id: userId, status: 'active' },
         { $set: { settings } },
         { returnDocument: 'after', runValidators: true, lean: true },
       )

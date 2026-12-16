@@ -15,6 +15,7 @@ function decodedToken(overrides: Record<string, unknown> = {}): Record<string, u
     email: 'aditi@abes.ac.in',
     email_verified: true,
     firebase: { sign_in_provider: 'google.com' },
+    exp: 1_765_717_200,
     ...overrides,
   };
 }
@@ -60,6 +61,7 @@ describe('FirebaseIdentityVerifier', () => {
         emailVerified: true,
         signInProvider: 'google.com',
         adminClaim: true,
+        expiresAt: new Date(1_765_717_200 * 1000),
       });
       expect(verifyIdToken).toHaveBeenCalledWith(TOKEN, true);
     });

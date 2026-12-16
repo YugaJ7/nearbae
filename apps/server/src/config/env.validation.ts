@@ -21,6 +21,8 @@ export interface Env {
   readonly APP_CHECK_ENFORCE: boolean;
   readonly DEFAULT_FEE_SAVED_INR: number;
   readonly ENABLE_DEV_ROUTES: boolean;
+  /** Feature switch for circles (ADR 0031); defaults to false. */
+  readonly CIRCLES_ENABLED: boolean;
   readonly ADMIN_UIDS: readonly string[];
   /** True when the `RENDER` env var is present (set by Render on every service). */
   readonly RENDER: boolean;
@@ -246,6 +248,7 @@ export function validateEnv(raw: Raw): Env {
       Number.MAX_SAFE_INTEGER,
     ),
     ENABLE_DEV_ROUTES: read.boolean('ENABLE_DEV_ROUTES', false),
+    CIRCLES_ENABLED: read.boolean('CIRCLES_ENABLED', false),
     ADMIN_UIDS: parseCsv(readString(raw, 'ADMIN_UIDS')),
     RENDER: readString(raw, 'RENDER') !== undefined,
   };

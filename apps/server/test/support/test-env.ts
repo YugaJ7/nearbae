@@ -12,6 +12,7 @@ Object.assign(process.env, {
   WEB_BASE_URL: 'https://nearbae-in.web.app',
   APP_CHECK_ENFORCE: 'true',
   ENABLE_DEV_ROUTES: 'false',
+  CIRCLES_ENABLED: 'true',
   DEFAULT_FEE_SAVED_INR: '30',
   ADMIN_UIDS: '',
 });

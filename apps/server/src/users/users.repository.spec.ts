@@ -213,8 +213,6 @@ describe('UsersRepository', () => {
         order_runs: true,
         messages: false,
       },
-      womenOnlyRadar: true,
-      verifiedOnly: true,
       theme: 'dark',
     };
     const updated = storedUser({ _id: userId, settings });
@@ -222,20 +220,6 @@ describe('UsersRepository', () => {
 
     const repo = new UsersRepository(model);
     await expect(repo.replaceSettings(userId, settings)).resolves.toBe(updated);
-    expect(findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: userId, status: 'active', gender: 'female' },
-      { $set: { settings } },
-      { returnDocument: 'after', runValidators: true, lean: true },
-    );
-  });
-
-  it('replaceSettings without womenOnlyRadar does not filter on gender', async () => {
-    const { model, findOneAndUpdate } = makeModel();
-    const userId = new Types.ObjectId();
-    findOneAndUpdate.mockReturnValue(mockExec(null));
-    const settings = { ...storedUser().settings, womenOnlyRadar: false };
-
-    await new UsersRepository(model).replaceSettings(userId, settings);
     expect(findOneAndUpdate).toHaveBeenCalledWith(
       { _id: userId, status: 'active' },
       { $set: { settings } },

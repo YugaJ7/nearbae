@@ -31,7 +31,6 @@ describe('circle.mapper', () => {
       type: circle.type,
       city: circle.city,
       landmark: 'Near gate 2',
-      womenOnly: false,
       memberCount: 1,
       approxDistanceM: 150,
       joinByEmail: true,
