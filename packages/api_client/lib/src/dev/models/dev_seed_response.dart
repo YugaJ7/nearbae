@@ -16,13 +16,6 @@ part 'dev_seed_response.g.dart';
 class const DevSeedResponse({
   @JsonKey(
     required: true,
-    fromJson: DevSeedResponse._read_circleId,
-    toJson: DevSeedResponse._write_circleId,
-  )
-  required final ObjectId circleId,
-
-  @JsonKey(
-    required: true,
     disallowNullValue: true,
     fromJson: DevSeedResponse._read_userIds,
     toJson: DevSeedResponse._write_userIds,
@@ -44,13 +37,11 @@ class const DevSeedResponse({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$DevSeedResponse {
-  static const _knownKeys = <String>{"circleId", "userIds", "intentIds"};
+  static const _knownKeys = <String>{"userIds", "intentIds"};
 
   factory DevSeedResponse.fromJson(Map<String, Object?> json) =>
       _$DevSeedResponseFromJson(json);
 
-  static ObjectId _read_circleId(Object? value) => ObjectId.fromJson(value);
-  static Object? _write_circleId(ObjectId value) => value.toJson();
   static List<ObjectId> _read_userIds(Object? value) =>
       (value as List<Object?>).map((item) => ObjectId.fromJson(item)).toList();
   static Object? _write_userIds(List<ObjectId> value) =>

@@ -33,10 +33,6 @@ class const CircleCreateRequest({
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? landmark,
-
-  /// Requires the creator to be `female`.
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
 }) with _$CircleCreateRequest {
   factory CircleCreateRequest.fromJson(Map<String, Object?> json) =>
       _$CircleCreateRequestFromJson(json);

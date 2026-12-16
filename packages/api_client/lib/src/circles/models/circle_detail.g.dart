@@ -14,7 +14,6 @@ CircleDetail _$CircleDetailFromJson(Map<String, dynamic> json) {
       'name',
       'type',
       'city',
-      'womenOnly',
       'memberCount',
       'isMember',
       'myRole',
@@ -24,7 +23,6 @@ CircleDetail _$CircleDetailFromJson(Map<String, dynamic> json) {
       'name',
       'type',
       'city',
-      'womenOnly',
       'memberCount',
       'joinByEmail',
       'isMember',
@@ -39,7 +37,6 @@ CircleDetail _$CircleDetailFromJson(Map<String, dynamic> json) {
     type: CircleDetail._read_type(json['type']),
     city: json['city'] as String,
     landmark: json['landmark'] as String?,
-    womenOnly: json['womenOnly'] as bool,
     memberCount: CircleDetail._read_memberCount(json['memberCount']),
     approxDistanceM: CircleDetail._read_approxDistanceM(
       json['approxDistanceM'],
@@ -70,7 +67,6 @@ Map<String, dynamic> _$CircleDetailToJson(CircleDetail instance) =>
       'type': ?CircleDetail._write_type(instance.type),
       'city': instance.city,
       'landmark': ?instance.landmark,
-      'womenOnly': instance.womenOnly,
       'memberCount': ?CircleDetail._write_memberCount(instance.memberCount),
       'approxDistanceM': ?CircleDetail._write_approxDistanceM(
         instance.approxDistanceM,

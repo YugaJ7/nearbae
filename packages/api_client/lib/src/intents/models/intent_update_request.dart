@@ -59,6 +59,7 @@ class const IntentUpdateRequest({
   )
   final int? deliveryFeeInr,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
@@ -73,11 +74,6 @@ class const IntentUpdateRequest({
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? landmark,
-
-  @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final bool? circleOnly,
-
-  @JsonKey(disallowNullValue: true, includeIfNull: false) final bool? womenOnly,
 }) with _$IntentUpdateRequest {
   factory IntentUpdateRequest.fromJson(Map<String, Object?> json) =>
       _$IntentUpdateRequestFromJson(json);

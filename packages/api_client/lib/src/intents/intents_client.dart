@@ -101,7 +101,10 @@ abstract class IntentsClient {
   /// Post my live intent (30 minutes)
   ///
   /// One active intent per user. The location is rounded to ~10 m on write, never returned to anyone, and removed when
-  /// the intent ends. Emits `nearby.changed` to matching viewers.
+  /// the intent ends. Emits `nearby.changed` to matching viewers. Needs completed onboarding (403
+  /// `LEGAL_ACCEPTANCE_REQUIRED` / `ONBOARDING_INCOMPLETE`). Posting counts toward the location-write limit
+  /// (ADR 0031 #13): at least 60 s between location writes and at most 6 per hour, else 429 `THROTTLED` with
+  /// `details.retryAfterS`. A duplicate post while one is active returns 409 `INTENT_ALREADY_ACTIVE` first.
   @POST('/v1/intents')
   @Headers({'Content-Type': 'application/json'})
   Future<Intent> createIntent({
@@ -308,7 +311,10 @@ abstract class IntentsClient {
 
   /// Edit my live intent
   ///
-  /// Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}`.
+  /// Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}` to viewers who can still see
+  /// the intent and `{op: removed}` to viewers who could see it before the edit but no longer qualify. A `location`
+  /// change counts toward the location-write limit (ADR 0031 #13; 429 `THROTTLED` with `details.retryAfterS`).
+  /// Another user's intent returns 404 `NOT_FOUND`.
   Future<Intent> updateIntent({
     Map<String, Object?> extra = const {
       "openapi.servers": [

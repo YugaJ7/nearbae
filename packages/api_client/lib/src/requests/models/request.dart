@@ -47,7 +47,7 @@ class const Request({
   @JsonKey(required: true, disallowNullValue: true)
   required final ItemSnapshot item,
 
-  /// Approximate, rounded to 5 m.
+  /// Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).
   @JsonKey(
     required: true,
     disallowNullValue: true,

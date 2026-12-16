@@ -339,8 +339,7 @@ abstract class MeClient {
 
   /// Update name, avatar, gender or UPI ID
   ///
-  /// `upiId: null` removes it. Gender changes away from `female` switch off `womenOnlyRadar` and are rejected while
-  /// the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`). Requires the current terms and privacy
+  /// `upiId: null` removes it. Gender is stored but has no product use in v1 (ADR 0031). Requires the current terms and privacy
   /// versions to be accepted first (403 `LEGAL_ACCEPTANCE_REQUIRED`, ADR 0028: consent before collecting gender or
   /// UPI ID). `name` is trimmed before validation.
   @PATCH('/v1/me')
@@ -590,7 +589,7 @@ abstract class MeClient {
 
   /// Replace notification, privacy and theme settings
   ///
-  /// `womenOnlyRadar: true` requires `gender == female` (`WOMEN_ONLY_NOT_ALLOWED`).
+  /// Replaces notification and theme settings (women-only and verified-only were removed in ADR 0031).
   @PUT('/v1/me/settings')
   @Headers({'Content-Type': 'application/json'})
   Future<UserSettings> replaceSettings({

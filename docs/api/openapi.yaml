@@ -98,7 +98,7 @@ tags:
   - name: me
     description: The signed-in user's profile, settings, devices and history
   - name: circles
-    description: Verified resident groups
+    description: Verified resident groups. Not mounted in v1 (`CIRCLES_ENABLED=false`, ADR 0031); kept for v2.
   - name: intents
     description: My live "need an item" / "I'm ordering" post
   - name: nearby
@@ -263,8 +263,7 @@ paths:
       operationId: updateMe
       summary: Update name, avatar, gender or UPI ID
       description: |
-        `upiId: null` removes it. Gender changes away from `female` switch off `womenOnlyRadar` and are rejected while
-        the user is in a women-only circle (`WOMEN_ONLY_NOT_ALLOWED`). Requires the current terms and privacy
+        `upiId: null` removes it. Gender is stored but has no product use in v1 (ADR 0031). Requires the current terms and privacy
         versions to be accepted first (403 `LEGAL_ACCEPTANCE_REQUIRED`, ADR 0028: consent before collecting gender or
         UPI ID). `name` is trimmed before validation.
       x-onboarding: allowed
@@ -296,7 +295,6 @@ paths:
         [
           VALIDATION_FAILED,
           INVALID_UPI_ID,
-          WOMEN_ONLY_NOT_ALLOWED,
           LEGAL_ACCEPTANCE_REQUIRED,
           UNAUTHENTICATED,
           APP_CHECK_FAILED,
@@ -367,7 +365,7 @@ paths:
       tags: [me]
       operationId: replaceSettings
       summary: Replace notification, privacy and theme settings
-      description: "`womenOnlyRadar: true` requires `gender == female` (`WOMEN_ONLY_NOT_ALLOWED`)."
+      description: Replaces notification and theme settings (women-only and verified-only were removed in ADR 0031).
       x-onboarding: allowed
       requestBody:
         required: true
@@ -387,7 +385,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
       x-error-codes:
-        [VALIDATION_FAILED, WOMEN_ONLY_NOT_ALLOWED, UNAUTHENTICATED]
+        [VALIDATION_FAILED, UNAUTHENTICATED]
 
   /v1/me/devices:
     parameters:
@@ -526,7 +524,6 @@ paths:
               city: Ghaziabad
               location: { lat: 28.6331, lng: 77.4465 }
               landmark: Near ABES gate 2
-              womenOnly: true
       responses:
         "201":
           description: Circle created.
@@ -542,7 +539,7 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
       x-error-codes:
-        [VALIDATION_FAILED, WOMEN_ONLY_NOT_ALLOWED, UNAUTHENTICATED, THROTTLED]
+        [VALIDATION_FAILED, UNAUTHENTICATED, THROTTLED]
 
   /v1/circles/mine:
     parameters:
@@ -577,7 +574,7 @@ paths:
       tags: [circles]
       operationId: previewInvite
       summary: Preview a circle from an invite code
-      description: Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour. A women-only circle returns 403 `WOMEN_ONLY_NOT_ALLOWED` to users whose gender is not `female` (ADR 0019 #10).
+      description: Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour.
       x-onboarding: allowed
       responses:
         "200":
@@ -596,7 +593,6 @@ paths:
       x-error-codes:
         [
           CIRCLE_CODE_INVALID,
-          WOMEN_ONLY_NOT_ALLOWED,
           INVITE_ATTEMPTS_LOCKED,
           UNAUTHENTICATED,
           THROTTLED,
@@ -675,7 +671,6 @@ paths:
           CIRCLE_CODE_INVALID,
           INVITE_ATTEMPTS_LOCKED,
           CIRCLE_ALREADY_MEMBER,
-          WOMEN_ONLY_NOT_ALLOWED,
           NOT_FOUND,
           VALIDATION_FAILED,
           UNAUTHENTICATED,
@@ -736,7 +731,10 @@ paths:
       summary: Post my live intent (30 minutes)
       description: |
         One active intent per user. The location is rounded to ~10 m on write, never returned to anyone, and removed when
-        the intent ends. Emits `nearby.changed` to matching viewers.
+        the intent ends. Emits `nearby.changed` to matching viewers. Needs completed onboarding (403
+        `LEGAL_ACCEPTANCE_REQUIRED` / `ONBOARDING_INCOMPLETE`). Posting counts toward the location-write limit
+        (ADR 0031 #13): at least 60 s between location writes and at most 6 per hour, else 429 `THROTTLED` with
+        `details.retryAfterS`. A duplicate post while one is active returns 409 `INTENT_ALREADY_ACTIVE` first.
       requestBody:
         required: true
         content:
@@ -750,8 +748,6 @@ paths:
               radiusM: 50
               location: { lat: 28.6331, lng: 77.4465 }
               landmark: Block C lobby
-              circleOnly: false
-              womenOnly: false
       responses:
         "201":
           description: Intent is live.
@@ -766,14 +762,16 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
       x-error-codes:
         [
           VALIDATION_FAILED,
           INTENT_ALREADY_ACTIVE,
           ALREADY_IN_GROUP,
-          WOMEN_ONLY_NOT_ALLOWED,
-          NO_VERIFIED_CIRCLE,
+          LEGAL_ACCEPTANCE_REQUIRED,
           ONBOARDING_INCOMPLETE,
+          THROTTLED,
           UNAUTHENTICATED,
         ]
 
@@ -806,7 +804,11 @@ paths:
       tags: [intents]
       operationId: updateIntent
       summary: Edit my live intent
-      description: "Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}`."
+      description: |
+        Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}` to viewers who can still see
+        the intent and `{op: removed}` to viewers who could see it before the edit but no longer qualify. A `location`
+        change counts toward the location-write limit (ADR 0031 #13; 429 `THROTTLED` with `details.retryAfterS`).
+        Another user's intent returns 404 `NOT_FOUND`.
       requestBody:
         required: true
         content:
@@ -829,14 +831,16 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
       x-error-codes:
         [
           VALIDATION_FAILED,
           INTENT_NOT_ACTIVE,
-          WOMEN_ONLY_NOT_ALLOWED,
-          NO_VERIFIED_CIRCLE,
-          FORBIDDEN,
           NOT_FOUND,
+          LEGAL_ACCEPTANCE_REQUIRED,
+          ONBOARDING_INCOMPLETE,
+          THROTTLED,
           UNAUTHENTICATED,
         ]
     delete:
@@ -847,6 +851,8 @@ paths:
       responses:
         "204":
           description: Stopped.
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -855,7 +861,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-error-codes: [INTENT_NOT_ACTIVE, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+      x-error-codes: [VALIDATION_FAILED, INTENT_NOT_ACTIVE, NOT_FOUND, UNAUTHENTICATED]
 
   /v1/intents/{intentId}/renew:
     parameters:
@@ -873,6 +879,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Intent" }
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -881,7 +889,15 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-error-codes: [INTENT_NOT_ACTIVE, FORBIDDEN, NOT_FOUND, UNAUTHENTICATED]
+      x-error-codes:
+        [
+          VALIDATION_FAILED,
+          INTENT_NOT_ACTIVE,
+          NOT_FOUND,
+          LEGAL_ACCEPTANCE_REQUIRED,
+          ONBOARDING_INCOMPLETE,
+          UNAUTHENTICATED,
+        ]
 
   /v1/nearby:
     parameters:
@@ -892,8 +908,8 @@ paths:
       operationId: listNearby
       summary: People near my live intent
       description: |
-        Requires my active intent. Applies the visibility rule (state-machines §1): mutual radius, blocks both ways,
-        hidden-for-this-search, circle-only, women-only, my privacy settings, moderation. Sorted same platform first →
+        Requires my active intent. Applies the visibility rule (state-machines §1, ADR 0031): mutual radius, blocks both
+        ways, people already in a group with me, hidden-for-this-search, moderation. Sorted same platform first →
         closest → most recent. Never returns coordinates.
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -903,6 +919,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NearbyResponse" }
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -912,7 +930,14 @@ paths:
         "429":
           $ref: "#/components/responses/TooManyRequests"
       x-error-codes:
-        [INTENT_REQUIRED, ONBOARDING_INCOMPLETE, UNAUTHENTICATED, THROTTLED]
+        [
+          VALIDATION_FAILED,
+          INTENT_REQUIRED,
+          LEGAL_ACCEPTANCE_REQUIRED,
+          ONBOARDING_INCOMPLETE,
+          UNAUTHENTICATED,
+          THROTTLED,
+        ]
 
   /v1/requests:
     parameters:
@@ -2098,12 +2123,14 @@ paths:
     post:
       tags: [dev]
       operationId: devSeed
-      summary: Seed fake users, a circle and live intents around a point
+      summary: Seed fake users and live intents around a point
       description: |
         Only mounted when `ENABLE_DEV_ROUTES=true` (otherwise 404). The server **refuses to boot** with
         `ENABLE_DEV_ROUTES=true` unless `NODE_ENV` is `development`/`test` and the `RENDER` env var is unset, so this route
         can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
         and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
+        Seed intents sit at random distances (10–450 m) and bearings from the point. No circle is created in v1
+        (ADR 0031). `autoRespond` is accepted now and acted on from Phase 5.
       x-dev-only: true
       x-required-claim: admin
       requestBody:
@@ -2134,9 +2161,28 @@ paths:
           $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
       x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+    delete:
+      tags: [dev]
+      operationId: devSeedClear
+      summary: Remove every seed user and their intents
+      description: Same mounting and admin rules as `devSeed`. Deletes only documents flagged `isSeed`.
+      x-dev-only: true
+      x-required-claim: admin
+      responses:
+        "204":
+          description: Seed data removed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-error-codes: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
 
   /v1/admin/circles/{circleId}:
     parameters:
@@ -2403,7 +2449,6 @@ components:
         - INTERNAL_ERROR
         # profile
         - INVALID_UPI_ID
-        - WOMEN_ONLY_NOT_ALLOWED
         # circles
         - CIRCLE_CODE_INVALID
         - CIRCLE_ALREADY_MEMBER
@@ -2411,7 +2456,6 @@ components:
         - EMAIL_DOMAIN_NOT_ALLOWED
         - INVITE_ATTEMPTS_LOCKED
         - NOT_CIRCLE_MEMBER
-        - NO_VERIFIED_CIRCLE
         - LAST_ADMIN
         # intents & nearby
         - INTENT_ALREADY_ACTIVE
@@ -2540,7 +2584,10 @@ components:
             amazon_now,
           ],
       }
-    RadiusM: { type: integer, enum: [50, 100] }
+    RadiusM:
+      type: integer
+      enum: [50, 100, 200, 500]
+      description: Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031 #7).
     IntentStatus: { type: string, enum: [active, matched, cancelled, expired] }
     RequestStatus:
       { type: string, enum: [pending, accepted, declined, expired, cancelled] }
@@ -2758,19 +2805,9 @@ components:
         messages: { type: boolean }
     UserSettings:
       type: object
-      required: [notifications, womenOnlyRadar, verifiedOnly, theme]
+      required: [notifications, theme]
       properties:
         notifications: { $ref: "#/components/schemas/NotificationSettings" }
-        womenOnlyRadar:
-          {
-            type: boolean,
-            description: Only see women's intents (requires `gender == female`).,
-          }
-        verifiedOnly:
-          {
-            type: boolean,
-            description: Only see intents of verified circle members.,
-          }
         theme: { $ref: "#/components/schemas/ThemePreference" }
       example:
         notifications:
@@ -2781,8 +2818,6 @@ components:
             order_runs: true,
             messages: true,
           }
-        womenOnlyRadar: false
-        verifiedOnly: false
         theme: system
     LegalState:
       type: object
@@ -2848,8 +2883,6 @@ components:
               order_runs: true,
               messages: true,
             }
-          womenOnlyRadar: false
-          verifiedOnly: false
           theme: system
         legal:
           {
@@ -2991,14 +3024,13 @@ components:
     Circle:
       type: object
       description: Public circle info (search, invite preview).
-      required: [id, name, type, city, womenOnly, memberCount, isMember]
+      required: [id, name, type, city, memberCount, isMember]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
         name: { type: string }
         type: { $ref: "#/components/schemas/CircleType" }
         city: { type: string }
         landmark: { type: [string, "null"] }
-        womenOnly: { type: boolean }
         memberCount: { type: integer, minimum: 0 }
         approxDistanceM:
           {
@@ -3018,7 +3050,6 @@ components:
           type: hostel,
           city: Ghaziabad,
           landmark: Near gate 2,
-          womenOnly: false,
           memberCount: 142,
           approxDistanceM: 150,
           joinByEmail: true,
@@ -3040,15 +3071,13 @@ components:
     CircleCreateRequest:
       type: object
       additionalProperties: false
-      required: [name, type, city, location, womenOnly]
+      required: [name, type, city, location]
       properties:
         name: { type: string, minLength: 2, maxLength: 60 }
         type: { $ref: "#/components/schemas/CircleType" }
         city: { type: string, minLength: 2, maxLength: 40 }
         location: { $ref: "#/components/schemas/GeoPointInput" }
         landmark: { type: string, maxLength: 80 }
-        womenOnly:
-          { type: boolean, description: Requires the creator to be `female`. }
     InviteLink:
       type: object
       required: [code, url]
@@ -3069,8 +3098,6 @@ components:
           amountInr,
           radiusM,
           location,
-          circleOnly,
-          womenOnly,
         ]
       properties:
         mode: { $ref: "#/components/schemas/IntentMode" }
@@ -3107,8 +3134,6 @@ components:
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location: { $ref: "#/components/schemas/GeoPointInput" }
         landmark: { type: string, maxLength: 80 }
-        circleOnly: { type: boolean }
-        womenOnly: { type: boolean }
     IntentUpdateRequest:
       type: object
       additionalProperties: false
@@ -3135,8 +3160,6 @@ components:
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location: { $ref: "#/components/schemas/GeoPointInput" }
         landmark: { type: string, maxLength: 80 }
-        circleOnly: { type: boolean }
-        womenOnly: { type: boolean }
     Intent:
       type: object
       description: My own intent. Coordinates are never returned, even to the owner.
@@ -3148,8 +3171,6 @@ components:
           itemName,
           amountInr,
           radiusM,
-          circleOnly,
-          womenOnly,
           status,
           expiresAt,
           renewCount,
@@ -3172,8 +3193,6 @@ components:
         deliveryFeeInr: { type: [integer, "null"] }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         landmark: { type: [string, "null"] }
-        circleOnly: { type: boolean }
-        womenOnly: { type: boolean }
         status: { $ref: "#/components/schemas/IntentStatus" }
         renewCount: { type: integer, minimum: 0 }
         expiresAt: { type: string, format: date-time }
@@ -3190,8 +3209,6 @@ components:
         deliveryFeeInr: null
         radiusM: 50
         landmark: Block C lobby
-        circleOnly: false
-        womenOnly: false
         status: active
         renewCount: 0
         expiresAt: "2026-12-08T21:30:00Z"
@@ -3215,8 +3232,6 @@ components:
           distanceM,
           landmark,
           circleName,
-          circleOnly,
-          womenOnly,
           postedAt,
           expiresAt,
         ]
@@ -3242,18 +3257,16 @@ components:
           {
             type: integer,
             minimum: 5,
-            maximum: 100,
+            maximum: 500,
             multipleOf: 5,
-            description: Approximate distance rounded to 5 m (minimum 5).,
+            description: "Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
           }
         landmark: { type: [string, "null"] }
         circleName:
           {
             type: [string, "null"],
-            description: "A circle shared with the viewer, if any.",
+            description: "Always null in v1 (circles are off, ADR 0031 #1); reserved for a shared circle in v2.",
           }
-        circleOnly: { type: boolean }
-        womenOnly: { type: boolean }
         postedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
     NearbyResponse:
@@ -3276,8 +3289,6 @@ components:
           cartValueInr: null
           radiusM: 50
           landmark: Block C lobby
-          circleOnly: false
-          womenOnly: false
           status: active
           renewCount: 0
           expiresAt: "2026-12-08T21:30:00Z"
@@ -3303,8 +3314,6 @@ components:
             distanceM: 30
             landmark: Block D
             circleName: ABES Boys Hostel B
-            circleOnly: false
-            womenOnly: false
             postedAt: "2026-12-08T20:55:00Z"
             expiresAt: "2026-12-08T21:25:00Z"
         pendingOutgoing: 0
@@ -3331,7 +3340,7 @@ components:
             type: integer,
             minimum: 5,
             multipleOf: 5,
-            description: "Approximate, rounded to 5 m.",
+            description: "Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
           }
         cartBeforeInr:
           {
@@ -4009,9 +4018,8 @@ components:
             acceptRatio: { type: number, minimum: 0, maximum: 1, default: 0.5 }
     DevSeedResponse:
       type: object
-      required: [circleId, userIds, intentIds]
+      required: [userIds, intentIds]
       properties:
-        circleId: { $ref: "#/components/schemas/ObjectId" }
         userIds:
           type: array
           items: { $ref: "#/components/schemas/ObjectId" }
@@ -4019,7 +4027,6 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ObjectId" }
       example:
-        circleId: 65a1f0c2e4b0a1b2c3d4e5f0
         userIds: [65a1f0c2e4b0a1b2c3d4e700]
         intentIds: [65a1f0c2e4b0a1b2c3d4e701]
 

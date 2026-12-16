@@ -27,20 +27,20 @@ $CircleCreateRequestCopyWith<CircleCreateRequest> get copyWith => _$CircleCreate
 @override
 bool operator ==(Object other) {
   final _this = this as CircleCreateRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CircleCreateRequest&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.womenOnly, _this.womenOnly) || other.womenOnly == _this.womenOnly));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CircleCreateRequest&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.city, _this.city) || other.city == _this.city)&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CircleCreateRequest;
-  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.location,_this.landmark,_this.womenOnly);
+  return Object.hash(runtimeType,_this.name,_this.type,_this.city,_this.location,_this.landmark);
 }
 
 @override
 String toString() {
   final _this = this as CircleCreateRequest;
-  return 'CircleCreateRequest(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, location: ${_this.location}, landmark: ${_this.landmark}, womenOnly: ${_this.womenOnly})';
+  return 'CircleCreateRequest(name: ${_this.name}, type: ${_this.type}, city: ${_this.city}, location: ${_this.location}, landmark: ${_this.landmark})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CircleCreateRequestCopyWith<$Res>  {
   factory $CircleCreateRequestCopyWith(CircleCreateRequest value, $Res Function(CircleCreateRequest) _then) = _$CircleCreateRequestCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: CircleCreateRequest._read_type, toJson: CircleCreateRequest._write_type) CircleType type,@JsonKey(required: true, disallowNullValue: true) String city,@JsonKey(required: true, disallowNullValue: true) GeoPointInput location,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark,@JsonKey(required: true, disallowNullValue: true) bool womenOnly
+@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true, fromJson: CircleCreateRequest._read_type, toJson: CircleCreateRequest._write_type) CircleType type,@JsonKey(required: true, disallowNullValue: true) String city,@JsonKey(required: true, disallowNullValue: true) GeoPointInput location,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark
 });
 
 
@@ -68,15 +68,14 @@ class _$CircleCreateRequestCopyWithImpl<$Res>
 
 /// Create a copy of CircleCreateRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? location = null,Object? landmark = freezed,Object? womenOnly = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? type = null,Object? city = null,Object? location = null,Object? landmark = freezed,}) {
   return _then(CircleCreateRequest(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
 as CircleType,city: null == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String,location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
 as GeoPointInput,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
-as String?,womenOnly: null == womenOnly ? _self.womenOnly : womenOnly // ignore: cast_nullable_to_non_nullable
-as bool,
+as String?,
   ));
 }
 /// Create a copy of CircleCreateRequest

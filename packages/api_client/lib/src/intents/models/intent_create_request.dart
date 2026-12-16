@@ -72,6 +72,7 @@ class const IntentCreateRequest({
   )
   final int? deliveryFeeInr,
 
+  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -86,12 +87,6 @@ class const IntentCreateRequest({
 
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? landmark,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool circleOnly,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool womenOnly,
 }) with _$IntentCreateRequest {
   factory IntentCreateRequest.fromJson(Map<String, Object?> json) =>
       _$IntentCreateRequestFromJson(json);

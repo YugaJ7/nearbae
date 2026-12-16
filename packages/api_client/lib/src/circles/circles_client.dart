@@ -416,7 +416,7 @@ abstract class CirclesClient {
 
   /// Preview a circle from an invite code
   ///
-  /// Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour. A women-only circle returns 403 `WOMEN_ONLY_NOT_ALLOWED` to users whose gender is not `female` (ADR 0019
+  /// Shares the invite-code lockout with `joinCircle`; 10 failed codes per user per hour → 429 `INVITE_ATTEMPTS_LOCKED` for the rest of the hour.
   Future<models.Circle> previewInvite({
     Map<String, Object?> extra = const {
       "openapi.servers": [

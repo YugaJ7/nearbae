@@ -10,6 +10,7 @@ import 'package:retrofit/retrofit.dart'
         Extras,
         CancelRequest,
         POST,
+        DELETE,
         ParseErrorLogger,
         Body,
         Headers,
@@ -94,12 +95,14 @@ abstract class DevClient {
     return DevSeedResponse.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Seed fake users, a circle and live intents around a point
+  /// Seed fake users and live intents around a point
   ///
   /// Only mounted when `ENABLE_DEV_ROUTES=true` (otherwise 404). The server **refuses to boot** with
   /// `ENABLE_DEV_ROUTES=true` unless `NODE_ENV` is `development`/`test` and the `RENDER` env var is unset, so this route
   /// can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
   /// and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
+  /// Seed intents sit at random distances (10–450 m) and bearings from the point. No circle is created in v1
+  /// (ADR 0031). `autoRespond` is accepted now and acted on from Phase 5.
   @POST('/v1/dev/seed')
   @Headers({'Content-Type': 'application/json'})
   Future<DevSeedResponse> devSeed({
@@ -148,6 +151,116 @@ abstract class DevClient {
     /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
     @Header('X-Request-Id') String? xRequestId,
     @Body() required DevSeedRequest body,
+  });
+  Future<void> _devSeedClearWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+      },
+    );
+    await _transport.request<dynamic>(
+      "/v1/dev/seed",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Remove every seed user and their intents
+  ///
+  /// Same mounting and admin rules as `devSeed`. Deletes only documents flagged `isSeed`.
+  @DELETE('/v1/dev/seed')
+  Future<void> devSeedClear({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    @Header('X-Request-Id') String? xRequestId,
   });
 }
 
@@ -213,6 +326,65 @@ class _DevClientWithOptions extends _DevClient {
             options: options,
             xRequestId: xRequestId,
             body: body,
+          );
+  }
+
+  @override
+  Future<void> devSeedClear({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+  }) {
+    return options == null
+        ? super.devSeedClear(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
+          )
+        : _devSeedClearWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
           );
   }
 }
