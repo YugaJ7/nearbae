@@ -3,6 +3,7 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 import 'package:nearbae_widgetbook/use_cases/atoms.dart';
 import 'package:nearbae_widgetbook/use_cases/circles_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/molecules.dart';
+import 'package:nearbae_widgetbook/use_cases/radar_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/templates.dart';
 import 'package:nearbae_widgetbook/use_cases/tokens.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -26,7 +27,15 @@ class NearbaeWidgetbook extends StatelessWidget {
         WidgetbookCategory(name: 'Atoms', children: atomComponents()),
         WidgetbookCategory(
           name: 'Molecules',
-          children: [...moleculeComponents(), ...circlesComponents()],
+          children: [
+            ...moleculeComponents(),
+            ...circlesComponents(),
+            ...radarMoleculeComponents(),
+          ],
+        ),
+        WidgetbookCategory(
+          name: 'Organisms',
+          children: radarOrganismComponents(),
         ),
         WidgetbookCategory(name: 'Templates', children: templateComponents()),
       ],
