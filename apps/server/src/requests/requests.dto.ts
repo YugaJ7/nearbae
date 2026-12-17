@@ -3,7 +3,6 @@ import { IsIn, IsOptional, Matches } from 'class-validator';
 
 import { PLATFORMS, type Platform } from '../app-config/app-config.dto';
 import { GroupDto } from '../groups/groups.mapper';
-import { INTENT_MODES, type IntentMode } from '../intents/intent.schema';
 import { PublicUserDto } from '../nearby/nearby.mapper';
 import {
   REQUEST_CANCEL_REASONS,
@@ -44,32 +43,23 @@ export class RequestDto {
   @ApiProperty({ type: PublicUserDto })
   readonly to!: PublicUserDto;
 
-  @ApiProperty({ enum: INTENT_MODES, enumName: 'IntentMode', example: 'need_item' })
-  readonly fromMode!: IntentMode;
-
-  @ApiProperty({ enum: INTENT_MODES, enumName: 'IntentMode', example: 'ordering' })
-  readonly toMode!: IntentMode;
-
   @ApiProperty({ enum: PLATFORMS, enumName: 'Platform', example: 'blinkit' })
   readonly platform!: Platform;
 
-  @ApiProperty({ minimum: 1, maximum: 5000, example: 34 })
-  readonly amountInr!: number;
+  @ApiProperty({ minimum: 1, maximum: 20000, example: 80 })
+  readonly fromCartValueInr!: number;
+
+  @ApiProperty({ minimum: 0, maximum: 2000, example: 119 })
+  readonly fromGapInr!: number;
 
   @ApiProperty({ minimum: 5, example: 30 })
   readonly distanceM!: number;
 
-  @ApiProperty({ type: Number, nullable: true, example: 170 })
-  readonly cartBeforeInr!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: 204 })
-  readonly cartAfterInr!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: 5 })
-  readonly overFreeDeliveryInr!: number | null;
-
   @ApiProperty({ type: String, nullable: true, example: null })
   readonly groupId!: string | null;
+
+  @ApiProperty({ example: false })
+  readonly joinedImmediately!: boolean;
 
   @ApiProperty({ enum: REQUEST_STATUSES, enumName: 'RequestStatus', example: 'pending' })
   readonly status!: RequestStatus;

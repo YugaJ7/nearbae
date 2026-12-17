@@ -8,7 +8,7 @@ import type { NearbyFanout } from '../realtime/nearby-fanout';
 import type { RealtimeEmitter } from '../realtime/realtime-emitter';
 import type { User } from '../users/user.schema';
 import type { Request } from './request.schema';
-import { cartFigures, RequestEventsPublisher } from './request-events.publisher';
+import { RequestEventsPublisher } from './request-events.publisher';
 
 function makeAuthor(id: Types.ObjectId, name: string): NearbyAuthor {
   return {
@@ -27,10 +27,9 @@ function makeRequest(overrides: Partial<Request> = {}): Request {
     toUserId: new Types.ObjectId(),
     fromIntentId: new Types.ObjectId(),
     toIntentId: new Types.ObjectId(),
-    fromMode: 'need_item',
-    toMode: 'ordering',
     platform: 'blinkit',
-    amountInr: 120,
+    fromCartValueInr: 120,
+    fromGapInr: 79,
     distanceM: 150,
     groupId: null,
     status: 'pending',
@@ -45,16 +44,14 @@ function makeRequest(overrides: Partial<Request> = {}): Request {
 }
 
 describe('RequestEventsPublisher', () => {
-  function setup(options?: {
-    authors?: Record<string, NearbyAuthor | null>;
-    receiverIntent?: Pick<Intent, 'cartValueInr' | 'freeDeliveryThresholdInr'> | null;
-  }) {
+  function setup(options?: { authors?: Record<string, NearbyAuthor | null> }) {
     const authors = options?.authors ?? {};
     const emitToUser = jest.fn<string, [string, string, object, string?]>(
       (_userId, _event, _data, eventId = 'generated-evt-1') => eventId,
     );
     const removePersonFor = jest.fn();
     const onIntentMatched = jest.fn().mockResolvedValue(undefined);
+    const onGroupChanged = jest.fn().mockResolvedValue(undefined);
     const pushSend = jest.fn<
       Promise<{ status: 'sent'; sent: number; failed: number }>,
       [PushMessage]
@@ -67,52 +64,15 @@ describe('RequestEventsPublisher', () => {
         }),
       })),
     };
-    const intentsModel = {
-      findById: jest.fn().mockReturnValue({
-        lean: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(options?.receiverIntent ?? null),
-        }),
-      }),
-    };
-
     const publisher = new RequestEventsPublisher(
       { emitToUser } as unknown as RealtimeEmitter,
-      { removePersonFor, onIntentMatched } as unknown as NearbyFanout,
+      { removePersonFor, onIntentMatched, onGroupChanged } as unknown as NearbyFanout,
       { send: pushSend },
       usersModel as unknown as Model<User>,
-      intentsModel as unknown as Model<Intent>,
     );
 
-    return { publisher, emitToUser, removePersonFor, onIntentMatched, pushSend };
+    return { publisher, emitToUser, removePersonFor, onIntentMatched, onGroupChanged, pushSend };
   }
-
-  describe('cartFigures', () => {
-    it('returns nulls when receiver intent or cartValueInr is missing', () => {
-      expect(cartFigures(100, null)).toEqual({
-        cartBeforeInr: null,
-        cartAfterInr: null,
-        overFreeDeliveryInr: null,
-      });
-      expect(cartFigures(100, { cartValueInr: null, freeDeliveryThresholdInr: 200 })).toEqual({
-        cartBeforeInr: null,
-        cartAfterInr: null,
-        overFreeDeliveryInr: null,
-      });
-    });
-
-    it('computes cartAfterInr and positive overFreeDeliveryInr only when threshold exceeded', () => {
-      expect(cartFigures(50, { cartValueInr: 150, freeDeliveryThresholdInr: 200 })).toEqual({
-        cartBeforeInr: 150,
-        cartAfterInr: 200,
-        overFreeDeliveryInr: null,
-      });
-      expect(cartFigures(80, { cartValueInr: 150, freeDeliveryThresholdInr: 200 })).toEqual({
-        cartBeforeInr: 150,
-        cartAfterInr: 230,
-        overFreeDeliveryInr: 30,
-      });
-    });
-  });
 
   describe('onRequestCreated', () => {
     it('does nothing when sender is not found', async () => {
@@ -125,12 +85,11 @@ describe('RequestEventsPublisher', () => {
       expect(pushSend).not.toHaveBeenCalled();
     });
 
-    it('emits request.incoming and sends ordering push with the exact same eventId', async () => {
-      const request = makeRequest({ toMode: 'ordering', amountInr: 150 });
+    it('emits request.incoming and sends the together push with the exact same eventId', async () => {
+      const request = makeRequest({ fromCartValueInr: 150, fromGapInr: 49 });
       const sender = makeAuthor(request.fromUserId, 'Asha Sharma');
       const { publisher, emitToUser, pushSend } = setup({
         authors: { [request.fromUserId.toHexString()]: sender },
-        receiverIntent: { cartValueInr: 100, freeDeliveryThresholdInr: 200 },
       });
 
       await publisher.onRequestCreated(request);
@@ -143,15 +102,13 @@ describe('RequestEventsPublisher', () => {
       expect(eventName).toBe('request.incoming');
       expect(payload).toMatchObject({
         requestId: request._id.toHexString(),
-        fromMode: 'need_item',
-        toMode: 'ordering',
         platform: 'blinkit',
-        amountInr: 150,
-        cartBeforeInr: 100,
-        cartAfterInr: 250,
-        overFreeDeliveryInr: 50,
+        fromCartValueInr: 150,
+        fromGapInr: 49,
         groupId: null,
       });
+      expect(payload).not.toHaveProperty('amountInr');
+      expect(payload).not.toHaveProperty('fromMode');
 
       expect(pushSend).toHaveBeenCalledTimes(1);
       const pushArg = pushSend.mock.calls[0]?.[0];
@@ -162,11 +119,11 @@ describe('RequestEventsPublisher', () => {
       expect(pushArg?.route).toBe(`/requests/incoming/${request._id.toHexString()}`);
       expect(pushArg?.highPriority).toBe(true);
       expect(pushArg?.ttlSeconds).toBe(60);
-      expect(pushArg?.body).toBe('Asha wants to add 1 item (₹150) to your order');
+      expect(pushArg?.body).toBe('Asha wants to order together on Blinkit');
     });
 
-    it('uses together copy when toMode is need_item', async () => {
-      const request = makeRequest({ toMode: 'need_item', platform: 'zepto' });
+    it('names the request platform in the together copy', async () => {
+      const request = makeRequest({ platform: 'zepto' });
       const sender = makeAuthor(request.fromUserId, 'Rohan');
       const { publisher, pushSend } = setup({
         authors: { [request.fromUserId.toHexString()]: sender },
@@ -334,6 +291,57 @@ describe('RequestEventsPublisher', () => {
           requestId: cancelledReq._id.toHexString(),
           status: 'cancelled',
           cancelReason: 'group_joined',
+        }),
+      );
+    });
+
+    it('fans out the open group when no intent ended', async () => {
+      const groupId = new Types.ObjectId();
+      const request = makeRequest({ status: 'accepted', groupId });
+      const { publisher, onGroupChanged, onIntentMatched } = setup();
+
+      await publisher.onRequestAccepted({
+        request,
+        group: { _id: groupId } as unknown as Group,
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      expect(onGroupChanged).toHaveBeenCalledWith(groupId);
+      expect(onIntentMatched).not.toHaveBeenCalled();
+    });
+
+    it('immediate join: emits to requester and targeted member, pushes the member with the member event id', async () => {
+      const groupId = new Types.ObjectId();
+      const request = makeRequest({ status: 'accepted', groupId, joinedImmediately: true });
+      const sender = makeAuthor(request.fromUserId, 'Asha');
+      const member = makeAuthor(request.toUserId, 'Riya');
+      const { publisher, emitToUser, pushSend } = setup({
+        authors: {
+          [request.fromUserId.toHexString()]: sender,
+          [request.toUserId.toHexString()]: member,
+        },
+      });
+      emitToUser.mockReturnValueOnce('evt-requester').mockReturnValueOnce('evt-member');
+
+      await publisher.onRequestAccepted({
+        request,
+        group: { _id: groupId } as unknown as Group,
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      expect(emitToUser.mock.calls.map((c) => [c[0], c[1]])).toEqual([
+        [request.fromUserId.toHexString(), 'request.updated'],
+        [request.toUserId.toHexString(), 'request.updated'],
+      ]);
+      expect(pushSend).toHaveBeenCalledTimes(1);
+      expect(pushSend).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: request.toUserId,
+          type: 'request_accepted',
+          eventId: 'evt-member',
+          body: 'Match found! Chat with Asha now',
         }),
       );
     });

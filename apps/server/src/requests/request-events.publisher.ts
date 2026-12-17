@@ -4,7 +4,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
-import { INTENT_MODEL, type Intent } from '../intents/intent.schema';
 import { type NearbyAuthor, toPublicUserDto } from '../nearby/nearby.mapper';
 import { copy, PUSH_TITLE } from '../notifications/copy.en';
 import { PUSH_SENDER, type PushSender } from '../notifications/push-sender';
@@ -19,26 +18,6 @@ const INCOMING_TTL_S = 60;
 const UPDATE_TTL_S = 15 * 60;
 const AUTHOR_PROJECTION = { name: 1, avatar: 1, stats: 1 } as const;
 
-/** Receiver-side cart figures shown with a request (OpenAPI `Request`, ADR 0026). */
-export function cartFigures(
-  amountInr: number,
-  receiverIntent: Pick<Intent, 'cartValueInr' | 'freeDeliveryThresholdInr'> | null,
-): {
-  cartBeforeInr: number | null;
-  cartAfterInr: number | null;
-  overFreeDeliveryInr: number | null;
-} {
-  const before = receiverIntent?.cartValueInr ?? null;
-  const after = before === null ? null : before + amountInr;
-  const threshold = receiverIntent?.freeDeliveryThresholdInr ?? null;
-  const over = after === null || threshold === null ? null : after - threshold;
-  return {
-    cartBeforeInr: before,
-    cartAfterInr: after,
-    overFreeDeliveryInr: over !== null && over > 0 ? over : null,
-  };
-}
-
 /**
  * Socket + FCM side effects of request transitions (realtime-events §3.3, §3.4, §6). The socket
  * event and the push share one `eventId` so the app shows each change once (§5.4). Never throws.
@@ -52,15 +31,11 @@ export class RequestEventsPublisher implements RequestEventsPort {
     private readonly fanout: NearbyFanout,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
-    @InjectModel(INTENT_MODEL) private readonly intents: Model<Intent>,
   ) {}
 
   async onRequestCreated(request: Request): Promise<void> {
     await this.safely(request._id, async () => {
-      const [sender, receiverIntent] = await Promise.all([
-        this.author(request.fromUserId),
-        this.intents.findById(request.toIntentId).lean<Intent>().exec(),
-      ]);
+      const sender = await this.author(request.fromUserId);
       if (sender === null) return;
       const requestId = request._id.toHexString();
       const eventId = randomUUID();
@@ -72,19 +47,15 @@ export class RequestEventsPublisher implements RequestEventsPort {
           expiresAt: request.expiresAt.toISOString(),
           from: toPublicUserDto(sender),
           distanceM: request.distanceM,
-          fromMode: request.fromMode,
-          toMode: request.toMode,
           platform: request.platform,
-          amountInr: request.amountInr,
-          ...cartFigures(request.amountInr, receiverIntent),
+          fromCartValueInr: request.fromCartValueInr,
+          fromGapInr: request.fromGapInr,
           groupId: request.groupId?.toHexString() ?? null,
         },
         eventId,
       );
-      const body =
-        request.toMode === 'ordering'
-          ? copy.notif_request_incoming_body(sender.name, request.amountInr)
-          : copy.notif_request_incoming_together_body(sender.name, request.platform);
+      // ADR 0033: there are no modes, so "order together" is the only incoming copy.
+      const body = copy.notif_request_incoming_together_body(sender.name, request.platform);
       await this.sendPush({
         userId: request.toUserId,
         type: 'request_incoming',
@@ -126,6 +97,11 @@ export class RequestEventsPublisher implements RequestEventsPort {
     });
   }
 
+  /**
+   * Accept, or an immediate join into a hostless group (ADR 0033 #5): `request.updated` accepted to
+   * both sides. The push goes to whoever did not act: the sender after an accept, the targeted
+   * member after an immediate join (the requester already has the 201).
+   */
   async onRequestAccepted(outcome: AcceptOutcome): Promise<void> {
     const { request, group } = outcome;
     await this.safely(request._id, async () => {
@@ -134,14 +110,15 @@ export class RequestEventsPublisher implements RequestEventsPort {
         this.author(request.toUserId),
       ]);
       const groupId = group._id.toHexString();
-      const eventId = this.emitUpdated(request, receiver, request.fromUserId, groupId);
-      this.emitUpdated(request, sender, request.toUserId, groupId);
+      const toSender = this.emitUpdated(request, receiver, request.fromUserId, groupId);
+      const toReceiver = this.emitUpdated(request, sender, request.toUserId, groupId);
+      const joined = request.joinedImmediately === true;
       await this.sendPush({
-        userId: request.fromUserId,
+        userId: joined ? request.toUserId : request.fromUserId,
         type: 'request_accepted',
         route: `/match/${groupId}`,
-        eventId,
-        body: copy.notif_request_accepted_body(receiver?.name),
+        eventId: joined ? toReceiver : toSender,
+        body: copy.notif_request_accepted_body(joined ? sender?.name : receiver?.name),
         ttlSeconds: UPDATE_TTL_S,
         tag: `request:${request._id.toHexString()}`,
         data: { requestId: request._id.toHexString(), groupId },
@@ -149,6 +126,9 @@ export class RequestEventsPublisher implements RequestEventsPort {
     });
     for (const intent of outcome.endedIntents) {
       await this.safely(intent._id, () => this.fanout.onIntentMatched(intent));
+    }
+    if (outcome.endedIntents.length === 0) {
+      await this.safely(group._id, () => this.fanout.onGroupChanged(group._id));
     }
     for (const cancelled of outcome.cancelled) await this.onRequestResolved(cancelled);
   }

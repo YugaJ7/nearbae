@@ -95,10 +95,9 @@ describe('/v1/dev/seed autoRespond (e2e)', () => {
     await onboard(server, token, `User ${userSeq}`);
     await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Amul milk',
-        amountInr: 40,
+        cartValueInr: 40,
+        freeDeliveryGapInr: 50,
         radiusM: 500,
         location: ORIGIN,
       })

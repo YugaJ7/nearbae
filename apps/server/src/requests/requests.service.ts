@@ -7,7 +7,20 @@ import { GROUP_MODEL, type Group, MAX_GROUP_MEMBERS } from '../groups/group.sche
 import { INTENT_MODEL, type Intent } from '../intents/intent.schema';
 import { NearbyVisibilityService } from '../nearby/visibility/nearby-visibility.service';
 import { USER_MODEL, type User } from '../users/user.schema';
-import { alreadyInGroup } from './membership-plan';
+import {
+  activeMemberIds,
+  hasHiddenMember,
+  MEMBER_STANDING_PROJECTION,
+  type MemberStanding,
+} from '../nearby/visibility/nearby-entries';
+import { GroupMembershipWriter } from './group-membership.writer';
+import {
+  groupFull,
+  HostAssignedError,
+  planSend,
+  type RoutableGroup,
+  type SendRoute,
+} from './membership-plan';
 import {
   MAX_PENDING_OUTGOING,
   MAX_SENDS_PER_HOUR,
@@ -18,7 +31,7 @@ import {
   type RequestCancelReason,
   SEND_WINDOW_MS,
 } from './request.schema';
-import { REQUEST_EVENTS, type RequestEventsPort } from './request-events.port';
+import { type AcceptOutcome, REQUEST_EVENTS, type RequestEventsPort } from './request-events.port';
 import { RequestExpiry } from './request-expiry';
 
 const DUPLICATE_KEY = 11000;
@@ -35,6 +48,37 @@ export function targetNotAvailable(): AppException {
 
 export function isLive(intent: Intent | null, now: Date): intent is Intent {
   return intent !== null && intent.status === 'active' && intent.expiresAt > now;
+}
+
+/** The request's snapshot of the sender's intent (ADR 0033 #6). */
+function snapshotFields(
+  fromIntent: Intent,
+  target: Intent,
+  distanceM: number,
+  groupId: Types.ObjectId | null,
+): Pick<
+  Request,
+  | 'fromUserId'
+  | 'toUserId'
+  | 'fromIntentId'
+  | 'toIntentId'
+  | 'platform'
+  | 'fromCartValueInr'
+  | 'fromGapInr'
+  | 'distanceM'
+  | 'groupId'
+> {
+  return {
+    fromUserId: fromIntent.userId,
+    toUserId: target.userId,
+    fromIntentId: fromIntent._id,
+    toIntentId: target._id,
+    platform: fromIntent.platform,
+    fromCartValueInr: fromIntent.cartValueInr,
+    fromGapInr: fromIntent.freeDeliveryGapInr,
+    distanceM,
+    groupId,
+  };
 }
 
 function resolvedFields(now: Date): Pick<Request, 'respondedAt' | 'purgeAt'> {
@@ -59,6 +103,7 @@ export class RequestsService {
     private readonly visibility: NearbyVisibilityService,
     @Inject(REQUEST_EVENTS) private readonly events: RequestEventsPort,
     private readonly expiry: RequestExpiry,
+    private readonly membership: GroupMembershipWriter,
   ) {
     expiry.setHandler((now) => this.expireDue(now));
   }
@@ -76,19 +121,39 @@ export class RequestsService {
     const target = await this.intents.findById(toIntentId).lean<Intent>().exec();
     if (!isLive(target, now) || target.userId.equals(user._id)) throw targetNotAvailable();
 
-    // Visibility (blocks, hidden, range) first, so group errors never reveal a hidden target.
+    // Visibility (same platform, blocks, hidden, range) first, so group errors never reveal a
+    // hidden target. A group is hidden as a whole when any member is excluded for me.
     const visible = (await this.visibility.visibleTo(fromIntent, now)).find((v) =>
       v.intent._id.equals(target._id),
     );
     if (visible === undefined) throw targetNotAvailable();
-    const groupId = await this.recruitingGroupId(user, fromIntent, target);
+    const targetGroup = await this.targetGroupVisibleTo(fromIntent, target);
+    let route: SendRoute = planSend(
+      {
+        activeGroupId: user.activeGroupId,
+        hostsActiveGroup: await this.hostsActiveGroup(user),
+      },
+      targetGroup,
+    );
 
     await this.expireDue(now, { fromUserId: user._id });
+    if (route.kind === 'join') {
+      const joined = await this.joinNow(user, fromIntent, target, visible.distanceM, route, now);
+      if (joined.kind === 'joined') return joined.request;
+      // A host was chosen between our read and the join: ask the host instead (ADR 0033 #5).
+      route = { kind: 'host', groupId: route.groupId, hostId: joined.hostId };
+    }
+    let receiver = target;
+    if (route.kind === 'host') {
+      receiver = await this.hostIntent(route.hostId, route.groupId, now);
+    } else if (route.groupId !== null) {
+      await this.assertRoom(route.groupId);
+    }
     const created = await this.insertWithinLimits(
       fromIntent,
-      target,
+      receiver,
       visible.distanceM,
-      groupId,
+      route.groupId,
       now,
     );
     this.expiry.schedule(created._id.toHexString(), created.expiresAt);
@@ -190,39 +255,173 @@ export class RequestsService {
     return cancelled;
   }
 
+  /** The target's group (null when it has none); hidden as a whole if any member is excluded. */
+  private async targetGroupVisibleTo(
+    fromIntent: Intent,
+    target: Intent,
+  ): Promise<RoutableGroup | null> {
+    if (target.groupId == null) return null;
+    return this.groupOpenTo(fromIntent, target.groupId);
+  }
+
   /**
-   * Sending is allowed while in a group only for the host of an open group recruiting with its live
-   * intent; a target in a group must be such a host. Returns the group the request would join.
+   * The group, if the sender may see it: no active member blocked with / hidden by the sender, and
+   * every active member `active` and not moderation-hidden (else the whole group is hidden, ADR 0033
+   * #2). `TARGET_NOT_AVAILABLE` otherwise, so nothing is revealed. Pass `session` inside a transaction.
    */
-  private async recruitingGroupId(
+  private async groupOpenTo(
+    fromIntent: Intent,
+    groupId: Types.ObjectId,
+    session: ClientSession | null = null,
+  ): Promise<RoutableGroup> {
+    const group = await this.groups.findById(groupId).session(session).lean<RoutableGroup>().exec();
+    if (group === null) throw targetNotAvailable();
+    const memberIds = activeMemberIds(group);
+    const [excluded, standings] = await Promise.all([
+      this.visibility.excludedUserIdsFor(fromIntent),
+      this.users
+        .find({ _id: { $in: group.members.map((m) => m.userId) } }, MEMBER_STANDING_PROJECTION)
+        .session(session)
+        .lean<(MemberStanding & Pick<User, '_id'>)[]>()
+        .exec(),
+    ]);
+    if (memberIds.some((id) => excluded.has(id))) throw targetNotAvailable();
+    const byId = new Map(standings.map((u) => [u._id.toHexString(), u]));
+    if (hasHiddenMember(group, byId)) throw targetNotAvailable();
+    return group;
+  }
+
+  private async hostsActiveGroup(user: User): Promise<boolean> {
+    const groupId = user.activeGroupId ?? null;
+    if (groupId === null) return false;
+    return (await this.groups.exists({ _id: groupId, hostId: user._id }).exec()) !== null;
+  }
+
+  /** A hosted group's requests go to the host's live intent in that group. */
+  private async hostIntent(
+    hostId: Types.ObjectId,
+    groupId: Types.ObjectId,
+    now: Date,
+  ): Promise<Intent> {
+    const intent = await this.intents
+      .findOne({ userId: hostId, groupId, status: 'active', expiresAt: { $gt: now } })
+      .lean<Intent>()
+      .exec();
+    if (intent === null) throw targetNotAvailable();
+    return intent;
+  }
+
+  private async assertRoom(groupId: Types.ObjectId): Promise<void> {
+    const room = await this.groups
+      .exists({
+        _id: groupId,
+        status: { $in: ['open', 'host_needed'] },
+        activeCount: { $lt: MAX_GROUP_MEMBERS },
+      })
+      .exec();
+    if (room === null) throw groupFull();
+  }
+
+  /**
+   * Immediate join into a hostless group (ADR 0033 #5), in one transaction: lock both users, re-check
+   * the hourly limit (an immediate join never takes a pending slot), the sender's live intent, the
+   * target's group (blocks with every member, member standing), then join only while the group
+   * still has no host, and store the request as `accepted`. If a host was chosen meanwhile, the
+   * transaction aborts and the caller sends a pending request to the host instead.
+   */
+  private async joinNow(
     user: User,
     fromIntent: Intent,
     target: Intent,
-  ): Promise<Types.ObjectId | null> {
-    const targetUser = await this.users
-      .findById(target.userId, { activeGroupId: 1 })
-      .lean<Pick<User, 'activeGroupId'>>()
-      .exec();
-    const senderGroup = user.activeGroupId ?? null;
-    const targetGroup = targetUser?.activeGroupId ?? null;
-    if (senderGroup !== null && targetGroup !== null) throw alreadyInGroup();
-    if (senderGroup !== null && fromIntent.groupId?.equals(senderGroup) !== true) {
-      throw alreadyInGroup();
-    }
-    if (targetGroup !== null && target.groupId?.equals(targetGroup) !== true) {
-      throw targetNotAvailable();
-    }
-    const groupId = senderGroup ?? targetGroup;
-    if (groupId === null) return null;
-    const room = await this.groups
-      .exists({ _id: groupId, status: 'open', activeCount: { $lt: MAX_GROUP_MEMBERS } })
-      .exec();
-    if (room === null) {
-      throw new AppException('GROUP_FULL', 'That group is full', HttpStatus.CONFLICT, {
-        max: MAX_GROUP_MEMBERS,
+    distanceM: number,
+    route: Extract<SendRoute, { kind: 'join' }>,
+    now: Date,
+  ): Promise<
+    | { readonly kind: 'joined'; readonly request: Request }
+    | { readonly kind: 'hosted'; readonly hostId: Types.ObjectId }
+  > {
+    const { groupId } = route;
+    let outcome: AcceptOutcome | undefined;
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        await this.lockUsers([fromIntent.userId, target.userId], session);
+        await this.assertSendLimits(fromIntent.userId, target.userId, now, session, true);
+        const [fresh, sender] = await Promise.all([
+          this.intents.findById(target._id).session(session).lean<Intent>().exec(),
+          this.intents.findById(fromIntent._id).session(session).lean<Intent>().exec(),
+        ]);
+        if (!isLive(sender, now)) {
+          throw new AppException('INTENT_REQUIRED', 'Post an intent first', HttpStatus.CONFLICT);
+        }
+        if (!isLive(fresh, now) || fresh.groupId?.equals(groupId) !== true) {
+          throw targetNotAvailable();
+        }
+        await this.groupOpenTo(sender, groupId, session);
+        const change = await this.membership.join(groupId, { user, intent: sender }, now, session, {
+          requireHostless: true,
+        });
+        const request = await this.insertAccepted(
+          fromIntent,
+          target,
+          distanceM,
+          groupId,
+          now,
+          session,
+        );
+        const cancelled = await this.membership.cancelOthers(
+          change.group,
+          [user._id],
+          request._id,
+          now,
+          session,
+        );
+        outcome = { request, group: change.group, endedIntents: change.endedIntents, cancelled };
       });
+    } catch (error: unknown) {
+      if (error instanceof HostAssignedError) return { kind: 'hosted', hostId: error.hostId };
+      throw error;
+    } finally {
+      await session.endSession();
     }
-    return groupId;
+    if (outcome === undefined) throw new Error('join transaction produced no request');
+    try {
+      await this.events.onRequestAccepted(outcome);
+    } catch (error: unknown) {
+      this.logger.warn({ err: String(error) }, 'join event failed');
+    }
+    return { kind: 'joined', request: outcome.request };
+  }
+
+  private async insertAccepted(
+    fromIntent: Intent,
+    target: Intent,
+    distanceM: number,
+    groupId: Types.ObjectId,
+    now: Date,
+    session: ClientSession,
+  ): Promise<Request> {
+    const [doc] = await this.requests.create(
+      [
+        {
+          ...snapshotFields(fromIntent, target, distanceM, groupId),
+          status: 'accepted' as const,
+          joinedImmediately: true,
+          expiresAt: now,
+          ...resolvedFields(now),
+        },
+      ],
+      { session },
+    );
+    if (doc === undefined) throw new Error('request insert returned nothing');
+    return doc.toObject<Request>();
+  }
+
+  private async lockUsers(ids: readonly Types.ObjectId[], session: ClientSession): Promise<void> {
+    await this.users
+      .updateMany({ _id: { $in: ids } }, { $inc: { requestLockSeq: 1 } })
+      .session(session)
+      .exec();
   }
 
   private async assertSendLimits(
@@ -230,6 +429,8 @@ export class RequestsService {
     toUserId: Types.ObjectId,
     now: Date,
     session: ClientSession,
+    /** An immediate join only checks the hourly limit: it never takes a pending slot. */
+    immediate = false,
   ): Promise<void> {
     const windowStart = new Date(now.getTime() - SEND_WINDOW_MS);
     const [recent, pending, reverse] = await Promise.all([
@@ -247,6 +448,7 @@ export class RequestsService {
         .exec(),
     ]);
     if (recent.length >= MAX_SENDS_PER_HOUR) throw rateLimited(recent[0]?.createdAt, now);
+    if (immediate) return;
     if (pending >= MAX_PENDING_OUTGOING) throw limitReached();
     if (reverse !== null) throw alreadyPending();
   }
@@ -262,16 +464,7 @@ export class RequestsService {
     const expiresAt = new Date(now.getTime() + REQUEST_TTL_MS);
     try {
       const fields = {
-        fromUserId: fromIntent.userId,
-        toUserId: target.userId,
-        fromIntentId: fromIntent._id,
-        toIntentId: target._id,
-        fromMode: fromIntent.mode,
-        toMode: target.mode,
-        platform: fromIntent.platform,
-        amountInr: fromIntent.amountInr,
-        distanceM,
-        groupId,
+        ...snapshotFields(fromIntent, target, distanceM, groupId),
         status: 'pending' as const,
         expiresAt,
         purgeAt: new Date(expiresAt.getTime() + REQUEST_PURGE_AFTER_MS),
@@ -301,13 +494,7 @@ export class RequestsService {
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
-        await this.users
-          .updateMany(
-            { _id: { $in: [fromIntent.userId, target.userId] } },
-            { $inc: { requestLockSeq: 1 } },
-          )
-          .session(session)
-          .exec();
+        await this.lockUsers([fromIntent.userId, target.userId], session);
         await this.assertSendLimits(fromIntent.userId, target.userId, now, session);
         created = await this.insertPending(fromIntent, target, distanceM, groupId, now, session);
       });

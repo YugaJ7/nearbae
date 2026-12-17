@@ -26,8 +26,6 @@ function firstName(name: string | undefined): string {
 }
 
 export const copy = {
-  notif_request_incoming_body: (name: string | undefined, amountInr: number) =>
-    clip(`${firstName(name)} wants to add 1 item (${inr(amountInr)}) to your order`, MAX_BODY),
   notif_request_incoming_together_body: (name: string | undefined, platform: Platform) =>
     clip(`${firstName(name)} wants to order together on ${platformLabel(platform)}`, MAX_BODY),
   notif_request_accepted_body: (name: string | undefined) =>

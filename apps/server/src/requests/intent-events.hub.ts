@@ -23,8 +23,9 @@ const NEARBY_TTL_S = 15 * 60;
 /**
  * The `INTENT_EVENTS` implementation (ADR 0032): the nearby fan-out, plus the request and push side
  * effects of intent transitions — an intent leaving `active` cancels its pending requests
- * (`intent_ended`), expiry notices are pushed to the owner, and a new `ordering` intent pushes
- * "someone nearby is ordering" to `need_item` viewers (rate-limited per receiver).
+ * (`intent_ended`), expiry notices are pushed to the owner, and a new intent pushes "someone nearby
+ * is ordering" to same-platform viewers in range who are not in a group (ADR 0033 #7; rate-limited
+ * per receiver).
  */
 @Injectable()
 export class IntentEventsHub implements IntentEventsPort {
@@ -41,7 +42,7 @@ export class IntentEventsHub implements IntentEventsPort {
 
   async onIntentCreated(intent: Intent): Promise<void> {
     await this.fanout.onIntentCreated(intent);
-    if (intent.mode === 'ordering') await this.safely(() => this.pushNearbyOrdering(intent));
+    if (intent.groupId == null) await this.safely(() => this.pushNearbyOrdering(intent));
   }
 
   async onIntentUpdated(intent: Intent, previous?: Intent): Promise<void> {
@@ -111,7 +112,7 @@ export class IntentEventsHub implements IntentEventsPort {
     const viewers = (await this.visibility.viewersOf(intent, now))
       .filter(
         (match) =>
-          match.viewerIntent.mode === 'need_item' &&
+          match.viewerIntent.groupId == null &&
           !this.registry.isConnected(match.viewerIntent.userId.toHexString()),
       )
       .slice(0, NEARBY_PUSH_MAX_RECEIVERS);
@@ -124,6 +125,7 @@ export class IntentEventsHub implements IntentEventsPort {
           {
             _id: receiverId,
             status: 'active',
+            activeGroupId: null,
             'settings.notifications.nearby_orders': true,
             $or: [{ lastNearbyPushAt: { $exists: false } }, { lastNearbyPushAt: { $lte: cutoff } }],
           },

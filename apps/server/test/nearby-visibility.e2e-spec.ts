@@ -112,10 +112,9 @@ describe('NearbyVisibilityService (ADR 0031 visibility rule)', () => {
       _id,
       userId,
       groupId: null,
-      mode: 'ordering',
       platform: opts.platform ?? 'blinkit',
-      itemName: 'Maggi',
-      amountInr: 40,
+      cartValueInr: 40,
+      freeDeliveryGapInr: 50,
       radiusM: opts.radiusM ?? 50,
       location: {
         type: 'Point',
@@ -206,7 +205,7 @@ describe('NearbyVisibilityService (ADR 0031 visibility rule)', () => {
     expect(row?.intent.location).toBeUndefined();
   });
 
-  it('sorts same platform first, then closest, then most recent', async () => {
+  it('returns only the same platform (ADR 0033 #2), closest then most recent', async () => {
     const v = await viewer(100, 'zepto');
     const otherNear = await addIntent(await addUser(), 10, { radiusM: 100 });
     const sameFar = await addIntent(await addUser(), 80, { radiusM: 100, platform: 'zepto' });
@@ -218,8 +217,8 @@ describe('NearbyVisibilityService (ADR 0031 visibility rule)', () => {
     expect(ids(await service.visibleTo(v, NOW))).toEqual([
       sameNearOld._id.toHexString(),
       sameFar._id.toHexString(),
-      otherNear._id.toHexString(),
     ]);
+    expect(ids(await service.visibleTo(v, NOW))).not.toContain(otherNear._id.toHexString());
   });
 
   it('rejects a viewer without a live intent (INTENT_REQUIRED)', async () => {

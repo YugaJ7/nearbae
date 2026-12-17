@@ -7,7 +7,6 @@ import { CheckRevoked, CurrentIdentity } from '../auth/auth.decorators';
 import { AppException } from '../common/errors/app-exception';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
 import { toGroupDto } from '../groups/groups.mapper';
-import { INTENT_MODEL, type Intent } from '../intents/intent.schema';
 import type { NearbyAuthor } from '../nearby/nearby.mapper';
 import { OnboardingGate } from '../users/onboarding-gate';
 import { USER_MODEL, type User } from '../users/user.schema';
@@ -20,7 +19,7 @@ import {
   RequestDto,
   RequestListResponseDto,
 } from './requests.dto';
-import { type ReceiverIntentSummary, toRequestDto } from './requests.mapper';
+import { toRequestDto } from './requests.mapper';
 import { RequestsService } from './requests.service';
 
 const OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/;
@@ -45,7 +44,6 @@ export class RequestsController {
     private readonly acceptService: RequestAcceptService,
     private readonly gate: OnboardingGate,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
-    @InjectModel(INTENT_MODEL) private readonly intents: Model<Intent>,
   ) {}
 
   @Post()
@@ -109,13 +107,10 @@ export class RequestsController {
       outcome.request.toUserId,
       ...outcome.group.members.map((m) => m.userId),
     ];
-    const [authorsById, receiverIntentsById] = await Promise.all([
-      this.loadAuthors(userIds),
-      this.loadReceiverIntents([outcome.request.toIntentId]),
-    ]);
+    const authorsById = await this.loadAuthors(userIds);
 
     return {
-      request: toRequestDto(outcome.request, authorsById, receiverIntentsById),
+      request: toRequestDto(outcome.request, authorsById),
       group: toGroupDto(outcome.group, authorsById),
     };
   }
@@ -163,12 +158,8 @@ export class RequestsController {
   private async mapMany(list: readonly Request[]): Promise<RequestDto[]> {
     if (list.length === 0) return [];
     const userIds = list.flatMap((r) => [r.fromUserId, r.toUserId]);
-    const intentIds = list.map((r) => r.toIntentId);
-    const [authorsById, receiverIntentsById] = await Promise.all([
-      this.loadAuthors(userIds),
-      this.loadReceiverIntents(intentIds),
-    ]);
-    return list.map((r) => toRequestDto(r, authorsById, receiverIntentsById));
+    const authorsById = await this.loadAuthors(userIds);
+    return list.map((r) => toRequestDto(r, authorsById));
   }
 
   private async loadAuthors(
@@ -180,16 +171,5 @@ export class RequestsController {
       .lean<NearbyAuthor[]>()
       .exec();
     return new Map(authors.map((a) => [a._id.toString(), a]));
-  }
-
-  private async loadReceiverIntents(
-    intentIds: readonly Types.ObjectId[],
-  ): Promise<Map<string, ReceiverIntentSummary>> {
-    if (intentIds.length === 0) return new Map();
-    const docs = await this.intents
-      .find({ _id: { $in: intentIds } }, { cartValueInr: 1, freeDeliveryThresholdInr: 1 })
-      .lean<ReceiverIntentSummary[]>()
-      .exec();
-    return new Map(docs.map((d) => [d._id.toString(), d]));
   }
 }

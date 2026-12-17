@@ -8,6 +8,7 @@ import { type Group, MAX_GROUP_MEMBERS } from '../groups/group.schema';
 import type { Intent } from '../intents/intent.schema';
 import type { User } from '../users/user.schema';
 import type { Request } from './request.schema';
+import { GroupMembershipWriter } from './group-membership.writer';
 import { RequestAcceptService } from './request-accept.service';
 import type { RequestEventsPort } from './request-events.port';
 import type { NearbyVisibilityService } from '../nearby/visibility/nearby-visibility.service';
@@ -28,11 +29,9 @@ function makeIntent(userId: Types.ObjectId, overrides: Partial<Intent> = {}): In
   return {
     _id: new Types.ObjectId(),
     userId,
-    mode: 'need_item',
     platform: 'blinkit',
-    amountInr: 150,
-    deliveryFeeInr: 20,
-    freeDeliveryThresholdInr: 199,
+    cartValueInr: 150,
+    freeDeliveryGapInr: 49,
     groupId: null,
     status: 'active',
     expiresAt: new Date('2026-12-16T11:00:00.000Z'),
@@ -52,10 +51,9 @@ function makeRequest(
     toUserId,
     fromIntentId: new Types.ObjectId(),
     toIntentId: new Types.ObjectId(),
-    fromMode: 'ordering',
-    toMode: 'need_item',
     platform: 'blinkit',
-    amountInr: 150,
+    fromCartValueInr: 150,
+    fromGapInr: 49,
     distanceM: 100,
     groupId: null,
     status: 'pending',
@@ -108,6 +106,10 @@ describe('RequestAcceptService', () => {
       updateOne: jest
         .fn()
         .mockReturnValue({ exec: jest.fn().mockResolvedValue({ modifiedCount: 1 }) }),
+      updateMany: jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue({ modifiedCount: 2 }) }),
+      find: jest.fn().mockReturnValue(sessionLeanExec([])),
     };
     const users = {
       findById: jest.fn().mockReturnValue(sessionLeanExec(null)),
@@ -120,6 +122,11 @@ describe('RequestAcceptService', () => {
         Promise.resolve([{ toObject: () => docs[0] as unknown as Group }]),
       ),
       findOneAndUpdate: jest.fn().mockReturnValue(leanExec(null)),
+      findById: jest.fn().mockReturnValue(sessionLeanExec({ members: [] })),
+      findOne: jest.fn().mockReturnValue(sessionLeanExec(null)),
+      exists: jest.fn().mockReturnValue({
+        session: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      }),
     };
     const requestsService = {
       expireDue: jest.fn().mockResolvedValue([]),
@@ -143,7 +150,13 @@ describe('RequestAcceptService', () => {
       groups as unknown as Model<Group>,
       visibility as unknown as NearbyVisibilityService,
       requestsService as unknown as RequestsService,
-      config as unknown as ConfigService<Env, true>,
+      new GroupMembershipWriter(
+        groups as unknown as Model<Group>,
+        intents as unknown as Model<Intent>,
+        users as unknown as Model<User>,
+        requests as unknown as Model<Request>,
+        config as unknown as ConfigService<Env, true>,
+      ),
       events,
     );
 
@@ -163,8 +176,6 @@ describe('RequestAcceptService', () => {
   function wireContext(
     ctx: ReturnType<typeof setup>,
     options?: {
-      fromMode?: Intent['mode'];
-      toMode?: Intent['mode'];
       fromGroupId?: Types.ObjectId | null;
       toGroupId?: Types.ObjectId | null;
       requestOverrides?: Partial<Request>;
@@ -174,13 +185,11 @@ describe('RequestAcceptService', () => {
     const toId = new Types.ObjectId();
     const fromUser = makeUser(fromId, { activeGroupId: options?.fromGroupId ?? null });
     const toUser = makeUser(toId, { activeGroupId: options?.toGroupId ?? null });
-    const fromIntent = makeIntent(fromId, {
-      mode: options?.fromMode ?? 'ordering',
-      groupId: options?.fromGroupId ?? null,
-    });
+    const fromIntent = makeIntent(fromId, { groupId: options?.fromGroupId ?? null });
     const toIntent = makeIntent(toId, {
-      mode: options?.toMode ?? 'need_item',
       groupId: options?.toGroupId ?? null,
+      cartValueInr: 60,
+      freeDeliveryGapInr: 139,
     });
     const request = makeRequest(fromId, toId, {
       fromIntentId: fromIntent._id,
@@ -212,24 +221,28 @@ describe('RequestAcceptService', () => {
     return err as AppException;
   }
 
-  it('creates an open group with the ordering sender as host and ends joiner intent', async () => {
+  it('creates a host_needed group, keeps both intents live with groupId, cancels other requests', async () => {
     const ctx = setup();
-    const { fromUser, toUser, toIntent, request } = wireContext(ctx, {
-      fromMode: 'ordering',
-      toMode: 'need_item',
-    });
+    const { fromUser, toUser, fromIntent, toIntent, request } = wireContext(ctx);
     const otherPending = makeRequest(toUser._id, new Types.ObjectId());
     ctx.requests.find.mockReturnValueOnce(sessionLeanExec([otherPending]));
 
     const outcome = await ctx.service.accept(toUser, request._id, now);
 
-    expect(outcome.group.status).toBe('open');
-    expect(outcome.group.hostId).toEqual(fromUser._id);
+    expect(outcome.group.status).toBe('host_needed');
+    expect(outcome.group.hostId).toBeNull();
+    expect(outcome.group.hostNeededSince).toEqual(now);
+    expect(outcome.group.freeDeliveryThresholdInr).toBe(199);
     expect(outcome.group.members).toEqual([
-      expect.objectContaining({ userId: fromUser._id, role: 'host', shareInr: 0 }),
-      expect.objectContaining({ userId: toUser._id, role: 'joiner', shareInr: 150 }),
+      expect.objectContaining({ userId: fromUser._id, role: 'joiner', shareInr: 150 }),
+      expect.objectContaining({ userId: toUser._id, role: 'joiner', shareInr: 60 }),
     ]);
-    expect(outcome.endedIntents).toEqual([toIntent]);
+    expect(outcome.endedIntents).toEqual([]);
+    expect(ctx.intents.updateMany).toHaveBeenCalledWith(
+      { _id: { $in: [fromIntent._id, toIntent._id] }, status: 'active' },
+      { $set: { groupId: outcome.group._id } },
+      expect.anything(),
+    );
     expect(outcome.cancelled).toHaveLength(1);
     expect(outcome.cancelled[0]).toMatchObject({
       _id: otherPending._id,
@@ -240,47 +253,146 @@ describe('RequestAcceptService', () => {
     expect(ctx.endSession).toHaveBeenCalledTimes(1);
   });
 
-  it('creates a host_needed group when both intents are need_item', async () => {
+  it('host accepts: the sender joins, intents stay live while the group has room', async () => {
     const ctx = setup();
-    const { toUser, fromIntent, toIntent, request } = wireContext(ctx, {
-      fromMode: 'need_item',
-      toMode: 'need_item',
+    const groupId = new Types.ObjectId();
+    const { toUser, fromIntent, request } = wireContext(ctx, { toGroupId: groupId });
+    ctx.groups.exists.mockReturnValue({
+      session: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: groupId }) }),
     });
+    const roomy = { _id: groupId, hostId: toUser._id, activeCount: 3, status: 'open', members: [] };
+    ctx.groups.findOneAndUpdate.mockReturnValueOnce(leanExec(roomy));
 
     const outcome = await ctx.service.accept(toUser, request._id, now);
 
-    expect(outcome.group.status).toBe('host_needed');
-    expect(outcome.group.hostId).toBeNull();
-    expect(outcome.endedIntents).toEqual([fromIntent, toIntent]);
+    expect(outcome.group).toBe(roomy);
+    expect(outcome.endedIntents).toEqual([]);
+    expect(ctx.intents.updateOne).toHaveBeenCalledWith(
+      { _id: fromIntent._id, status: 'active' },
+      { $set: { groupId } },
+      expect.anything(),
+    );
+    expect(ctx.groups.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: groupId, activeCount: { $lt: MAX_GROUP_MEMBERS } }),
+      expect.objectContaining({ $max: { freeDeliveryThresholdInr: 199 } }),
+      expect.anything(),
+    );
   });
 
-  it('joins an existing recruiting group and ends host intent + cancels host requests when full', async () => {
+  it('at 4 members every member intent becomes matched and member requests close group_full', async () => {
     const ctx = setup();
-    const existingGroupId = new Types.ObjectId();
-    const { toUser, fromIntent, toIntent, request } = wireContext(ctx, {
-      fromMode: 'need_item',
-      toMode: 'ordering',
-      toGroupId: existingGroupId,
+    const groupId = new Types.ObjectId();
+    const { toUser, fromUser, fromIntent, toIntent, request } = wireContext(ctx, {
+      toGroupId: groupId,
     });
+    ctx.groups.exists.mockReturnValue({
+      session: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: groupId }) }),
+    });
+    const otherMember = new Types.ObjectId();
     const fullGroup = {
-      _id: existingGroupId,
+      _id: groupId,
       hostId: toUser._id,
       activeCount: MAX_GROUP_MEMBERS,
       status: 'open',
+      members: [toUser._id, otherMember, new Types.ObjectId(), fromUser._id].map((userId) => ({
+        userId,
+        state: 'active',
+      })),
     } as unknown as Group;
     ctx.groups.findOneAndUpdate.mockReturnValueOnce(leanExec(fullGroup));
-    const hostPending = makeRequest(toUser._id, new Types.ObjectId());
+    ctx.intents.find.mockReturnValueOnce(sessionLeanExec([fromIntent, toIntent]));
+    const memberPending = makeRequest(new Types.ObjectId(), otherMember);
     ctx.requests.find
       .mockReturnValueOnce(sessionLeanExec([]))
-      .mockReturnValueOnce(sessionLeanExec([hostPending]));
+      .mockReturnValueOnce(sessionLeanExec([memberPending]));
 
     const outcome = await ctx.service.accept(toUser, request._id, now);
 
     expect(outcome.group).toBe(fullGroup);
     expect(outcome.endedIntents).toEqual([fromIntent, toIntent]);
+    expect(ctx.intents.updateMany).toHaveBeenCalledWith(
+      { _id: { $in: [fromIntent._id, toIntent._id] }, status: 'active' },
+      { $set: { status: 'matched' }, $unset: { location: 1 } },
+      expect.anything(),
+    );
     expect(outcome.cancelled).toEqual([
-      expect.objectContaining({ _id: hostPending._id, cancelReason: 'group_full' }),
+      expect.objectContaining({ _id: memberPending._id, cancelReason: 'group_full' }),
     ]);
+  });
+
+  function hostedBy(ctx: ReturnType<typeof setup>, groupId: Types.ObjectId) {
+    ctx.groups.exists.mockReturnValue({
+      session: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: groupId }) }),
+    });
+  }
+
+  it('host accepts only while still the host: hostId is in the atomic join filter', async () => {
+    const ctx = setup();
+    const groupId = new Types.ObjectId();
+    const { toUser, request } = wireContext(ctx, { toGroupId: groupId });
+    hostedBy(ctx, groupId);
+    ctx.groups.findOneAndUpdate.mockReturnValueOnce(
+      leanExec({ _id: groupId, hostId: toUser._id, activeCount: 3, members: [] }),
+    );
+
+    await ctx.service.accept(toUser, request._id, now);
+
+    expect(ctx.groups.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: groupId, hostId: toUser._id }),
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('TARGET_NOT_AVAILABLE when the host changed before the join write', async () => {
+    const ctx = setup();
+    const groupId = new Types.ObjectId();
+    const { toUser, request } = wireContext(ctx, { toGroupId: groupId });
+    hostedBy(ctx, groupId);
+    ctx.groups.findOneAndUpdate.mockReturnValueOnce(leanExec(null));
+    ctx.groups.findOne.mockReturnValueOnce(sessionLeanExec({ hostId: new Types.ObjectId() }));
+
+    await expectAppCode(ctx.service.accept(toUser, request._id, now), 'TARGET_NOT_AVAILABLE');
+  });
+
+  it('TARGET_NOT_AVAILABLE when the sender is blocked with another member of the host group', async () => {
+    const ctx = setup();
+    const groupId = new Types.ObjectId();
+    const other = new Types.ObjectId();
+    const { toUser, fromUser, request } = wireContext(ctx, { toGroupId: groupId });
+    hostedBy(ctx, groupId);
+    ctx.groups.findById.mockReturnValue(
+      sessionLeanExec({
+        members: [
+          { userId: toUser._id, state: 'active' },
+          { userId: other, state: 'active' },
+        ],
+      }),
+    );
+    ctx.visibility.blockedBetween.mockImplementation((a: Types.ObjectId, b: Types.ObjectId) =>
+      Promise.resolve(a.equals(fromUser._id) && b.equals(other)),
+    );
+
+    await expectAppCode(ctx.service.accept(toUser, request._id, now), 'TARGET_NOT_AVAILABLE');
+    expect(ctx.groups.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('TARGET_NOT_AVAILABLE when a request for one group would land in another', async () => {
+    const ctx = setup();
+    const groupId = new Types.ObjectId();
+    const { toUser, request } = wireContext(ctx, {
+      toGroupId: groupId,
+      requestOverrides: { groupId: new Types.ObjectId() },
+    });
+    hostedBy(ctx, groupId);
+
+    await expectAppCode(ctx.service.accept(toUser, request._id, now), 'TARGET_NOT_AVAILABLE');
+  });
+
+  it('ALREADY_IN_GROUP when the receiver is in a group it does not host', async () => {
+    const ctx = setup();
+    const { toUser, request } = wireContext(ctx, { toGroupId: new Types.ObjectId() });
+    await expectAppCode(ctx.service.accept(toUser, request._id, now), 'ALREADY_IN_GROUP');
   });
 
   it('throws ALREADY_IN_GROUP when claimSlot fails to claim activeGroupId', async () => {
@@ -297,10 +409,9 @@ describe('RequestAcceptService', () => {
   it('throws GROUP_FULL when joining a group that is no longer open or already full', async () => {
     const ctx = setup();
     const existingGroupId = new Types.ObjectId();
-    const { toUser, request } = wireContext(ctx, {
-      fromMode: 'need_item',
-      toMode: 'ordering',
-      toGroupId: existingGroupId,
+    const { toUser, request } = wireContext(ctx, { toGroupId: existingGroupId });
+    ctx.groups.exists.mockReturnValue({
+      session: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
     });
     ctx.groups.findOneAndUpdate.mockReturnValueOnce(leanExec(null));
 

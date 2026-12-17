@@ -1,7 +1,6 @@
 import { Schema, type Types } from 'mongoose';
 
 import { PLATFORMS, type Platform } from '../app-config/app-config.dto';
-import { INTENT_MODES, type IntentMode } from '../intents/intent.schema';
 
 export const REQUEST_MODEL = 'Request';
 
@@ -40,7 +39,7 @@ export const SEND_WINDOW_MS = 3_600_000;
 /** Resolved requests are kept 24 h (data-model §2.5), then removed by TTL. */
 export const REQUEST_PURGE_AFTER_MS = 24 * 3_600_000;
 
-/** A `requests` document as stored (data-model §2.5, amended by ADR 0032: platform + amount, no item name). */
+/** A `requests` document as stored (data-model §2.5, amended by ADR 0032 / 0033: platform, cart and gap). */
 export interface Request {
   readonly _id: Types.ObjectId;
   readonly fromUserId: Types.ObjectId;
@@ -48,12 +47,15 @@ export interface Request {
   /** Defines the sender's "search": targets declined/expired from it stay hidden from it. */
   readonly fromIntentId: Types.ObjectId;
   readonly toIntentId: Types.ObjectId;
-  readonly fromMode: IntentMode;
-  readonly toMode: IntentMode;
   readonly platform: Platform;
-  readonly amountInr: number;
+  /** Sender's cart value and gap, snapshotted from their intent (ADR 0033 #6). */
+  readonly fromCartValueInr: number;
+  readonly fromGapInr: number;
   readonly distanceM: number;
+  /** The group the request targets or joined. */
   readonly groupId?: Types.ObjectId | null;
+  /** Joined a hostless group at once: stored `accepted`, never pending (ADR 0033 #5). */
+  readonly joinedImmediately?: boolean;
   readonly status: RequestStatus;
   readonly cancelReason?: RequestCancelReason | null;
   readonly expiresAt: Date;
@@ -69,12 +71,12 @@ export const RequestSchema = new Schema<Request>(
     toUserId: { type: Schema.Types.ObjectId, required: true },
     fromIntentId: { type: Schema.Types.ObjectId, required: true },
     toIntentId: { type: Schema.Types.ObjectId, required: true },
-    fromMode: { type: String, enum: INTENT_MODES, required: true },
-    toMode: { type: String, enum: INTENT_MODES, required: true },
     platform: { type: String, enum: PLATFORMS, required: true },
-    amountInr: { type: Number, required: true, min: 1 },
+    fromCartValueInr: { type: Number, required: true, min: 1 },
+    fromGapInr: { type: Number, required: true, min: 0 },
     distanceM: { type: Number, required: true, min: 0 },
     groupId: { type: Schema.Types.ObjectId, default: null },
+    joinedImmediately: { type: Boolean, default: false },
     status: { type: String, enum: REQUEST_STATUSES, required: true, default: 'pending' },
     cancelReason: { type: String, enum: [...REQUEST_CANCEL_REASONS, null], default: null },
     expiresAt: { type: Date, required: true },

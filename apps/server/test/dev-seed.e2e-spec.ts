@@ -94,6 +94,7 @@ describe('/v1/dev/seed (e2e)', () => {
         ...ORIGIN,
         count: 4,
         radiusM: 500,
+        platforms: ['blinkit'],
         autoRespond: { enabled: true, minDelayS: 5, maxDelayS: 40, acceptRatio: 0.6 },
       })
       .expect(201);
@@ -112,10 +113,9 @@ describe('/v1/dev/seed (e2e)', () => {
 
     await auth(request(server).post('/v1/intents'), realToken)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Amul milk',
-        amountInr: 50,
+        cartValueInr: 50,
+        freeDeliveryGapInr: 50,
         radiusM: 500,
         location: ORIGIN,
       })

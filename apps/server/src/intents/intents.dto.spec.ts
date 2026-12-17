@@ -13,31 +13,33 @@ async function validateAs<T extends object>(cls: new () => T, payload: Record<st
 describe('intents DTOs', () => {
   describe('IntentCreateRequestDto', () => {
     const valid = {
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: '  Amul milk 500 ml  ',
-      amountInr: 34,
+      cartValueInr: 80,
+      freeDeliveryGapInr: 119,
       radiusM: 50,
       location: { lat: 28.6331, lng: 77.4465 },
       landmark: '  Block C lobby  ',
     };
 
-    it('accepts a valid request and trims string fields', async () => {
+    it('accepts a valid request and trims the landmark', async () => {
       const { dto, errors } = await validateAs(IntentCreateRequestDto, valid);
       expect(errors).toHaveLength(0);
-      expect(dto.itemName).toBe('Amul milk 500 ml');
       expect(dto.landmark).toBe('Block C lobby');
     });
 
-    it('accepts optional pricing fields when valid', async () => {
+    it('accepts a zero gap (cart already free delivery)', async () => {
       const { errors } = await validateAs(IntentCreateRequestDto, {
         ...valid,
-        mode: 'ordering',
-        cartValueInr: 150,
-        freeDeliveryThresholdInr: 199,
-        deliveryFeeInr: 30,
+        freeDeliveryGapInr: 0,
       });
       expect(errors).toHaveLength(0);
+    });
+
+    it('requires cart value and gap', async () => {
+      const noCart = { ...valid, cartValueInr: undefined };
+      expect((await validateAs(IntentCreateRequestDto, noCart)).errors.length).toBeGreaterThan(0);
+      const noGap = { ...valid, freeDeliveryGapInr: undefined };
+      expect((await validateAs(IntentCreateRequestDto, noGap)).errors.length).toBeGreaterThan(0);
     });
 
     it('rejects invalid radiusM values not in {50, 100, 200, 500}', async () => {
@@ -59,36 +61,50 @@ describe('intents DTOs', () => {
       expect(badLng.errors.length).toBeGreaterThan(0);
     });
 
-    it('rejects unknown fields and blank itemName', async () => {
-      const extra = await validateAs(IntentCreateRequestDto, { ...valid, womenOnly: true });
-      expect(extra.errors.length).toBeGreaterThan(0);
-
-      const blank = await validateAs(IntentCreateRequestDto, { ...valid, itemName: '   ' });
-      expect(blank.errors.length).toBeGreaterThan(0);
+    it('rejects removed fields (mode, itemName, amountInr) and unknown fields', async () => {
+      for (const extra of [
+        { womenOnly: true },
+        { mode: 'ordering' },
+        { itemName: 'Milk' },
+        { amountInr: 34 },
+        { deliveryFeeInr: 30 },
+        { freeDeliveryThresholdInr: 199 },
+      ]) {
+        const { errors } = await validateAs(IntentCreateRequestDto, { ...valid, ...extra });
+        expect(errors.length).toBeGreaterThan(0);
+      }
     });
 
-    it('rejects non-integer or out-of-bounds amountInr', async () => {
-      const decimal = await validateAs(IntentCreateRequestDto, { ...valid, amountInr: 34.5 });
-      expect(decimal.errors.length).toBeGreaterThan(0);
-
-      const tooHigh = await validateAs(IntentCreateRequestDto, { ...valid, amountInr: 5001 });
-      expect(tooHigh.errors.length).toBeGreaterThan(0);
+    it('rejects non-integer or out-of-bounds cart and gap', async () => {
+      for (const bad of [
+        { cartValueInr: 34.5 },
+        { cartValueInr: 0 },
+        { cartValueInr: 20001 },
+        { freeDeliveryGapInr: -1 },
+        { freeDeliveryGapInr: 2001 },
+        { freeDeliveryGapInr: 9.5 },
+      ]) {
+        const { errors } = await validateAs(IntentCreateRequestDto, { ...valid, ...bad });
+        expect(errors.length).toBeGreaterThan(0);
+      }
     });
   });
 
   describe('IntentUpdateRequestDto', () => {
-    it('accepts partial updates including null to clear threshold or fee', async () => {
+    it('accepts partial cart, gap and radius updates', async () => {
       const { dto, errors } = await validateAs(IntentUpdateRequestDto, {
-        itemName: '  Amul milk 1 L  ',
-        amountInr: 68,
+        cartValueInr: 120,
+        freeDeliveryGapInr: 79,
         radiusM: 100,
-        freeDeliveryThresholdInr: null,
-        deliveryFeeInr: null,
       });
       expect(errors).toHaveLength(0);
-      expect(dto.itemName).toBe('Amul milk 1 L');
-      expect(dto.freeDeliveryThresholdInr).toBeNull();
-      expect(dto.deliveryFeeInr).toBeNull();
+      expect(dto.cartValueInr).toBe(120);
+      expect(dto.freeDeliveryGapInr).toBe(79);
+    });
+
+    it('rejects an out-of-range gap update', async () => {
+      const { errors } = await validateAs(IntentUpdateRequestDto, { freeDeliveryGapInr: 2001 });
+      expect(errors.length).toBeGreaterThan(0);
     });
 
     it('rejects invalid radiusM and unknown fields', async () => {

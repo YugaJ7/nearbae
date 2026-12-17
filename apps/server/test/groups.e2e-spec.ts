@@ -97,15 +97,13 @@ describe('/v1/groups & /v1/dev/groups (e2e)', () => {
 
   async function postIntent(
     token: string,
-    mode: 'need_item' | 'ordering',
     location: { readonly lat: number; readonly lng: number },
   ): Promise<IntentDto> {
     const res = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode,
         platform: 'blinkit',
-        itemName: 'Milk 500 ml',
-        amountInr: 40,
+        cartValueInr: 40,
+        freeDeliveryGapInr: 159,
         radiusM: 50,
         location,
       })
@@ -123,11 +121,11 @@ describe('/v1/groups & /v1/dev/groups (e2e)', () => {
   });
 
   // Case 18
-  it('18. dev close -> 204; members activeGroupId null; host intent no longer active', async () => {
+  it('18. dev close -> 204; members activeGroupId null; every member intent ended', async () => {
     const sender = await createOnboardedUser('DevJoiner');
     const host = await createOnboardedUser('DevHost');
-    await postIntent(sender.token, 'need_item', ORIGIN);
-    const hostIntent = await postIntent(host.token, 'ordering', NEAR_30M);
+    const senderIntent = await postIntent(sender.token, ORIGIN);
+    const hostIntent = await postIntent(host.token, NEAR_30M);
 
     const sent = (
       await auth(request(server).post('/v1/requests'), sender.token)
@@ -143,6 +141,17 @@ describe('/v1/groups & /v1/dev/groups (e2e)', () => {
       await auth(request(server).get(`/v1/groups/${accepted.group.id}`), sender.token).expect(200)
     ).body as GroupDto;
     expect(fetched.id).toBe(accepted.group.id);
+    expect(fetched.status).toBe('host_needed');
+    expect(fetched.hostId).toBeNull();
+    // Both intents stay live with the group id while it has room (ADR 0033 #4).
+    const live = await intents
+      .find({ _id: { $in: [senderIntent.id, hostIntent.id] } })
+      .lean<Intent[]>()
+      .exec();
+    expect(live.map((i) => [i.status, i.groupId?.toHexString()])).toEqual([
+      ['active', accepted.group.id],
+      ['active', accepted.group.id],
+    ]);
 
     const adminToken = identity.idToken(ADMIN_UID, {
       email: 'admin@example.com',
@@ -154,15 +163,17 @@ describe('/v1/groups & /v1/dev/groups (e2e)', () => {
       adminToken,
     ).expect(204);
 
-    const [senderDoc, hostDoc, hostIntentDoc, groupDoc] = await Promise.all([
+    const [senderDoc, hostDoc, hostIntentDoc, senderIntentDoc, groupDoc] = await Promise.all([
       users.findById(sender.userId).lean<User>().exec(),
       users.findById(host.userId).lean<User>().exec(),
       intents.findById(hostIntent.id).lean<Intent>().exec(),
+      intents.findById(senderIntent.id).lean<Intent>().exec(),
       groups.findById(accepted.group.id).lean<Group>().exec(),
     ]);
     expect(senderDoc?.activeGroupId).toBeNull();
     expect(hostDoc?.activeGroupId).toBeNull();
     expect(hostIntentDoc?.status).not.toBe('active');
+    expect(senderIntentDoc?.status).not.toBe('active');
     expect(groupDoc).toBeNull();
   });
 });

@@ -110,22 +110,17 @@ describe('/v1/requests (e2e)', () => {
   async function postIntent(
     token: string,
     overrides: {
-      readonly mode?: 'need_item' | 'ordering';
-      readonly amountInr?: number;
       readonly cartValueInr?: number;
-      readonly freeDeliveryThresholdInr?: number;
+      readonly freeDeliveryGapInr?: number;
       readonly radiusM?: 50 | 100 | 200 | 500;
       readonly location?: { readonly lat: number; readonly lng: number };
     } = {},
   ): Promise<IntentDto> {
     const res = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: overrides.mode ?? 'need_item',
         platform: 'blinkit',
-        itemName: 'Milk 500 ml',
-        amountInr: overrides.amountInr ?? 34,
-        cartValueInr: overrides.cartValueInr,
-        freeDeliveryThresholdInr: overrides.freeDeliveryThresholdInr,
+        cartValueInr: overrides.cartValueInr ?? 34,
+        freeDeliveryGapInr: overrides.freeDeliveryGapInr ?? 165,
         radiusM: overrides.radiusM ?? 50,
         location: overrides.location ?? ORIGIN,
         landmark: 'Block C lobby',
@@ -135,32 +130,27 @@ describe('/v1/requests (e2e)', () => {
   }
 
   // Case 1
-  it('1. send -> 201 Request with amountInr, fromMode, toMode, distanceM multiple of 5, no coordinates', async () => {
+  it('1. send -> 201 Request with the sender cart + gap snapshot, distanceM multiple of 5, no coordinates', async () => {
     const a = await createOnboardedUser('Aditi');
     const b = await createOnboardedUser('Neha');
-    await postIntent(a.token, { mode: 'need_item', amountInr: 34, location: ORIGIN });
-    const bIntent = await postIntent(b.token, {
-      mode: 'ordering',
-      amountInr: 170,
-      cartValueInr: 170,
-      freeDeliveryThresholdInr: 199,
-      location: NEAR_30M,
-    });
+    await postIntent(a.token, { cartValueInr: 80, freeDeliveryGapInr: 119, location: ORIGIN });
+    const bIntent = await postIntent(b.token, { cartValueInr: 170, location: NEAR_30M });
 
     const res = await auth(request(server).post('/v1/requests'), a.token)
       .send({ toIntentId: bIntent.id })
       .expect(201);
 
     const body = res.body as RequestDto;
-    expect(body.amountInr).toBe(34);
-    expect(body.fromMode).toBe('need_item');
-    expect(body.toMode).toBe('ordering');
+    expect(body.platform).toBe('blinkit');
+    expect(body.fromCartValueInr).toBe(80);
+    expect(body.fromGapInr).toBe(119);
+    expect(body.groupId).toBeNull();
+    expect(body.joinedImmediately).toBe(false);
     expect(body.distanceM).toBeGreaterThanOrEqual(5);
     expect(body.distanceM % 5).toBe(0);
-    expect(body.cartBeforeInr).toBe(170);
-    expect(body.cartAfterInr).toBe(204);
-    expect(body.overFreeDeliveryInr).toBe(5);
     expect(body.status).toBe('pending');
+    expect(body).not.toHaveProperty('amountInr');
+    expect(body).not.toHaveProperty('fromMode');
     expectNoRequestSecrets(body);
   });
 
@@ -172,7 +162,7 @@ describe('/v1/requests (e2e)', () => {
     const targets: IntentDto[] = [];
     for (let i = 0; i < 4; i += 1) {
       const target = await createOnboardedUser(`Target${i}`);
-      targets.push(await postIntent(target.token, { mode: 'ordering', location: NEAR_30M }));
+      targets.push(await postIntent(target.token, { location: NEAR_30M }));
     }
 
     const sentIds: string[] = [];
@@ -202,7 +192,7 @@ describe('/v1/requests (e2e)', () => {
     const sender = await createOnboardedUser('RateSender');
     const receiver = await createOnboardedUser('RateReceiver');
     await postIntent(sender.token, { location: ORIGIN });
-    const targetIntent = await postIntent(receiver.token, { mode: 'ordering', location: NEAR_30M });
+    const targetIntent = await postIntent(receiver.token, { location: NEAR_30M });
 
     for (let i = 0; i < 20; i += 1) {
       const res = await auth(request(server).post('/v1/requests'), sender.token)
@@ -226,7 +216,7 @@ describe('/v1/requests (e2e)', () => {
     const a = await createOnboardedUser('PairA');
     const b = await createOnboardedUser('PairB');
     const aIntent = await postIntent(a.token, { location: ORIGIN });
-    const bIntent = await postIntent(b.token, { mode: 'ordering', location: NEAR_30M });
+    const bIntent = await postIntent(b.token, { location: NEAR_30M });
 
     await auth(request(server).post('/v1/requests'), a.token)
       .send({ toIntentId: bIntent.id })
@@ -253,8 +243,8 @@ describe('/v1/requests (e2e)', () => {
     const b = await createOnboardedUser('BlockB');
     const c = await createOnboardedUser('BlockC');
     await postIntent(a.token, { location: ORIGIN });
-    const bIntent = await postIntent(b.token, { mode: 'ordering', location: NEAR_30M });
-    const cIntent = await postIntent(c.token, { mode: 'ordering', location: NEAR_30M });
+    const bIntent = await postIntent(b.token, { location: NEAR_30M });
+    const cIntent = await postIntent(c.token, { location: NEAR_30M });
 
     // A blocked B; C blocked A
     await blocks.create([
@@ -288,11 +278,10 @@ describe('/v1/requests (e2e)', () => {
 
     const aIntent = await postIntent(a.token, { radiusM: 50, location: ORIGIN });
     const farIntent = await postIntent(far.token, {
-      mode: 'ordering',
       radiusM: 50,
       location: FAR_200M,
     });
-    const stoppedIntent = await postIntent(stopped.token, { mode: 'ordering', location: NEAR_30M });
+    const stoppedIntent = await postIntent(stopped.token, { location: NEAR_30M });
     await auth(request(server).delete(`/v1/intents/${stoppedIntent.id}`), stopped.token).expect(
       204,
     );
@@ -316,7 +305,6 @@ describe('/v1/requests (e2e)', () => {
     const receiver = await createOnboardedUser('DecReceiver');
     const senderIntent = await postIntent(sender.token, { location: ORIGIN });
     const receiverIntent = await postIntent(receiver.token, {
-      mode: 'ordering',
       location: NEAR_30M,
     });
 
@@ -356,7 +344,6 @@ describe('/v1/requests (e2e)', () => {
     const receiver = await createOnboardedUser('ExpReceiver');
     await postIntent(sender.token, { location: ORIGIN });
     const receiverIntent = await postIntent(receiver.token, {
-      mode: 'ordering',
       location: NEAR_30M,
     });
 
@@ -390,15 +377,12 @@ describe('/v1/requests (e2e)', () => {
   });
 
   // Case 9
-  it('9. accept (need_item -> ordering) -> 200 RequestAccepted, open group, host = receiver, intents & users updated, GET group 200/404', async () => {
+  it('9. accept -> 200 RequestAccepted, host_needed group, both intents stay active with groupId, GET group 200/404', async () => {
     const sender = await createOnboardedUser('AccSender');
     const receiver = await createOnboardedUser('AccReceiver');
     const third = await createOnboardedUser('AccThird');
-    const senderIntent = await postIntent(sender.token, { mode: 'need_item', location: ORIGIN });
-    const receiverIntent = await postIntent(receiver.token, {
-      mode: 'ordering',
-      location: NEAR_30M,
-    });
+    const senderIntent = await postIntent(sender.token, { location: ORIGIN });
+    const receiverIntent = await postIntent(receiver.token, { location: NEAR_30M });
 
     const sent = await auth(request(server).post('/v1/requests'), sender.token)
       .send({ toIntentId: receiverIntent.id })
@@ -412,10 +396,13 @@ describe('/v1/requests (e2e)', () => {
     const accepted = acceptedRes.body as RequestAcceptedDto;
 
     expect(accepted.request.status).toBe('accepted');
-    expect(accepted.group.status).toBe('open');
-    expect(accepted.group.hostId).toBe(receiver.userId);
+    expect(accepted.request.groupId).toBe(accepted.group.id);
+    expect(accepted.request.joinedImmediately).toBe(false);
+    expect(accepted.group.status).toBe('host_needed');
+    expect(accepted.group.hostId).toBeNull();
     expect(accepted.group.members).toHaveLength(2);
     expect(accepted.group.members.every((m) => m.state === 'active')).toBe(true);
+    expect(accepted.group.freeDeliveryThresholdInr).toBe(199);
     expect(accepted.group).not.toHaveProperty('readOnlyUntil');
 
     const [sIntentDoc, rIntentDoc, sUserDoc, rUserDoc] = await Promise.all([
@@ -424,9 +411,10 @@ describe('/v1/requests (e2e)', () => {
       users.findById(sender.userId).lean<User>().exec(),
       users.findById(receiver.userId).lean<User>().exec(),
     ]);
-    expect(sIntentDoc?.status).toBe('matched');
-    expect(rIntentDoc?.status).toBe('active');
-    expect(rIntentDoc?.groupId?.toHexString()).toBe(accepted.group.id);
+    for (const doc of [sIntentDoc, rIntentDoc]) {
+      expect(doc?.status).toBe('active');
+      expect(doc?.groupId?.toHexString()).toBe(accepted.group.id);
+    }
     expect(sUserDoc?.activeGroupId?.toHexString()).toBe(accepted.group.id);
     expect(rUserDoc?.activeGroupId?.toHexString()).toBe(accepted.group.id);
 
@@ -439,156 +427,330 @@ describe('/v1/requests (e2e)', () => {
     await auth(request(server).get(`/v1/groups/${accepted.group.id}`), third.token).expect(404);
   });
 
-  // Case 10
-  it('10. two need_item intents -> group host_needed, hostId null, both intents matched', async () => {
-    const a = await createOnboardedUser('NeedA');
-    const b = await createOnboardedUser('NeedB');
-    const aIntent = await postIntent(a.token, { mode: 'need_item', location: ORIGIN });
-    const bIntent = await postIntent(b.token, { mode: 'need_item', location: NEAR_30M });
-
+  /** A and B match into a hostless group; returns their intents and the group id. */
+  async function formGroup(names: [string, string]) {
+    const a = await createOnboardedUser(names[0]);
+    const b = await createOnboardedUser(names[1]);
+    const aIntent = await postIntent(a.token, {
+      cartValueInr: 60,
+      freeDeliveryGapInr: 139,
+      location: ORIGIN,
+    });
+    const bIntent = await postIntent(b.token, {
+      cartValueInr: 50,
+      freeDeliveryGapInr: 49,
+      location: NEAR_30M,
+    });
     const sent = await auth(request(server).post('/v1/requests'), a.token)
       .send({ toIntentId: bIntent.id })
       .expect(201);
-    const reqId = (sent.body as RequestDto).id;
+    const accepted = (
+      await auth(
+        request(server).post(`/v1/requests/${(sent.body as RequestDto).id}/accept`),
+        b.token,
+      ).expect(200)
+    ).body as RequestAcceptedDto;
+    return { a, b, aIntent, bIntent, groupId: accepted.group.id };
+  }
 
-    const acceptedRes = await auth(
-      request(server).post(`/v1/requests/${reqId}/accept`),
-      b.token,
-    ).expect(200);
-    const accepted = acceptedRes.body as RequestAcceptedDto;
-
-    expect(accepted.group.status).toBe('host_needed');
-    expect(accepted.group.hostId).toBeNull();
-    const [aDoc, bDoc] = await Promise.all([
-      intents.findById(aIntent.id).lean<Intent>().exec(),
-      intents.findById(bIntent.id).lean<Intent>().exec(),
-    ]);
-    expect(aDoc?.status).toBe('matched');
-    expect(bDoc?.status).toBe('matched');
-  });
-
-  // Case 11
-  it('11. host with room: 3rd user joins -> same group, 3 members; joiner other pending requests cancelled (group_joined)', async () => {
-    const host = await createOnboardedUser('Host11');
-    const j1 = await createOnboardedUser('Join1_11');
-    const j2 = await createOnboardedUser('Join2_11');
-    const bystander = await createOnboardedUser('Bystander11');
-
-    const hostIntent = await postIntent(host.token, { mode: 'ordering', location: ORIGIN });
-    await postIntent(j1.token, { mode: 'need_item', location: NEAR_30M });
-    await postIntent(j2.token, { mode: 'need_item', location: NEAR_30M });
-    const bystanderIntent = await postIntent(bystander.token, {
-      mode: 'ordering',
+  // Case 10
+  it('10. nearby shows an open group as ONE group entry to outsiders, never to its members', async () => {
+    const { a, groupId } = await formGroup(['Riya Sharma', 'Kunal']);
+    const viewer = await createOnboardedUser('Viewer10');
+    await postIntent(viewer.token, {
+      cartValueInr: 40,
+      freeDeliveryGapInr: 100,
       location: NEAR_30M,
     });
 
-    const r1 = await auth(request(server).post('/v1/requests'), j1.token)
-      .send({ toIntentId: hostIntent.id })
-      .expect(201);
-    const g1 = (
-      await auth(
-        request(server).post(`/v1/requests/${(r1.body as RequestDto).id}/accept`),
-        host.token,
-      ).expect(200)
-    ).body as RequestAcceptedDto;
+    const list = (await auth(request(server).get('/v1/nearby'), viewer.token).expect(200))
+      .body as NearbyResponseDto;
+    expect(list.items).toHaveLength(1);
+    expect(list.items[0]).toMatchObject({
+      kind: 'group',
+      groupId,
+      memberCount: 2,
+      cartValueInr: 110,
+      // max(60 + 139, 50 + 49) - 110
+      freeDeliveryGapInr: 89,
+      closesMyGap: true,
+      hasHost: false,
+      user: null,
+      landmark: null,
+    });
+    expect([...(list.items[0]?.memberFirstNames ?? [])].sort()).toEqual(['Kunal', 'Riya']);
+    expectNoRequestSecrets(list.items);
 
-    const r2 = await auth(request(server).post('/v1/requests'), j2.token)
-      .send({ toIntentId: hostIntent.id })
-      .expect(201);
-    const rOther = await auth(request(server).post('/v1/requests'), j2.token)
-      .send({ toIntentId: bystanderIntent.id })
-      .expect(201);
+    const own = (await auth(request(server).get('/v1/nearby'), a.token).expect(200))
+      .body as NearbyResponseDto;
+    expect(own.items.some((i) => i.groupId === groupId)).toBe(false);
+  });
 
-    const g2 = (
-      await auth(
-        request(server).post(`/v1/requests/${(r2.body as RequestDto).id}/accept`),
-        host.token,
-      ).expect(200)
-    ).body as RequestAcceptedDto;
+  // Case 11
+  it('11. hostless group: a request joins immediately (201 accepted), skips the 3-pending limit, cancels my other pending (group_joined)', async () => {
+    const { a, b, aIntent, groupId } = await formGroup(['Imm11A', 'Imm11B']);
+    const joiner = await createOnboardedUser('Joiner11');
+    const joinerIntent = await postIntent(joiner.token, { location: NEAR_30M });
 
-    expect(g2.group.id).toBe(g1.group.id);
-    expect(g2.group.members).toHaveLength(3);
+    // Fill the joiner's 3 pending slots first.
+    const others: string[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const t = await createOnboardedUser(`Other11_${i}`);
+      const tIntent = await postIntent(t.token, { location: NEAR_30M });
+      const r = await auth(request(server).post('/v1/requests'), joiner.token)
+        .send({ toIntentId: tIntent.id })
+        .expect(201);
+      others.push((r.body as RequestDto).id);
+    }
 
-    const cancelledOther = (
-      await auth(
-        request(server).get(`/v1/requests/${(rOther.body as RequestDto).id}`),
-        j2.token,
-      ).expect(200)
+    const joined = (
+      await auth(request(server).post('/v1/requests'), joiner.token)
+        .send({ toIntentId: aIntent.id })
+        .expect(201)
     ).body as RequestDto;
-    expect(cancelledOther.status).toBe('cancelled');
-    expect(cancelledOther.cancelReason).toBe('group_joined');
+    expect(joined.status).toBe('accepted');
+    expect(joined.joinedImmediately).toBe(true);
+    expect(joined.groupId).toBe(groupId);
+    expect(joined.to.id).toBe(a.userId);
+    expectNoRequestSecrets(joined);
+
+    const group = (await auth(request(server).get(`/v1/groups/${groupId}`), b.token).expect(200))
+      .body as GroupDto;
+    expect(group.members).toHaveLength(3);
+    const [joinerDoc, joinerIntentDoc] = await Promise.all([
+      users.findById(joiner.userId).lean<User>().exec(),
+      intents.findById(joinerIntent.id).lean<Intent>().exec(),
+    ]);
+    expect(joinerDoc?.activeGroupId?.toHexString()).toBe(groupId);
+    expect(joinerIntentDoc?.status).toBe('active');
+    expect(joinerIntentDoc?.groupId?.toHexString()).toBe(groupId);
+
+    for (const id of others) {
+      const r = (await auth(request(server).get(`/v1/requests/${id}`), joiner.token).expect(200))
+        .body as RequestDto;
+      expect(r.status).toBe('cancelled');
+      expect(r.cancelReason).toBe('group_joined');
+    }
+
+    // Already in a group -> cannot join another one.
+    const { aIntent: otherGroupIntent } = await formGroup(['Imm11C', 'Imm11D']);
+    const again = await auth(request(server).post('/v1/requests'), joiner.token)
+      .send({ toIntentId: otherGroupIntent.id })
+      .expect(409);
+    expect((again.body as { error: { code: string } }).error.code).toBe('ALREADY_IN_GROUP');
   });
 
   // Case 12
-  it('12. group reaches 4 -> host intent matched, pending to host cancelled (group_full), new send rejected', async () => {
-    const host = await createOnboardedUser('Host12');
-    const hostIntent = await postIntent(host.token, { mode: 'ordering', location: ORIGIN });
+  it('12. hosted group: request goes to the host as pending; only the host accepts; at 4 every intent is matched and member requests close (group_full)', async () => {
+    const {
+      a: host,
+      b: member,
+      bIntent: memberIntent,
+      aIntent: hostIntent,
+      groupId,
+    } = await formGroup(['Host12', 'Member12']);
+    await groups.updateOne(
+      { _id: groupId },
+      { $set: { hostId: new Types.ObjectId(host.userId), status: 'open' } },
+    );
 
-    const joiners: { token: string }[] = [];
-    for (let i = 0; i < 4; i += 1) {
-      const u = await createOnboardedUser(`Join12_${i}`);
-      await postIntent(u.token, { mode: 'need_item', location: NEAR_30M });
-      joiners.push(u);
-    }
-
-    // Send all 4 requests to host before accepting the 3rd, or send 4th before 3rd accepts.
-    for (const joiner of joiners.slice(0, 2)) {
-      const r = await auth(request(server).post('/v1/requests'), joiner.token)
-        .send({ toIntentId: hostIntent.id })
-        .expect(201);
-      await auth(
-        request(server).post(`/v1/requests/${(r.body as RequestDto).id}/accept`),
-        host.token,
-      ).expect(200);
-    }
-
-    const joiner3 = joiners[2];
-    const joiner4 = joiners[3];
-    if (joiner3 === undefined || joiner4 === undefined) throw new Error('missing joiners');
-    // Both 3rd and 4th send to host while group has 3 members
-    const r3 = await auth(request(server).post('/v1/requests'), joiner3.token)
-      .send({ toIntentId: hostIntent.id })
-      .expect(201);
-    const r4 = await auth(request(server).post('/v1/requests'), joiner4.token)
-      .send({ toIntentId: hostIntent.id })
-      .expect(201);
-
-    const acc3 = (
-      await auth(
-        request(server).post(`/v1/requests/${(r3.body as RequestDto).id}/accept`),
-        host.token,
-      ).expect(200)
-    ).body as RequestAcceptedDto;
-    expect(acc3.group.members).toHaveLength(4);
-
-    const hostIntentDoc = await intents.findById(hostIntent.id).lean<Intent>().exec();
-    expect(hostIntentDoc?.status).toBe('matched');
-
-    const r4After = (
-      await auth(
-        request(server).get(`/v1/requests/${(r4.body as RequestDto).id}`),
-        joiner4.token,
-      ).expect(200)
+    const c = await createOnboardedUser('Join12C');
+    const cIntent = await postIntent(c.token, { location: NEAR_30M });
+    const pending = (
+      await auth(request(server).post('/v1/requests'), c.token)
+        .send({ toIntentId: memberIntent.id })
+        .expect(201)
     ).body as RequestDto;
-    expect(r4After.status).toBe('cancelled');
-    expect(r4After.cancelReason).toBe('group_full');
+    expect(pending.status).toBe('pending');
+    expect(pending.joinedImmediately).toBe(false);
+    expect(pending.to.id).toBe(host.userId);
+    expect(pending.groupId).toBe(groupId);
+    const stored = await requests.findById(pending.id).lean<Request>().exec();
+    expect(stored?.toIntentId.toHexString()).toBe(hostIntent.id);
 
-    const lateUser = await createOnboardedUser('Late12');
-    await postIntent(lateUser.token, { mode: 'need_item', location: NEAR_30M });
-    const lateRes = await auth(request(server).post('/v1/requests'), lateUser.token)
+    // The member whose intent was targeted cannot accept.
+    await auth(request(server).post(`/v1/requests/${pending.id}/accept`), member.token).expect(404);
+    const acc = (
+      await auth(request(server).post(`/v1/requests/${pending.id}/accept`), host.token).expect(200)
+    ).body as RequestAcceptedDto;
+    expect(acc.group.id).toBe(groupId);
+    expect(acc.group.members).toHaveLength(3);
+
+    // A pending request to the host from E is closed when D fills the group.
+    const d = await createOnboardedUser('Join12D');
+    const dIntent = await postIntent(d.token, { location: NEAR_30M });
+    const e = await createOnboardedUser('Join12E');
+    await postIntent(e.token, { location: NEAR_30M });
+    const rD = (
+      await auth(request(server).post('/v1/requests'), d.token)
+        .send({ toIntentId: hostIntent.id })
+        .expect(201)
+    ).body as RequestDto;
+    const rE = (
+      await auth(request(server).post('/v1/requests'), e.token)
+        .send({ toIntentId: hostIntent.id })
+        .expect(201)
+    ).body as RequestDto;
+    const full = (
+      await auth(request(server).post(`/v1/requests/${rD.id}/accept`), host.token).expect(200)
+    ).body as RequestAcceptedDto;
+    expect(full.group.members).toHaveLength(4);
+
+    const docs = await intents
+      .find({ _id: { $in: [hostIntent.id, memberIntent.id, cIntent.id, dIntent.id] } })
+      .lean<Intent[]>()
+      .exec();
+    expect(docs.map((i) => i.status)).toEqual(['matched', 'matched', 'matched', 'matched']);
+
+    const rEAfter = (await auth(request(server).get(`/v1/requests/${rE.id}`), e.token).expect(200))
+      .body as RequestDto;
+    expect(rEAfter.status).toBe('cancelled');
+    expect(rEAfter.cancelReason).toBe('group_full');
+
+    const late = await createOnboardedUser('Late12');
+    await postIntent(late.token, { location: NEAR_30M });
+    const lateRes = await auth(request(server).post('/v1/requests'), late.token)
       .send({ toIntentId: hostIntent.id })
       .expect(409);
-    expect(['TARGET_NOT_AVAILABLE', 'GROUP_FULL']).toContain(
-      (lateRes.body as { error: { code: string } }).error.code,
+    // The host's intent is `matched` now, so it is simply gone (GROUP_FULL is case 12b).
+    expect((lateRes.body as { error: { code: string } }).error.code).toBe('TARGET_NOT_AVAILABLE');
+  });
+
+  function errorCode(res: request.Response): string {
+    return (res.body as { error: { code: string } }).error.code;
+  }
+
+  // Case 12b
+  it('12b. a live member intent of a group that has no room -> 409 GROUP_FULL', async () => {
+    const { aIntent, groupId } = await formGroup(['Full12bA', 'Full12bB']);
+    // Member intents stay live; only the group says it is full.
+    await groups.updateOne({ _id: groupId }, { $set: { activeCount: 4 } });
+    const late = await createOnboardedUser('Late12b');
+    await postIntent(late.token, { location: NEAR_30M });
+
+    const res = await auth(request(server).post('/v1/requests'), late.token)
+      .send({ toIntentId: aIntent.id })
+      .expect(409);
+    expect(errorCode(res)).toBe('GROUP_FULL');
+  });
+
+  // Case 12c
+  it('12c. immediate joins fill a hostless group to 4: every member intent matched, other pending close (group_full)', async () => {
+    const { a, b, aIntent, bIntent, groupId } = await formGroup(['Fill12cA', 'Fill12cB']);
+    const c = await createOnboardedUser('Fill12cC');
+    const cIntent = await postIntent(c.token, { location: NEAR_30M });
+    const d = await createOnboardedUser('Fill12cD');
+    const dIntent = await postIntent(d.token, { location: NEAR_30M });
+    const e = await createOnboardedUser('Fill12cE');
+    const eIntent = await postIntent(e.token, { location: NEAR_30M, radiusM: 200 });
+
+    const joinedC = (
+      await auth(request(server).post('/v1/requests'), c.token)
+        .send({ toIntentId: aIntent.id })
+        .expect(201)
+    ).body as RequestDto;
+    expect(joinedC.status).toBe('accepted');
+
+    // A pending request that touches a member (e.g. left over from a race) must close at 4.
+    const now = Date.now();
+    const leftover = await requests.create({
+      fromUserId: new Types.ObjectId(e.userId),
+      toUserId: new Types.ObjectId(b.userId),
+      fromIntentId: new Types.ObjectId(eIntent.id),
+      toIntentId: new Types.ObjectId(bIntent.id),
+      platform: 'blinkit',
+      fromCartValueInr: 34,
+      fromGapInr: 165,
+      distanceM: 5,
+      groupId: null,
+      status: 'pending',
+      expiresAt: new Date(now + 60_000),
+      purgeAt: new Date(now + 86_460_000),
+    });
+
+    const joinedD = (
+      await auth(request(server).post('/v1/requests'), d.token)
+        .send({ toIntentId: cIntent.id })
+        .expect(201)
+    ).body as RequestDto;
+    expect(joinedD.status).toBe('accepted');
+    expect(joinedD.joinedImmediately).toBe(true);
+
+    const group = (await auth(request(server).get(`/v1/groups/${groupId}`), a.token).expect(200))
+      .body as GroupDto;
+    expect(group.members).toHaveLength(4);
+    const docs = await intents
+      .find({ _id: { $in: [aIntent.id, bIntent.id, cIntent.id, dIntent.id] } })
+      .lean<Intent[]>()
+      .exec();
+    expect(docs).toHaveLength(4);
+    expect(docs.every((i) => i.status === 'matched')).toBe(true);
+
+    const leftoverAfter = await requests.findById(leftover._id).lean<Request>().exec();
+    expect(leftoverAfter?.status).toBe('cancelled');
+    expect(leftoverAfter?.cancelReason).toBe('group_full');
+  });
+
+  // Case 12d
+  it('12d. a group with a moderation-hidden member is hidden from nearby and cannot be joined', async () => {
+    const { b, aIntent, groupId } = await formGroup(['Mod12dA', 'Mod12dB']);
+    const viewer = await createOnboardedUser('Viewer12d');
+    await postIntent(viewer.token, { location: NEAR_30M });
+    await users.updateOne(
+      { _id: new Types.ObjectId(b.userId) },
+      { $set: { 'moderation.hiddenFromNearby': true } },
     );
+
+    const list = (await auth(request(server).get('/v1/nearby'), viewer.token).expect(200))
+      .body as NearbyResponseDto;
+    expect(list.items.some((i) => i.groupId === groupId)).toBe(false);
+
+    const res = await auth(request(server).post('/v1/requests'), viewer.token)
+      .send({ toIntentId: aIntent.id })
+      .expect(409);
+    expect(errorCode(res)).toBe('TARGET_NOT_AVAILABLE');
+    const viewerDoc = await users.findById(viewer.userId).lean<User>().exec();
+    expect(viewerDoc?.activeGroupId ?? null).toBeNull();
+  });
+
+  // Case 12e
+  it('12e. nearby mixes group and person entries: closesMyGap first, then closest', async () => {
+    const { groupId } = await formGroup(['Mix12eA', 'Mix12eB']); // cart 110, b at NEAR_30M
+    const big = await createOnboardedUser('Big12e');
+    const bigIntent = await postIntent(big.token, {
+      cartValueInr: 150,
+      radiusM: 200,
+      location: { lat: 28.6337, lng: 77.4465 }, // ~33 m from the viewer
+    });
+    const small = await createOnboardedUser('Small12e');
+    const smallIntent = await postIntent(small.token, {
+      cartValueInr: 40,
+      radiusM: 200,
+      location: NEAR_30M, // same spot as the viewer
+    });
+    const viewer = await createOnboardedUser('Viewer12e');
+    await postIntent(viewer.token, { freeDeliveryGapInr: 100, radiusM: 200, location: NEAR_30M });
+
+    const list = (await auth(request(server).get('/v1/nearby'), viewer.token).expect(200))
+      .body as NearbyResponseDto;
+    expect(list.items.map((i) => [i.kind, i.closesMyGap])).toEqual([
+      ['group', true],
+      ['person', true],
+      ['person', false],
+    ]);
+    const [groupEntry, bigEntry, smallEntry] = list.items;
+    expect(groupEntry?.groupId).toBe(groupId);
+    expect(bigEntry?.intentId).toBe(bigIntent.id);
+    expect(smallEntry?.intentId).toBe(smallIntent.id);
+    expect(groupEntry?.distanceM).toBeLessThan(bigEntry?.distanceM ?? 0);
   });
 
   // Case 13
   it('13. race: accept and cancel same request in parallel -> exactly one succeeds; never group + cancelled', async () => {
     const sender = await createOnboardedUser('Race13S');
     const receiver = await createOnboardedUser('Race13R');
-    await postIntent(sender.token, { mode: 'need_item', location: ORIGIN });
-    const rIntent = await postIntent(receiver.token, { mode: 'ordering', location: NEAR_30M });
+    await postIntent(sender.token, { location: ORIGIN });
+    const rIntent = await postIntent(receiver.token, { location: NEAR_30M });
 
     const sent = await auth(request(server).post('/v1/requests'), sender.token)
       .send({ toIntentId: rIntent.id })
@@ -620,9 +782,9 @@ describe('/v1/requests (e2e)', () => {
     const b = await createOnboardedUser('Race14B');
     const c = await createOnboardedUser('Race14C');
 
-    await postIntent(a.token, { mode: 'ordering', location: ORIGIN });
-    const bIntent = await postIntent(b.token, { mode: 'need_item', location: NEAR_30M });
-    await postIntent(c.token, { mode: 'ordering', location: ORIGIN });
+    await postIntent(a.token, { location: ORIGIN });
+    const bIntent = await postIntent(b.token, { location: NEAR_30M });
+    await postIntent(c.token, { location: ORIGIN });
 
     const r1 = await auth(request(server).post('/v1/requests'), a.token)
       .send({ toIntentId: bIntent.id })
@@ -656,8 +818,8 @@ describe('/v1/requests (e2e)', () => {
   it('15. posting a new intent while in a group -> 409 ALREADY_IN_GROUP', async () => {
     const a = await createOnboardedUser('Grp15A');
     const b = await createOnboardedUser('Grp15B');
-    await postIntent(a.token, { mode: 'need_item', location: ORIGIN });
-    const bIntent = await postIntent(b.token, { mode: 'ordering', location: NEAR_30M });
+    await postIntent(a.token, { location: ORIGIN });
+    const bIntent = await postIntent(b.token, { location: NEAR_30M });
 
     const sent = await auth(request(server).post('/v1/requests'), a.token)
       .send({ toIntentId: bIntent.id })
@@ -669,10 +831,9 @@ describe('/v1/requests (e2e)', () => {
 
     const res = await auth(request(server).post('/v1/intents'), a.token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Bread',
-        amountInr: 40,
+        cartValueInr: 40,
+        freeDeliveryGapInr: 159,
         radiusM: 50,
         location: ORIGIN,
       })
@@ -686,7 +847,7 @@ describe('/v1/requests (e2e)', () => {
     const receiver = await createOnboardedUser('Wrong16R');
     const other = await createOnboardedUser('Wrong16O');
     await postIntent(sender.token, { location: ORIGIN });
-    const rIntent = await postIntent(receiver.token, { mode: 'ordering', location: NEAR_30M });
+    const rIntent = await postIntent(receiver.token, { location: NEAR_30M });
 
     const sent = await auth(request(server).post('/v1/requests'), sender.token)
       .send({ toIntentId: rIntent.id })

@@ -4,6 +4,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 
 import { ADMIN_UIDS, AdminGuard } from '../admin/admin.guard';
 import type { EnvService } from '../config/env.config';
+import { GROUP_MODEL, GroupSchema } from '../groups/group.schema';
 import { GroupsModule } from '../groups/groups.module';
 import { INTENT_MODEL, IntentSchema } from '../intents/intent.schema';
 import { IntentsModule } from '../intents/intents.module';
@@ -29,6 +30,7 @@ import { SEED_RNG, SeedAutoResponder } from './seed-auto-responder';
       { name: USER_MODEL, schema: UserSchema },
       { name: INTENT_MODEL, schema: IntentSchema },
       { name: REQUEST_MODEL, schema: RequestSchema },
+      { name: GROUP_MODEL, schema: GroupSchema },
     ]),
   ],
   controllers: [DevSeedController, DevGroupsController],

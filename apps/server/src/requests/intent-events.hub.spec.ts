@@ -16,9 +16,9 @@ function makeIntent(overrides: Partial<Intent> = {}): Intent {
   return {
     _id: new Types.ObjectId(),
     userId: new Types.ObjectId(),
-    mode: 'ordering',
     platform: 'blinkit',
-    amountInr: 200,
+    cartValueInr: 200,
+    freeDeliveryGapInr: 50,
     radiusM: 500,
     location: { type: 'Point', coordinates: [77.6, 12.9] },
     status: 'active',
@@ -29,9 +29,9 @@ function makeIntent(overrides: Partial<Intent> = {}): Intent {
   } as unknown as Intent;
 }
 
-function makeViewerMatch(mode: Intent['mode'], distanceM = 120): ViewerMatch {
+function makeViewerMatch(inGroup: boolean, distanceM = 120): ViewerMatch {
   return {
-    viewerIntent: makeIntent({ mode }),
+    viewerIntent: makeIntent({ groupId: inGroup ? new Types.ObjectId() : null }),
     rawDistanceM: distanceM,
     distanceM,
   };
@@ -101,8 +101,8 @@ describe('IntentEventsHub', () => {
     expect(fanout.onIntentRenewed).toHaveBeenCalledWith(intent);
   });
 
-  it('does not push nearby ordering when a need_item intent is created', async () => {
-    const intent = makeIntent({ mode: 'need_item' });
+  it('does not push nearby ordering for an intent that is already in a group', async () => {
+    const intent = makeIntent({ groupId: new Types.ObjectId() });
     const { hub, fanout, visibility, push } = setup();
 
     await hub.onIntentCreated(intent);
@@ -112,11 +112,11 @@ describe('IntentEventsHub', () => {
     expect(push.send).not.toHaveBeenCalled();
   });
 
-  it('pushes nearby_order only to need_item viewers who win the 15-min claim, capped at 50', async () => {
-    const intent = makeIntent({ mode: 'ordering', platform: 'zepto' });
+  it('pushes nearby_order only to viewers not in a group who win the 15-min claim, capped at 50', async () => {
+    const intent = makeIntent({ platform: 'zepto' });
     const viewers: ViewerMatch[] = [
-      makeViewerMatch('ordering', 50),
-      ...Array.from({ length: 55 }, (_, i) => makeViewerMatch('need_item', 100 + i)),
+      makeViewerMatch(true, 50),
+      ...Array.from({ length: 55 }, (_, i) => makeViewerMatch(false, 100 + i)),
     ];
     const { hub, updateOne, push } = setup({ authorName: 'Kunal', viewers, modifiedCount: 1 });
 
@@ -136,9 +136,9 @@ describe('IntentEventsHub', () => {
   });
 
   it('skips push for receivers whose 15-minute claim fails (modifiedCount !== 1)', async () => {
-    const intent = makeIntent({ mode: 'ordering' });
-    const viewer1 = makeViewerMatch('need_item', 100);
-    const viewer2 = makeViewerMatch('need_item', 200);
+    const intent = makeIntent();
+    const viewer1 = makeViewerMatch(false, 100);
+    const viewer2 = makeViewerMatch(false, 200);
     const { hub, updateOne, push } = setup({ viewers: [viewer1, viewer2] });
     updateOne
       .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue({ modifiedCount: 0 }) })
@@ -153,9 +153,9 @@ describe('IntentEventsHub', () => {
   });
 
   it('skips viewers with a live socket and claims only when the category is on', async () => {
-    const intent = makeIntent({ mode: 'ordering' });
-    const online = makeViewerMatch('need_item', 100);
-    const offline = makeViewerMatch('need_item', 200);
+    const intent = makeIntent();
+    const online = makeViewerMatch(false, 100);
+    const offline = makeViewerMatch(false, 200);
     const { hub, updateOne, push, registry } = setup({ viewers: [online, offline] });
     registry.isConnected.mockImplementation(
       (id: string) => id === online.viewerIntent.userId.toHexString(),
@@ -171,6 +171,7 @@ describe('IntentEventsHub', () => {
       expect.objectContaining({
         _id: offline.viewerIntent.userId,
         status: 'active',
+        activeGroupId: null,
         'settings.notifications.nearby_orders': true,
       }),
       expect.anything(),
@@ -178,8 +179,8 @@ describe('IntentEventsHub', () => {
   });
 
   it('gives the 15-minute slot back when the push reached no device', async () => {
-    const intent = makeIntent({ mode: 'ordering' });
-    const viewer = makeViewerMatch('need_item', 100);
+    const intent = makeIntent();
+    const viewer = makeViewerMatch(false, 100);
     const { hub, updateOne, push } = setup({ viewers: [viewer] });
     push.send.mockResolvedValueOnce({ status: 'skipped_no_device' });
 
@@ -234,7 +235,7 @@ describe('IntentEventsHub', () => {
   });
 
   it('swallows errors in side effects without throwing', async () => {
-    const intent = makeIntent({ mode: 'ordering' });
+    const intent = makeIntent();
     const { hub, visibility, requests, push } = setup();
     visibility.viewersOf.mockRejectedValue(new Error('db error'));
     requests.cancelForIntent.mockRejectedValue(new Error('cancel error'));

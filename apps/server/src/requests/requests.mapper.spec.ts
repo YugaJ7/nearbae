@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 
 import type { NearbyAuthor } from '../nearby/nearby.mapper';
 import type { Request } from './request.schema';
-import { type ReceiverIntentSummary, toRequestDto } from './requests.mapper';
+import { toRequestDto } from './requests.mapper';
 
 describe('toRequestDto', () => {
   const fromUserId = new Types.ObjectId();
@@ -19,10 +19,9 @@ describe('toRequestDto', () => {
     toUserId,
     fromIntentId,
     toIntentId,
-    fromMode: 'need_item',
-    toMode: 'ordering',
     platform: 'blinkit',
-    amountInr: 34,
+    fromCartValueInr: 80,
+    fromGapInr: 119,
     distanceM: 30,
     groupId: null,
     status: 'pending',
@@ -55,15 +54,8 @@ describe('toRequestDto', () => {
     ],
   ]);
 
-  it('maps request with cart impact and overFreeDeliveryInr when receiver crosses threshold', () => {
-    const receiverIntents = new Map<string, ReceiverIntentSummary>([
-      [
-        toIntentId.toString(),
-        { _id: toIntentId, cartValueInr: 170, freeDeliveryThresholdInr: 199 },
-      ],
-    ]);
-
-    const dto = toRequestDto(baseRequest, authors, receiverIntents);
+  it('maps the sender snapshot and never exposes intent ids', () => {
+    const dto = toRequestDto(baseRequest, authors);
 
     expect(dto).toEqual({
       id: requestId.toString(),
@@ -83,15 +75,12 @@ describe('toRequestDto', () => {
         ratingDown: 0,
         verifiedCircleName: null,
       },
-      fromMode: 'need_item',
-      toMode: 'ordering',
       platform: 'blinkit',
-      amountInr: 34,
+      fromCartValueInr: 80,
+      fromGapInr: 119,
       distanceM: 30,
-      cartBeforeInr: 170,
-      cartAfterInr: 204,
-      overFreeDeliveryInr: 5,
       groupId: null,
+      joinedImmediately: false,
       status: 'pending',
       cancelReason: null,
       expiresAt: expiresAt.toISOString(),
@@ -102,30 +91,15 @@ describe('toRequestDto', () => {
     expect(dto).not.toHaveProperty('toIntentId');
   });
 
-  it('returns null overFreeDeliveryInr when threshold is not crossed or not set, and handles respondedAt/groupId', () => {
+  it('maps an immediate join with groupId and respondedAt', () => {
     const groupId = new Types.ObjectId();
     const respondedAt = new Date('2026-12-08T21:04:15.000Z');
-    const receiverIntents = new Map<string, ReceiverIntentSummary>([
-      [
-        toIntentId.toString(),
-        { _id: toIntentId, cartValueInr: 100, freeDeliveryThresholdInr: 199 },
-      ],
-    ]);
-
     const dto = toRequestDto(
-      {
-        ...baseRequest,
-        groupId,
-        status: 'accepted',
-        respondedAt,
-      },
+      { ...baseRequest, groupId, status: 'accepted', respondedAt, joinedImmediately: true },
       authors,
-      receiverIntents,
     );
 
-    expect(dto.cartBeforeInr).toBe(100);
-    expect(dto.cartAfterInr).toBe(134);
-    expect(dto.overFreeDeliveryInr).toBeNull();
+    expect(dto.joinedImmediately).toBe(true);
     expect(dto.groupId).toBe(groupId.toString());
     expect(dto.respondedAt).toBe(respondedAt.toISOString());
   });
@@ -133,18 +107,15 @@ describe('toRequestDto', () => {
   it('never reveals a block: cancelReason blocked is shown as intent_ended', () => {
     const blocked: Request = { ...baseRequest, status: 'cancelled', cancelReason: 'blocked' };
 
-    expect(toRequestDto(blocked, new Map(), new Map()).cancelReason).toBe('intent_ended');
-    expect(
-      toRequestDto({ ...blocked, cancelReason: 'group_full' }, new Map(), new Map()).cancelReason,
-    ).toBe('group_full');
+    expect(toRequestDto(blocked, new Map()).cancelReason).toBe('intent_ended');
+    expect(toRequestDto({ ...blocked, cancelReason: 'group_full' }, new Map()).cancelReason).toBe(
+      'group_full',
+    );
   });
 
-  it('returns null cart fields when receiver intent has no cartValueInr and falls back for missing authors', () => {
-    const dto = toRequestDto(baseRequest, new Map(), new Map());
+  it('falls back for missing authors', () => {
+    const dto = toRequestDto(baseRequest, new Map());
 
-    expect(dto.cartBeforeInr).toBeNull();
-    expect(dto.cartAfterInr).toBeNull();
-    expect(dto.overFreeDeliveryInr).toBeNull();
     expect(dto.from.name).toBe('Deleted user');
     expect(dto.to.name).toBe('Deleted user');
   });

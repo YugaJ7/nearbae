@@ -19,8 +19,8 @@ describe('copy.en', () => {
   });
 
   it('uses first name, defaults undefined to Someone, and clips long first names to 40 chars', () => {
-    expect(copy.notif_request_incoming_body('  Asha  Sharma ', 1250)).toBe(
-      'Asha wants to add 1 item (₹1,250) to your order',
+    expect(copy.notif_request_incoming_together_body('  Asha  Sharma ', 'blinkit')).toBe(
+      'Asha wants to order together on Blinkit',
     );
     expect(copy.notif_request_accepted_body(undefined)).toBe('Match found! Chat with Someone now');
 

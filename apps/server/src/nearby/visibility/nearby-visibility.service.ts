@@ -6,7 +6,6 @@ import { AppException } from '../../common/errors/app-exception';
 import { INTENT_MODEL, MAX_RADIUS_M, type Intent } from '../../intents/intent.schema';
 import { USER_MODEL, type User } from '../../users/user.schema';
 import { roundDistanceM } from './distance-rounding';
-import { compareNearby } from './nearby-sort';
 import {
   BLOCK_LOOKUP,
   type BlockLookup,
@@ -26,7 +25,6 @@ export interface VisibleIntent {
   readonly intent: Intent;
   readonly rawDistanceM: number;
   readonly distanceM: number;
-  readonly samePlatform: boolean;
 }
 
 /** One viewer who may see an author's intent (used by the `nearby.changed` fan-out). */
@@ -48,7 +46,7 @@ export interface ViewersOfOptions {
 
 /**
  * The nearby visibility rule (state-machines §1 as amended by ADR 0031), applied in both directions:
- * - both intents `active` and unexpired;
+ * - both intents `active` and unexpired, on the same platform (ADR 0033 #2);
  * - `distance <= viewer.radiusM` **and** `distance <= author.radiusM` (mutual radius);
  * - no block in either direction;
  * - not already in a group together;
@@ -66,25 +64,51 @@ export class NearbyVisibilityService {
     @Inject(HIDDEN_TARGET_LOOKUP) private readonly hidden: HiddenTargetLookup,
   ) {}
 
-  /** Intents the viewer may see, sorted same platform → closest → most recent (SPEC §13). */
   /** True when either user blocked the other (checked again at accept time, ADR 0032 #5). */
   async blockedBetween(a: Types.ObjectId, b: Types.ObjectId): Promise<boolean> {
     return (await this.blocks.blockedEitherWay(a)).has(b.toHexString());
   }
 
-  async visibleTo(viewer: Intent, now: Date = new Date()): Promise<VisibleIntent[]> {
-    const location = this.requireLive(viewer, now);
+  /**
+   * Users the viewer may not see: themselves, blocks both ways, their group peers and the authors
+   * hidden for this search. A group with any of them as an active member is hidden as a whole.
+   */
+  async excludedUserIdsFor(viewer: Intent): Promise<Set<string>> {
     const [blocked, peers, hiddenAuthors] = await Promise.all([
       this.blocks.blockedEitherWay(viewer.userId),
       this.groupPeers.groupPeersOf(viewer.userId),
       this.hidden.hiddenAuthorsFor(viewer._id),
     ]);
-    const excludedUserIds = toObjectIds([
-      viewer.userId.toHexString(),
-      ...blocked,
-      ...peers,
-      ...hiddenAuthors,
-    ]);
+    return new Set([viewer.userId.toHexString(), ...blocked, ...peers, ...hiddenAuthors]);
+  }
+
+  /**
+   * The reverse of {@link excludedUserIdsFor} for a whole group: users blocked with any member,
+   * and viewer intents that hid any member for their search. Such viewers never see the group.
+   */
+  async excludedByMembers(
+    memberUserIds: readonly Types.ObjectId[],
+  ): Promise<{ readonly userIds: Set<string>; readonly viewerIntentIds: Set<string> }> {
+    const userIds = new Set<string>();
+    const viewerIntentIds = new Set<string>();
+    for (const memberId of memberUserIds) {
+      const [blocked, hiding] = await Promise.all([
+        this.blocks.blockedEitherWay(memberId),
+        this.hidden.viewerIntentsHidingAuthor(memberId),
+      ]);
+      blocked.forEach((id) => userIds.add(id));
+      hiding.forEach((id) => viewerIntentIds.add(id));
+    }
+    return { userIds, viewerIntentIds };
+  }
+
+  /**
+   * Same-platform intents the viewer may see (ADR 0033 #2), closest first then most recent. The
+   * Nearby list groups and re-sorts them (`NearbyEntriesService`).
+   */
+  async visibleTo(viewer: Intent, now: Date = new Date()): Promise<VisibleIntent[]> {
+    const location = this.requireLive(viewer, now);
+    const excludedUserIds = toObjectIds([...(await this.excludedUserIdsFor(viewer))]);
 
     const pipeline: PipelineStage[] = [
       {
@@ -97,6 +121,7 @@ export class NearbyVisibilityService {
           query: {
             status: 'active',
             expiresAt: { $gt: now },
+            platform: viewer.platform,
             userId: { $nin: excludedUserIds },
           },
         },
@@ -113,22 +138,8 @@ export class NearbyVisibilityService {
         intent: intent,
         rawDistanceM,
         distanceM: roundDistanceM(rawDistanceM),
-        samePlatform: intent.platform === viewer.platform,
       }))
-      .sort((a, b) =>
-        compareNearby(
-          {
-            samePlatform: a.samePlatform,
-            distanceM: a.distanceM,
-            postedAt: a.intent.createdAt,
-          },
-          {
-            samePlatform: b.samePlatform,
-            distanceM: b.distanceM,
-            postedAt: b.intent.createdAt,
-          },
-        ),
-      );
+      .sort((a, b) => a.distanceM - b.distanceM || +b.intent.createdAt - +a.intent.createdAt);
   }
 
   /**
@@ -177,6 +188,7 @@ export class NearbyVisibilityService {
           query: {
             status: 'active',
             expiresAt: { $gt: now },
+            platform: author.platform,
             userId: { $nin: excludedUserIds },
             _id: { $nin: toObjectIds([...hidingIntentIds]) },
           },

@@ -36,7 +36,7 @@ export class GroupsService {
   }
 
   /**
-   * Dev only (never mounted on Render): deletes the group, frees its members and ends the host's
+   * Dev only (never mounted on Render): deletes the group, frees its members and ends every member's
    * recruiting intent so everyone can post again. Returns the removed group and the intents it
    * ended (snapshots taken before the location was removed, for the nearby fan-out), or null.
    */

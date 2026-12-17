@@ -2,7 +2,8 @@ import { Types } from 'mongoose';
 
 import type { Intent } from '../intents/intent.schema';
 import {
-  computeFreeDeliveryGapInr,
+  firstNameOf,
+  toNearbyGroupDto,
   toNearbyPersonDto,
   toPublicUserDto,
   type NearbyAuthor,
@@ -10,24 +11,6 @@ import {
 import type { VisibleIntent } from './visibility/nearby-visibility.service';
 
 describe('nearby.mapper', () => {
-  describe('computeFreeDeliveryGapInr', () => {
-    it('returns threshold minus cartValue when both are set and positive', () => {
-      expect(computeFreeDeliveryGapInr(199, 140)).toBe(59);
-      expect(computeFreeDeliveryGapInr(199, 0)).toBe(199);
-    });
-
-    it('returns null when threshold or cartValue is missing', () => {
-      expect(computeFreeDeliveryGapInr(null, 140)).toBeNull();
-      expect(computeFreeDeliveryGapInr(199, null)).toBeNull();
-      expect(computeFreeDeliveryGapInr(undefined, undefined)).toBeNull();
-    });
-
-    it('returns null when gap is zero or negative', () => {
-      expect(computeFreeDeliveryGapInr(199, 199)).toBeNull();
-      expect(computeFreeDeliveryGapInr(199, 250)).toBeNull();
-    });
-  });
-
   describe('toPublicUserDto', () => {
     it('maps public fields and sets verifiedCircleName to null', () => {
       const id = new Types.ObjectId();
@@ -70,13 +53,9 @@ describe('nearby.mapper', () => {
         _id: intentId,
         userId: authorId,
         groupId: null,
-        mode: 'ordering',
         platform: 'blinkit',
-        itemName: 'Order at ₹140',
-        amountInr: 140,
         cartValueInr: 140,
-        freeDeliveryThresholdInr: 199,
-        deliveryFeeInr: 30,
+        freeDeliveryGapInr: 59,
         radiusM: 100,
         location: { type: 'Point', coordinates: [77.4465, 28.6331] },
         landmark: 'Block C lobby',
@@ -91,7 +70,6 @@ describe('nearby.mapper', () => {
         intent,
         rawDistanceM: 32.4,
         distanceM: 35,
-        samePlatform: true,
       };
 
       const author: NearbyAuthor = {
@@ -101,8 +79,9 @@ describe('nearby.mapper', () => {
         stats: { ratingUp: 5, ratingDown: 0, ordersPooled: 4, feesSavedInr: 120 },
       };
 
-      const dto = toNearbyPersonDto(visible, author);
+      const dto = toNearbyPersonDto(visible, author, 100);
       expect(dto).toEqual({
+        kind: 'person',
         intentId: intentId.toString(),
         user: {
           id: authorId.toString(),
@@ -112,16 +91,17 @@ describe('nearby.mapper', () => {
           ratingDown: 0,
           verifiedCircleName: null,
         },
-        mode: 'ordering',
         platform: 'blinkit',
-        samePlatform: true,
-        itemName: 'Order at ₹140',
-        amountInr: 140,
         cartValueInr: 140,
         freeDeliveryGapInr: 59,
+        closesMyGap: true,
         distanceM: 35,
         landmark: 'Block C lobby',
         circleName: null,
+        groupId: null,
+        memberCount: null,
+        memberFirstNames: [],
+        hasHost: false,
         postedAt: '2026-12-08T21:00:00.000Z',
         expiresAt: '2026-12-08T21:30:00.000Z',
       });
@@ -130,16 +110,15 @@ describe('nearby.mapper', () => {
       expect('coordinates' in dto).toBe(false);
     });
 
-    it('defaults optional cartValueInr and landmark to null', () => {
+    it('sets closesMyGap false when the cart is below my gap, and landmark null', () => {
       const authorId = new Types.ObjectId();
       const now = new Date('2026-12-08T21:00:00.000Z');
       const intent: Intent = {
         _id: new Types.ObjectId(),
         userId: authorId,
-        mode: 'need_item',
         platform: 'zepto',
-        itemName: 'Bread',
-        amountInr: 45,
+        cartValueInr: 45,
+        freeDeliveryGapInr: 50,
         radiusM: 50,
         status: 'active',
         renewCount: 0,
@@ -149,20 +128,82 @@ describe('nearby.mapper', () => {
       };
 
       const dto = toNearbyPersonDto(
-        { intent, rawDistanceM: 12, distanceM: 10, samePlatform: false },
+        { intent, distanceM: 10 },
         {
           _id: authorId,
           name: 'Asha',
           avatar: { type: 'initial', value: 'green' },
           stats: { ratingUp: 1, ratingDown: 0, ordersPooled: 1, feesSavedInr: 30 },
         },
+        46,
       );
 
-      expect(dto.cartValueInr).toBeNull();
-      expect(dto.freeDeliveryGapInr).toBeNull();
+      expect(dto.closesMyGap).toBe(false);
       expect(dto.landmark).toBeNull();
       expect(dto.circleName).toBeNull();
-      expect(dto.samePlatform).toBe(false);
+    });
+
+    it('treats an exact match of my gap as closing it', () => {
+      const now = new Date('2026-12-08T21:00:00.000Z');
+      const intent = {
+        _id: new Types.ObjectId(),
+        platform: 'zepto' as const,
+        cartValueInr: 45,
+        freeDeliveryGapInr: 0,
+        landmark: null,
+        expiresAt: now,
+        createdAt: now,
+      } as Intent;
+      const author = {
+        _id: new Types.ObjectId(),
+        avatar: { type: 'initial' as const, value: 'green' },
+        stats: { ratingUp: 0, ratingDown: 0, ordersPooled: 0, feesSavedInr: 0 },
+      };
+      expect(toNearbyPersonDto({ intent, distanceM: 10 }, author, 45).closesMyGap).toBe(true);
+    });
+  });
+
+  describe('toNearbyGroupDto', () => {
+    it('maps a group blip with person fields null and caps first names at 3', () => {
+      const anchorId = new Types.ObjectId();
+      const now = new Date('2026-12-08T21:00:00.000Z');
+      const dto = toNearbyGroupDto(
+        {
+          groupId: 'g1',
+          memberCount: 3,
+          memberFirstNames: ['Riya', 'Kunal', 'Aman', 'Extra'],
+          combinedCartInr: 150,
+          remainingGapInr: 49,
+          hasHost: false,
+        },
+        { _id: anchorId, platform: 'blinkit', createdAt: now, expiresAt: now },
+        20,
+        119,
+      );
+      expect(dto).toEqual({
+        kind: 'group',
+        intentId: anchorId.toString(),
+        platform: 'blinkit',
+        cartValueInr: 150,
+        freeDeliveryGapInr: 49,
+        closesMyGap: true,
+        distanceM: 20,
+        user: null,
+        landmark: null,
+        circleName: null,
+        groupId: 'g1',
+        memberCount: 3,
+        memberFirstNames: ['Riya', 'Kunal', 'Aman'],
+        hasHost: false,
+        postedAt: now.toISOString(),
+        expiresAt: now.toISOString(),
+      });
+    });
+
+    it('firstNameOf takes the first word and falls back to Someone', () => {
+      expect(firstNameOf('  Riya  Sharma ')).toBe('Riya');
+      expect(firstNameOf(undefined)).toBe('Someone');
+      expect(firstNameOf('   ')).toBe('Someone');
     });
   });
 });

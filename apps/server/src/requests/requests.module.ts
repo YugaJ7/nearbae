@@ -4,6 +4,7 @@ import { NearbyVisibilityModule } from '../nearby/visibility/nearby-visibility.m
 import { OnboardingGateModule } from '../users/onboarding-gate.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { RealtimeModule } from '../realtime/realtime.module';
+import { GroupMembershipWriter } from './group-membership.writer';
 import { IntentEventsHub } from './intent-events.hub';
 import { RequestAcceptService } from './request-accept.service';
 import { REQUEST_EVENTS } from './request-events.port';
@@ -23,6 +24,7 @@ import { RequestsService } from './requests.service';
     RequestsService,
     RequestAcceptService,
     RequestExpiry,
+    GroupMembershipWriter,
     IntentEventsHub,
     { provide: REQUEST_EVENTS, useClass: RequestEventsPublisher },
   ],

@@ -1,83 +1,99 @@
 import { Types } from 'mongoose';
 
-import { alreadyInGroup, planMembership } from './membership-plan';
+import type { GroupMemberDoc } from '../groups/group.schema';
+import {
+  alreadyInGroup,
+  groupFull,
+  type PlanParty,
+  planMembership,
+  planSend,
+  type RoutableGroup,
+} from './membership-plan';
 
-describe('planMembership', () => {
-  const groupA = new Types.ObjectId();
-  const groupB = new Types.ObjectId();
+const free: PlanParty = { activeGroupId: null, hostsActiveGroup: false };
 
-  it('creates a group with receiver as host when receiver is ordering and neither is in a group', () => {
-    const plan = planMembership(
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-      { activeGroupId: null, intent: { mode: 'ordering', groupId: null } },
-    );
-    expect(plan).toEqual({ kind: 'create', hostSide: 'to' });
+function inGroup(hosts: boolean, groupId = new Types.ObjectId()): PlanParty {
+  return { activeGroupId: groupId, hostsActiveGroup: hosts };
+}
+
+function group(overrides: Partial<RoutableGroup> = {}): RoutableGroup {
+  return {
+    _id: new Types.ObjectId(),
+    status: 'host_needed',
+    activeCount: 2,
+    members: [] as GroupMemberDoc[],
+    hostId: null,
+    freeDeliveryThresholdInr: 199,
+    ...overrides,
+  };
+}
+
+describe('planMembership (ADR 0033 #3)', () => {
+  it('creates a hostless group when nobody is in a group', () => {
+    expect(planMembership(free, free)).toEqual({ kind: 'create' });
   });
 
-  it('creates a group with receiver as host when both are ordering', () => {
-    const plan = planMembership(
-      { activeGroupId: null, intent: { mode: 'ordering', groupId: null } },
-      { activeGroupId: null, intent: { mode: 'ordering', groupId: null } },
-    );
-    expect(plan).toEqual({ kind: 'create', hostSide: 'to' });
+  it('joins the receiver host’s group', () => {
+    const host = inGroup(true);
+    expect(planMembership(free, host)).toEqual({
+      kind: 'join',
+      groupId: host.activeGroupId,
+      joinerSide: 'from',
+    });
   });
 
-  it('creates a group with sender as host when only sender is ordering', () => {
-    const plan = planMembership(
-      { activeGroupId: null, intent: { mode: 'ordering', groupId: null } },
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-    );
-    expect(plan).toEqual({ kind: 'create', hostSide: 'from' });
+  it('joins the sender host’s group (host recruited the receiver)', () => {
+    const host = inGroup(true);
+    expect(planMembership(host, free)).toEqual({
+      kind: 'join',
+      groupId: host.activeGroupId,
+      joinerSide: 'to',
+    });
   });
 
-  it('creates a host_needed group when both are need_item', () => {
-    const plan = planMembership(
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-    );
-    expect(plan).toEqual({ kind: 'create', hostSide: null });
+  it('rejects both sides in groups, or a side in a group it does not host', () => {
+    expect(() => planMembership(inGroup(true), inGroup(true))).toThrow(alreadyInGroup());
+    expect(() => planMembership(free, inGroup(false))).toThrow(alreadyInGroup());
+    expect(() => planMembership(inGroup(false), free)).toThrow(alreadyInGroup());
+  });
+});
+
+describe('planSend (ADR 0033 #5, #6)', () => {
+  it('routes a person target to a normal pending request', () => {
+    expect(planSend(free, null)).toEqual({ kind: 'person', groupId: null });
   });
 
-  it('joins receiver group when receiver hosts its own group', () => {
-    const plan = planMembership(
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-      { activeGroupId: groupA, intent: { mode: 'ordering', groupId: groupA } },
-    );
-    expect(plan).toEqual({ kind: 'join', groupId: groupA, joinerSide: 'from' });
+  it('lets a host recruit a person into their group', () => {
+    const host = inGroup(true);
+    expect(planSend(host, null)).toEqual({ kind: 'person', groupId: host.activeGroupId });
   });
 
-  it('joins sender group when sender hosts its own group', () => {
-    const plan = planMembership(
-      { activeGroupId: groupA, intent: { mode: 'ordering', groupId: groupA } },
-      { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-    );
-    expect(plan).toEqual({ kind: 'join', groupId: groupA, joinerSide: 'to' });
+  it('rejects a non-host group member sending to a person', () => {
+    expect(() => planSend(inGroup(false), null)).toThrow(alreadyInGroup());
   });
 
-  it('throws ALREADY_IN_GROUP when both are in groups', () => {
-    expect(() =>
-      planMembership(
-        { activeGroupId: groupA, intent: { mode: 'ordering', groupId: groupA } },
-        { activeGroupId: groupB, intent: { mode: 'ordering', groupId: groupB } },
-      ),
-    ).toThrow(alreadyInGroup().message);
+  it('joins a hostless group immediately', () => {
+    const g = group();
+    expect(planSend(free, g)).toEqual({ kind: 'join', groupId: g._id });
   });
 
-  it('throws ALREADY_IN_GROUP when receiver is in a group it does not host', () => {
-    expect(() =>
-      planMembership(
-        { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-        { activeGroupId: groupA, intent: { mode: 'need_item', groupId: null } },
-      ),
-    ).toThrow(alreadyInGroup().message);
+  it('routes a hosted group to its host', () => {
+    const hostId = new Types.ObjectId();
+    const g = group({ hostId, status: 'open' });
+    expect(planSend(free, g)).toEqual({ kind: 'host', groupId: g._id, hostId });
   });
 
-  it('throws ALREADY_IN_GROUP when sender is in a group it does not host', () => {
-    expect(() =>
-      planMembership(
-        { activeGroupId: groupA, intent: { mode: 'need_item', groupId: groupB } },
-        { activeGroupId: null, intent: { mode: 'need_item', groupId: null } },
-      ),
-    ).toThrow(alreadyInGroup().message);
+  it('GROUP_FULL for a full or non-recruiting group', () => {
+    expect(() => planSend(free, group({ activeCount: 4 }))).toThrow(groupFull());
+    expect(() => planSend(free, group({ status: 'ordered' }))).toThrow(groupFull());
+  });
+
+  it('ALREADY_IN_GROUP wins over GROUP_FULL when I am in another group', () => {
+    expect(() => planSend(inGroup(true), group({ activeCount: 4 }))).toThrow(alreadyInGroup());
+    try {
+      planSend(inGroup(false), group());
+    } catch (error: unknown) {
+      expect(error).toMatchObject({ code: 'ALREADY_IN_GROUP' });
+    }
   });
 });

@@ -3,23 +3,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { type Model, type Types, mongo } from 'mongoose';
 
 import type { Platform } from '../app-config/app-config.dto';
-import {
-  INTENT_MODEL,
-  type Intent,
-  type IntentMode,
-  type IntentPoint,
-  type RadiusM,
-} from './intent.schema';
+import { INTENT_MODEL, type Intent, type IntentPoint, type RadiusM } from './intent.schema';
 
 export interface NewIntentData {
   readonly userId: Types.ObjectId;
-  readonly mode: IntentMode;
   readonly platform: Platform;
-  readonly itemName: string;
-  readonly amountInr: number;
-  readonly cartValueInr?: number;
-  readonly freeDeliveryThresholdInr?: number;
-  readonly deliveryFeeInr?: number;
+  readonly cartValueInr: number;
+  readonly freeDeliveryGapInr: number;
   readonly radiusM: RadiusM;
   readonly location: IntentPoint;
   readonly landmark?: string;
@@ -28,11 +18,8 @@ export interface NewIntentData {
 
 export interface IntentUpdateFields {
   readonly platform?: Platform;
-  readonly itemName?: string;
-  readonly amountInr?: number;
   readonly cartValueInr?: number;
-  readonly freeDeliveryThresholdInr?: number | null;
-  readonly deliveryFeeInr?: number | null;
+  readonly freeDeliveryGapInr?: number;
   readonly radiusM?: RadiusM;
   readonly location?: IntentPoint;
   readonly landmark?: string | null;
@@ -90,13 +77,9 @@ export class IntentsRepository {
     try {
       const created = await this.intents.create({
         userId: data.userId,
-        mode: data.mode,
         platform: data.platform,
-        itemName: data.itemName,
-        amountInr: data.amountInr,
-        cartValueInr: data.cartValueInr ?? null,
-        freeDeliveryThresholdInr: data.freeDeliveryThresholdInr ?? null,
-        deliveryFeeInr: data.deliveryFeeInr ?? null,
+        cartValueInr: data.cartValueInr,
+        freeDeliveryGapInr: data.freeDeliveryGapInr,
         radiusM: data.radiusM,
         location: data.location,
         landmark: data.landmark ?? null,

@@ -45,10 +45,10 @@ describe('RequestsController', () => {
     toUserId,
     fromIntentId,
     toIntentId,
-    fromMode: 'need_item',
-    toMode: 'ordering',
+
     platform: 'blinkit',
-    amountInr: 34,
+    fromCartValueInr: 34,
+    fromGapInr: 165,
     distanceM: 30,
     groupId: null,
     status: 'pending',
@@ -130,15 +130,11 @@ describe('RequestsController', () => {
         stats: { ratingUp: 5, ratingDown: 0, ordersPooled: 2, feesSavedInr: 0 },
       },
     ]);
-    const intentsModel = makeQueryModel([
-      { _id: toIntentId, cartValueInr: 170, freeDeliveryThresholdInr: 199 },
-    ]);
     const controller = new RequestsController(
       overrides.requestsService as RequestsService,
       overrides.acceptService as RequestAcceptService,
       gate,
       usersModel as never,
-      intentsModel as never,
     );
     return { controller, requireOnboardedUser, requireActiveUser };
   }
@@ -151,7 +147,9 @@ describe('RequestsController', () => {
     expect(requireOnboardedUser).toHaveBeenCalledWith(identity);
     expect(send).toHaveBeenCalledWith(user, toIntentId);
     expect(res.id).toBe(requestId.toHexString());
-    expect(res.overFreeDeliveryInr).toBe(5);
+    expect(res.fromCartValueInr).toBe(34);
+    expect(res.fromGapInr).toBe(165);
+    expect(res.joinedImmediately).toBe(false);
   });
 
   it('listRequests requires active user and handles empty and non-empty lists', async () => {
