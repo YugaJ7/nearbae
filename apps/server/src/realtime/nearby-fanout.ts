@@ -80,13 +80,25 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     this.emitOwnerIntentUpdated(intent, 'cancelled', 'cancelled');
   }
 
-  onIntentExpiring(intent: Intent, minutesLeft: number): void {
-    this.emitOwnerIntentUpdated(intent, 'expiring', 'active', minutesLeft);
+  /** `eventId` lets the matching FCM push share the socket event's id (realtime-events §5.4). */
+  onIntentExpiring(intent: Intent, minutesLeft: number, eventId?: string): void {
+    this.emitOwnerIntentUpdated(intent, 'expiring', 'active', minutesLeft, eventId);
   }
 
-  async onIntentExpired(intent: Intent): Promise<void> {
+  /** The intent joined a group (ADR 0032): viewers drop it and the owner's live strip ends. */
+  async onIntentMatched(intent: Intent): Promise<void> {
     await this.fanOutNearbyRemoval(intent);
-    this.emitOwnerIntentUpdated(intent, 'expired', 'expired');
+    this.emitOwnerIntentUpdated(intent, 'matched', 'matched');
+  }
+
+  /** Hides one author from one viewer (a request from the viewer was declined or expired). */
+  removePersonFor(viewerUserId: string, authorIntentId: string): void {
+    this.enqueueNearby(viewerUserId, authorIntentId, { op: 'removed', intentId: authorIntentId });
+  }
+
+  async onIntentExpired(intent: Intent, eventId?: string): Promise<void> {
+    await this.fanOutNearbyRemoval(intent);
+    this.emitOwnerIntentUpdated(intent, 'expired', 'expired', undefined, eventId);
   }
 
   /** Returns every viewer id that can see `intent` now, or null when the lookup failed. */
@@ -174,6 +186,7 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     op: IntentUpdatedPayload['op'],
     status: IntentUpdatedPayload['status'],
     minutesLeft?: number,
+    eventId?: string,
   ): void {
     const payload: IntentUpdatedPayload = {
       op,
@@ -182,7 +195,7 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
       expiresAt: intent.expiresAt.toISOString(),
       ...(minutesLeft !== undefined ? { minutesLeft } : {}),
     };
-    this.emitter.emitToUser(intent.userId.toHexString(), 'intent.updated', payload);
+    this.emitter.emitToUser(intent.userId.toHexString(), 'intent.updated', payload, eventId);
   }
 
   /**

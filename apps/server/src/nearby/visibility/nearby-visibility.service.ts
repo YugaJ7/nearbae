@@ -67,6 +67,11 @@ export class NearbyVisibilityService {
   ) {}
 
   /** Intents the viewer may see, sorted same platform → closest → most recent (SPEC §13). */
+  /** True when either user blocked the other (checked again at accept time, ADR 0032 #5). */
+  async blockedBetween(a: Types.ObjectId, b: Types.ObjectId): Promise<boolean> {
+    return (await this.blocks.blockedEitherWay(a)).has(b.toHexString());
+  }
+
   async visibleTo(viewer: Intent, now: Date = new Date()): Promise<VisibleIntent[]> {
     const location = this.requireLive(viewer, now);
     const [blocked, peers, hiddenAuthors] = await Promise.all([

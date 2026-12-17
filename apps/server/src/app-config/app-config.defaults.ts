@@ -18,7 +18,10 @@ export const PRIVACY_VERSION = '1.0';
  * they vary, so the user enters them on the intent (ADR 0026).
  * TODO(human): confirm the Android package names before Phase 4 ("Open app").
  */
-const PLATFORM_LABELS: readonly Pick<PlatformConfigDto, 'id' | 'label' | 'androidPackage'>[] = [
+export const PLATFORM_LABELS: readonly Pick<
+  PlatformConfigDto,
+  'id' | 'label' | 'androidPackage'
+>[] = [
   { id: 'blinkit', label: 'Blinkit', androidPackage: 'com.grofers.customerapp' },
   { id: 'zepto', label: 'Zepto', androidPackage: 'com.zeptoconsumerapp' },
   { id: 'swiggy_instamart', label: 'Swiggy Instamart', androidPackage: 'in.swiggy.android' },

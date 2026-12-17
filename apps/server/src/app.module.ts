@@ -10,15 +10,19 @@ import { IP_THROTTLER, USER_THROTTLER } from './common/http/throttler.guards';
 import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
 import { devModules, featureModules } from './config/features';
+import { DevicesModule } from './devices/devices.module';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
+import { GroupsModule } from './groups/groups.module';
 import { HealthModule } from './health/health.module';
 import { IntentExpiryModule } from './intents/expiry/intent-expiry.module';
 import { IntentsModule } from './intents/intents.module';
 import { LegalModule } from './legal/legal.module';
 import { MeModule } from './me/me.module';
 import { NearbyModule } from './nearby/nearby.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
+import { RequestsModule } from './requests/requests.module';
 
 /** Per-IP limit applied before any authentication (ADR 0025 rule 5). */
 const IP_LIMIT_PER_MINUTE = 120;
@@ -66,6 +70,10 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     SessionModule,
     LegalModule,
     MeModule,
+    DevicesModule,
+    NotificationsModule,
+    RequestsModule,
+    GroupsModule,
   ],
 })
 export class AppModule {}

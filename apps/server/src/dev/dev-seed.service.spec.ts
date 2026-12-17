@@ -4,6 +4,7 @@ import type { IntentEventsPort } from '../intents/intent-events.port';
 import type { Intent } from '../intents/intent.schema';
 import type { User } from '../users/user.schema';
 import { DevSeedService } from './dev-seed.service';
+import type { SeedAutoResponder } from './seed-auto-responder';
 
 describe('DevSeedService', () => {
   function makeDeps() {
@@ -42,22 +43,34 @@ describe('DevSeedService', () => {
       onIntentExpired: jest.fn(),
     };
 
-    const service = new DevSeedService(usersModel as never, intentsModel as never, intentEvents);
+    const autoResponder = {
+      configure: jest.fn(),
+      reset: jest.fn(),
+    } as unknown as jest.Mocked<Pick<SeedAutoResponder, 'configure' | 'reset'>>;
+
+    const service = new DevSeedService(
+      usersModel as never,
+      intentsModel as never,
+      intentEvents,
+      autoResponder as unknown as SeedAutoResponder,
+    );
 
     return {
       service,
       usersModel,
       intentsModel,
       onIntentCreated,
+      autoResponder,
       createdUsers,
       createdIntents,
     };
   }
 
   it('creates count users and intents with isSeed: true and emits onIntentCreated', async () => {
-    const { service, onIntentCreated, createdUsers, createdIntents } = makeDeps();
+    const { service, onIntentCreated, autoResponder, createdUsers, createdIntents } = makeDeps();
+    const autoRespond = { enabled: true, minDelayS: 1, maxDelayS: 2, acceptRatio: 0.8 };
     const res = await service.seed(
-      { lat: 28.6331, lng: 77.4465, count: 3, radiusM: 200, platforms: ['blinkit'] },
+      { lat: 28.6331, lng: 77.4465, count: 3, radiusM: 200, platforms: ['blinkit'], autoRespond },
       () => 0.5,
     );
 
@@ -66,6 +79,7 @@ describe('DevSeedService', () => {
     expect(createdUsers).toHaveLength(3);
     expect(createdIntents).toHaveLength(3);
     expect(onIntentCreated).toHaveBeenCalledTimes(3);
+    expect(autoResponder.configure).toHaveBeenCalledWith(res.userIds, autoRespond);
 
     for (const user of createdUsers) {
       expect(user.isSeed).toBe(true);
@@ -80,11 +94,12 @@ describe('DevSeedService', () => {
     }
   });
 
-  it('clear deletes only isSeed: true intents then users', async () => {
-    const { service, usersModel, intentsModel } = makeDeps();
+  it('clear deletes only isSeed: true intents then users and resets autoResponder', async () => {
+    const { service, usersModel, intentsModel, autoResponder } = makeDeps();
     await service.clear();
 
     expect(intentsModel.deleteMany).toHaveBeenCalledWith({ isSeed: true });
     expect(usersModel.deleteMany).toHaveBeenCalledWith({ isSeed: true });
+    expect(autoResponder.reset).toHaveBeenCalledTimes(1);
   });
 });

@@ -17,15 +17,19 @@ export class RealtimeEmitter {
     this.namespace = namespace;
   }
 
-  emitToUser(userId: string, event: string, data: object): void {
+  /**
+   * Emits to every socket of `userId`. Pass `eventId` to reuse the id of the matching FCM push
+   * (realtime-events §5.4 dedupe); returns the id used.
+   */
+  emitToUser(userId: string, event: string, data: object, eventId: string = randomUUID()): string {
     const room = userRoom(userId);
-    const envelope = this.buildEnvelope(data);
+    const envelope = this.buildEnvelope(data, eventId);
     if (this.namespace === null) {
       this.logger.debug(
         { event, room, eventId: envelope.eventId, recipientCount: 0 },
         'Realtime server not initialized',
       );
-      return;
+      return envelope.eventId;
     }
     const recipientCount = this.namespace.adapter.rooms.get(room)?.size ?? 0;
     this.namespace.to(room).emit(event, envelope);
@@ -33,6 +37,7 @@ export class RealtimeEmitter {
       { event, room, eventId: envelope.eventId, recipientCount },
       'Realtime event emitted',
     );
+    return envelope.eventId;
   }
 
   emitToSocket(socket: Socket, event: string, data: object): void {
@@ -44,10 +49,10 @@ export class RealtimeEmitter {
     );
   }
 
-  private buildEnvelope<T extends object>(data: T): RtEnvelope<T> {
+  private buildEnvelope<T extends object>(data: T, eventId: string = randomUUID()): RtEnvelope<T> {
     return {
       // Node built-in crypto.randomUUID() produces UUID v4 (no UUID v7 dependency in package.json).
-      eventId: randomUUID(),
+      eventId,
       v: 1,
       sentAt: new Date().toISOString(),
       data,

@@ -180,6 +180,7 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'cancelled',
       }),
+      undefined,
     );
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS);
@@ -189,7 +190,7 @@ describe('NearbyFanout', () => {
     });
 
     emitToUser.mockClear();
-    await fanout.onIntentExpired(intent);
+    await fanout.onIntentExpired(intent, 'evt-expired');
     expect(emitToUser).toHaveBeenCalledWith(
       authorId.toHexString(),
       'intent.updated',
@@ -198,6 +199,7 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'expired',
       }),
+      'evt-expired',
     );
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS);
@@ -276,9 +278,10 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'active',
       }),
+      undefined,
     );
 
-    fanout.onIntentExpiring(intent, 5);
+    fanout.onIntentExpiring(intent, 5, 'evt-expiring');
     expect(emitToUser).toHaveBeenCalledWith(
       authorId.toHexString(),
       'intent.updated',
@@ -288,6 +291,7 @@ describe('NearbyFanout', () => {
         status: 'active',
         minutesLeft: 5,
       }),
+      'evt-expiring',
     );
   });
 

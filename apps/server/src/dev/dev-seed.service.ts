@@ -16,6 +16,7 @@ import {
 import { defaultAvatarColor } from '../users/user.constants';
 import { USER_MODEL, type User } from '../users/user.schema';
 import type { DevSeedRequestDto, DevSeedResponseDto } from './dev-seed.dto';
+import { SeedAutoResponder } from './seed-auto-responder';
 import { randomSeedPoint } from './seed-geometry';
 
 const SEED_NAMES = [
@@ -67,6 +68,7 @@ export class DevSeedService {
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
     @InjectModel(INTENT_MODEL) private readonly intents: Model<Intent>,
     @Inject(INTENT_EVENTS) private readonly intentEvents: IntentEventsPort,
+    private readonly autoResponder: SeedAutoResponder,
   ) {}
 
   async seed(dto: DevSeedRequestDto, rng: () => number = Math.random): Promise<DevSeedResponseDto> {
@@ -83,12 +85,14 @@ export class DevSeedService {
       intentIds.push(intent._id.toString());
     }
 
+    this.autoResponder.configure(userIds, dto.autoRespond);
     return { userIds, intentIds };
   }
 
   async clear(): Promise<void> {
     await this.intents.deleteMany({ isSeed: true }).exec();
     await this.users.deleteMany({ isSeed: true }).exec();
+    this.autoResponder.reset();
   }
 
   private async createSeedUser(now: Date, rng: () => number): Promise<User> {

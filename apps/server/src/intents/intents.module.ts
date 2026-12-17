@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 
 import type { EnvService } from '../config/env.config';
-import { NearbyFanout } from '../realtime/nearby-fanout';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { OnboardingGateModule } from '../users/onboarding-gate.module';
 import { UsersModule } from '../users/users.module';
@@ -14,6 +13,8 @@ import { IntentsRepository } from './intents.repository';
 import { IntentsService } from './intents.service';
 import { INTENT_LOCATION_FUZZ_M, LocationFuzzer } from './location-fuzz';
 import { LocationWriteLimiter } from './location-write-limiter';
+import { IntentEventsHub } from '../requests/intent-events.hub';
+import { RequestsModule } from '../requests/requests.module';
 
 /** Live intent lifecycle endpoints (`/v1/intents*`). */
 @Module({
@@ -21,6 +22,7 @@ import { LocationWriteLimiter } from './location-write-limiter';
     UsersModule,
     OnboardingGateModule,
     RealtimeModule,
+    RequestsModule,
     MongooseModule.forFeature([{ name: INTENT_MODEL, schema: IntentSchema }]),
   ],
   controllers: [IntentsController],
@@ -35,7 +37,7 @@ import { LocationWriteLimiter } from './location-write-limiter';
       useFactory: (config: EnvService): number =>
         config.get('INTENT_LOCATION_FUZZ_M', { infer: true }),
     },
-    { provide: INTENT_EVENTS, useExisting: NearbyFanout },
+    { provide: INTENT_EVENTS, useExisting: IntentEventsHub },
   ],
   exports: [IntentsService, IntentsRepository, INTENT_EVENTS],
 })
