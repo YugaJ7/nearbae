@@ -133,11 +133,11 @@ class const Group({
 
   /// = purgeAt (closedAt + 48 h). Chat and group are deleted at this time; read-only while non-null.
   @JsonKey(
-    required: true,
+    includeIfNull: false,
     fromJson: Group._read_readOnlyUntil,
     toJson: Group._write_readOnlyUntil,
   )
-  required final DateTime? readOnlyUntil,
+  final DateTime? readOnlyUntil,
 
   @JsonKey(
     disallowNullValue: true,

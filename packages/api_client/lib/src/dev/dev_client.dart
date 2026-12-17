@@ -16,6 +16,7 @@ import 'package:retrofit/retrofit.dart'
         Headers,
         Header;
 
+import '../auth/models/object_id.dart' as models show ObjectId;
 import 'models/dev_seed_request.dart' show DevSeedRequest;
 import 'models/dev_seed_response.dart' show DevSeedResponse;
 
@@ -102,7 +103,9 @@ abstract class DevClient {
   /// can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
   /// and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
   /// Seed intents sit at random distances (10–450 m) and bearings from the point. No circle is created in v1
-  /// (ADR 0031). `autoRespond` is accepted now and acted on from Phase 5.
+  /// (ADR 0031). With `autoRespond`, each seed user accepts or declines incoming requests after a random delay in
+  /// `[minDelayS, maxDelayS]` (accepting with probability `acceptRatio`). The settings live in server memory only and are
+  /// forgotten on restart or `DELETE /v1/dev/seed`.
   @POST('/v1/dev/seed')
   @Headers({'Content-Type': 'application/json'})
   Future<DevSeedResponse> devSeed({
@@ -262,6 +265,85 @@ abstract class DevClient {
     /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
     @Header('X-Request-Id') String? xRequestId,
   });
+
+  /// Close a group so its members can post again (dev only, until Phase 6 Leave)
+  ///
+  /// Same mounting and claim rules as `/v1/dev/seed`: never exists on Render. Deletes the group, clears
+  /// `activeGroupId` for its members and ends the host's intent with the same side effects as stopping it
+  /// (nearby removal, its pending requests → `cancelled (intent_ended)`, owner `intent.updated`). No `group.updated`
+  /// is emitted: group rooms start in Phase 6 (ADR 0032).
+  Future<void> devCloseGroup({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    String? xRequestId,
+    required models.ObjectId groupId,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/v1/dev/groups/" +
+          Uri.encodeComponent((groupId.toJson()).toString()) +
+          "/close",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
 }
 
 class _DevClientWithOptions extends _DevClient {

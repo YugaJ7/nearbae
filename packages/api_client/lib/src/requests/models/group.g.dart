@@ -23,7 +23,6 @@ Group _$GroupFromJson(Map<String, dynamic> json) {
       'hostNeededSince',
       'orderPlacedAt',
       'closedAt',
-      'readOnlyUntil',
     ],
     disallowNullValues: const [
       'version',
@@ -92,6 +91,6 @@ Map<String, dynamic> _$GroupToJson(Group instance) => <String, dynamic>{
   if (instance.findMoreIntentId case final $value?)
     'findMoreIntentId': Group._write_findMoreIntentId($value),
   'closedAt': Group._write_closedAt(instance.closedAt),
-  'readOnlyUntil': Group._write_readOnlyUntil(instance.readOnlyUntil),
+  'readOnlyUntil': ?Group._write_readOnlyUntil(instance.readOnlyUntil),
   'createdAt': ?Group._write_createdAt(instance.createdAt),
 };

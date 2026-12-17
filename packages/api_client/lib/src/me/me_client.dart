@@ -17,13 +17,13 @@ import 'package:retrofit/retrofit.dart'
         ParseErrorLogger,
         Body,
         Headers,
-        Path,
         Query,
         Header;
 
 import '../auth/models/me.dart' show Me;
 import '../auth/models/user_settings.dart' show UserSettings;
 import 'models/device_registration.dart' show DeviceRegistration;
+import 'models/device_unregistration.dart' show DeviceUnregistration;
 import 'models/legal_acceptance_request.dart' show LegalAcceptanceRequest;
 import 'models/order_history_page.dart' show OrderHistoryPage;
 import 'models/update_me_request.dart' show UpdateMeRequest;
@@ -806,27 +806,36 @@ abstract class MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) async {
     final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
+      method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
       headers: {
-        ...?options?.headers,
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
         if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
       },
     );
     await _transport.request<dynamic>(
-      "/v1/me/devices/" + token.toString(),
+      "/v1/me/devices/unregister",
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }
 
   /// Unregister an FCM token (sign-out)
-  @DELETE('/v1/me/devices/{token}')
+  ///
+  /// The token travels in the body, never in a URL, so request logs never hold it (ADR 0032).
+  @POST('/v1/me/devices/unregister')
+  @Headers({'Content-Type': 'application/json'})
   Future<void> unregisterDevice({
     @Extras()
     Map<String, Object?> extra = const {
@@ -873,8 +882,9 @@ abstract class MeClient {
     /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
     @Header('X-Request-Id') String? xRequestId,
 
-    /// FCM registration token (URL-encoded).
-    @Path('token') required String token,
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    @Header('X-App-Version') String? xAppVersion,
+    @Body() required DeviceUnregistration body,
   });
   Future<OrderHistoryPage> _listMyOrdersWithOptions({
     Map<String, Object?> extra = const {
@@ -1434,7 +1444,8 @@ class _MeClientWithOptions extends _MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) {
     return options == null
         ? super.unregisterDevice(
@@ -1442,14 +1453,16 @@ class _MeClientWithOptions extends _MeClient {
             cancelToken: cancelToken,
             options: options,
             xRequestId: xRequestId,
-            token: token,
+            xAppVersion: xAppVersion,
+            body: body,
           )
         : _unregisterDeviceWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
             xRequestId: xRequestId,
-            token: token,
+            xAppVersion: xAppVersion,
+            body: body,
           );
   }
 

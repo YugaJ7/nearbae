@@ -68,6 +68,7 @@ export 'me/me_client.dart';
 export 'me/models/cursor.dart';
 export 'me/models/device_platform.dart';
 export 'me/models/device_registration.dart';
+export 'me/models/device_unregistration.dart';
 export 'me/models/group_origin.dart';
 export 'me/models/item_snapshot.dart';
 export 'me/models/legal_acceptance_request.dart';

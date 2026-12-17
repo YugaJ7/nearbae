@@ -186,8 +186,11 @@ abstract class RequestsClient {
 
   /// Send a 60-second request to a nearby intent
   ///
-  /// Item and share are snapshotted from my active intent. Max 3 pending outgoing, max 20 per hour.
-  /// If my intent is a group's find-more intent, acceptance adds the receiver to that group.
+  /// Platform and amount are snapshotted from my active intent; items are shared with the host inside the
+  /// group (ADR 0032). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`,
+  /// including blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 3 pending
+  /// outgoing; max 20 sends per rolling hour (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`). Expires after
+  /// 60 s. If the target already hosts an open group with room (max 4), acceptance adds me to it.
   @POST('/v1/requests')
   @Headers({'Content-Type': 'application/json'})
   Future<Request> sendRequest({
@@ -323,7 +326,12 @@ abstract class RequestsClient {
 
   /// Accept (receiver)
   ///
-  /// Creates the group (or extends the find-more group), ends both intents, cancels other pending requests of everyone who joined.
+  /// Atomic. Both people must still have a live intent and not be in another group. If neither is in a group,
+  /// creates one (origin `match`): the person whose intent is `ordering` is host; two `need_item` intents start the
+  /// group as `host_needed`. If one of them hosts an open group with room, the other joins it (max 4). The joiner's
+  /// intent ends as `matched`; the host's `ordering` intent stays live while the group has room (ADR 0032). The
+  /// joiner's other pending requests (both directions) are cancelled with `group_joined`; when the group becomes
+  /// full, every pending request to the host is cancelled with `group_full`.
   Future<models.RequestAccepted> acceptRequest({
     Map<String, Object?> extra = const {
       "openapi.servers": [

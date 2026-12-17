@@ -3,7 +3,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../auth/models/object_id.dart';
-import '../../me/models/item_snapshot.dart';
+import '../../intents/models/intent_mode.dart';
 import '../../nearby/models/public_user.dart';
 import '../../system/models/platform.dart';
 import 'request_cancel_reason.dart';
@@ -39,13 +39,35 @@ class const Request({
   @JsonKey(
     required: true,
     disallowNullValue: true,
+    fromJson: Request._read_fromMode,
+    toJson: Request._write_fromMode,
+  )
+  required final IntentMode fromMode,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: Request._read_toMode,
+    toJson: Request._write_toMode,
+  )
+  required final IntentMode toMode,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
     fromJson: Request._read_platform,
     toJson: Request._write_platform,
   )
   required final Platform platform,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final ItemSnapshot item,
+  /// Sender's amount, snapshotted from their intent (ADR 0032). Item names are shared in the group.
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: Request._read_amountInr,
+    toJson: Request._write_amountInr,
+  )
+  required final int amountInr,
 
   /// Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).
   @JsonKey(
@@ -136,8 +158,10 @@ class const Request({
     "id",
     "from",
     "to",
+    "fromMode",
+    "toMode",
     "platform",
-    "item",
+    "amountInr",
     "distanceM",
     "cartBeforeInr",
     "cartAfterInr",
@@ -155,8 +179,14 @@ class const Request({
 
   static ObjectId _read_id(Object? value) => ObjectId.fromJson(value);
   static Object? _write_id(ObjectId value) => value.toJson();
+  static IntentMode _read_fromMode(Object? value) => IntentMode.fromJson(value);
+  static Object? _write_fromMode(IntentMode value) => value.toJson();
+  static IntentMode _read_toMode(Object? value) => IntentMode.fromJson(value);
+  static Object? _write_toMode(IntentMode value) => value.toJson();
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
+  static int _read_amountInr(Object? value) => value as int;
+  static Object? _write_amountInr(int value) => value;
   static int _read_distanceM(Object? value) => value as int;
   static Object? _write_distanceM(int value) => value;
   static int? _read_cartBeforeInr(Object? value) => value as int?;
