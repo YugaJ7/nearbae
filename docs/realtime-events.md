@@ -134,7 +134,6 @@ Shared shapes:
 
 ```ts
 type Platform = 'blinkit'|'zepto'|'swiggy_instamart'|'flipkart_minutes'|'bigbasket'|'amazon_now';
-type IntentMode = 'need_item'|'ordering';
 
 interface PublicUser {          // never includes email, gender, UPI ID or uid
   id: string;
@@ -171,24 +170,28 @@ Summary:
 - `removed` is also sent when an edit (`PATCH /v1/intents/{id}`: smaller radius, new location, …) drops a viewer who could see the intent before the edit; those viewers get `removed`, the others `updated`. An intent that expired before the sweeper ran and is closed when its owner posts again also sends `removed`.
 - `removed` is also sent when visibility changes: a block in either direction, the author joins a group with the viewer, the viewer's request to the author ended `declined` or `expired`, or auto-hide after 3 reports.
 
-**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 500 m, `status: active`). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, people already in a group together, hidden targets, moderation; ADR 0031 removed circle-only, women-only, `womenOnlyRadar` and `verifiedOnly`). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
+**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 500 m, `status: active`, **same platform only**, ADR 0033 #2). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, people already in a group together, hidden targets, moderation; ADR 0031 removed circle-only, women-only, `womenOnlyRadar` and `verifiedOnly`). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
 
 ```ts
 type NearbyOp = 'added'|'updated'|'removed'|'resync';
 
-interface NearbyPerson {        // same shape as the items of GET /v1/nearby
-  intentId: string;
-  user: PublicUser;
-  mode: IntentMode;
-  platform: Platform;
-  samePlatform: boolean;        // compared with the viewer's current intent
-  itemName: string;
-  amountInr: number;
-  cartValueInr: number | null;
-  freeDeliveryGapInr: number | null;  // poster's own threshold − cartValueInr, when both set (ADR 0026)
-  distanceM: number;            // rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). No coordinates or bearing, ever
+interface NearbyPerson {        // same shape as the items of GET /v1/nearby (ADR 0033)
+  kind: 'person' | 'group';     // an open group (< 4 members) is ONE entry; its members never appear one by one
+  intentId: string;             // the intent a request targets; for a group, one member's live intent
+  platform: Platform;           // always the viewer's platform
+  cartValueInr: number;         // person: their cart; group: combined cart
+  freeDeliveryGapInr: number;   // person: their gap; group: max(member cart + gap) − combined cart, never < 0
+  closesMyGap: boolean;         // cartValueInr ≥ the viewer's gap; these sort first
+  distanceM: number;            // rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8); group: closest member. No coordinates or bearing, ever
+  // person only (null for a group)
+  user: PublicUser | null;
   landmark: string | null;
   circleName: string | null;    // always null in v1 (circles off, ADR 0031)
+  // group only (null / [] / false for a person)
+  groupId: string | null;
+  memberCount: number | null;   // 1–3
+  memberFirstNames: string[];   // up to 3, for "Riya + 2"
+  hasHost: boolean;             // false → a request joins at once; true → it goes to the host
   postedAt: string;
   expiresAt: string;
 }
@@ -205,13 +208,15 @@ interface NearbyChanged {
   "data": { "op": "added", "intentId": "675f…a1",
     "person": { "intentId": "675f…a1",
       "user": { "id": "675e…19", "name": "Neha", "avatar": {"type":"initial","value":"teal"}, "ratingUp": 12, "ratingDown": 0, "verifiedCircleName": "ABES Girls Hostel B" },
-      "mode": "ordering", "platform": "blinkit", "samePlatform": true, "itemName": "Maggi + Coke", "amountInr": 60,
-      "cartValueInr": 120, "freeDeliveryGapInr": 79, "distanceM": 25, "landmark": "Gate 2", "circleName": null,
+      "kind": "person", "platform": "blinkit", "cartValueInr": 120, "freeDeliveryGapInr": 79, "closesMyGap": true,
+      "distanceM": 25, "landmark": "Gate 2", "circleName": null,
+      "groupId": null, "memberCount": null, "memberFirstNames": [], "hasHost": false,
       "postedAt": "2026-12-08T21:14:02Z", "expiresAt": "2026-12-08T21:44:02Z" } } }
 ```
 
 **Client:**
-- Upsert or remove in the list, then sort with the §13 comparator: same platform → closest → most recent.
+- Upsert or remove in the list, then sort: `closesMyGap` first → closest → most recent (ADR 0033 #2).
+- When a person joins an open group, viewers get `removed` for that person's entry and `updated` (or `added`) for the group entry, keyed by the group's `intentId`.
 - The radar computes display positions locally from `distanceM`, plus a bearing derived from a per-intent random seed and jitter. **It is never a real direction.**
 - On `resync`, call `GET /v1/nearby`.
 - **Poll fallback (ADR 0031 #9):** while the Nearby screen is open and the socket is not connected, call `GET /v1/nearby` every **15 s**. Stop polling as soon as the socket connects (the connect resync replaces it).
@@ -220,7 +225,7 @@ interface NearbyChanged {
 - Coalesce per (viewer, intent) over **2 s**, keeping the last state.
 - At most **30 events per minute per viewer**. When that is exceeded, the server sends one `{op: "resync"}` and suppresses further events for 10 s.
 
-**FCM fallback:** only for `added` with `mode == ordering`. It is sent to viewers who have an **active intent** (only they have a location), the category `nearby_orders` enabled, and **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update).
+**FCM fallback ("someone nearby is ordering", ADR 0033 #7):** only for `added` of a `kind: person` entry. It is sent to **same-platform** viewers who have an **active intent** (only they have a location), are **not in a group**, are in range, have the category `nearby_orders` enabled, and have **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update).
 - Channel `nearby_orders`.
 - Type `nearby_order`.
 - Route `/nearby`.
@@ -275,32 +280,28 @@ interface RequestIncoming {
   expiresAt: string;            // createdAt + 60 s. The countdown uses expiresAt − (sentAt-adjusted clock)
   from: PublicUser;
   distanceM: number;            // multiple of 5
-  fromMode: IntentMode;         // sender's intent mode
-  toMode: IntentMode;           // receiver's intent mode
   platform: Platform;
-  amountInr: number;            // sender's amount; item names are shared in the group (ADR 0032)
-  cartBeforeInr: number | null; // receiver's cartValueInr
-  cartAfterInr: number | null;  // cartBeforeInr + amountInr
-  overFreeDeliveryInr: number | null; // > 0 when cartAfter crosses the receiver's own threshold; null if none set (ADR 0026)
-  groupId: string | null;       // set when the receiver hosts an open group with room (joins it on accept, max 4)
+  fromCartValueInr: number;     // sender's cart value, snapshotted (ADR 0033); item names are shared in the group
+  fromGapInr: number;           // sender's free-delivery gap, snapshotted
+  groupId: string | null;       // set when the sender asks to join the receiver's group (the receiver is its host)
 }
 ```
+
+Not sent for an immediate join into a hostless group: that request is never `pending` (see §3.4).
 
 ```json
 { "eventId": "…", "v": 1, "sentAt": "2026-12-08T21:15:00.000Z",
   "data": { "requestId": "6760…07", "expiresAt": "2026-12-08T21:16:00.000Z",
     "from": { "id": "675e…88", "name": "Kunal", "avatar": {"type":"preset","value":"p07"}, "ratingUp": 4, "ratingDown": 0, "verifiedCircleName": null },
-    "distanceM": 30, "fromMode": "need_item", "toMode": "ordering", "platform": "blinkit", "amountInr": 30,
-    "cartBeforeInr": 150, "cartAfterInr": 180, "overFreeDeliveryInr": 1, "groupId": null } }
+    "distanceM": 30, "platform": "blinkit", "fromCartValueInr": 60, "fromGapInr": 139, "groupId": null } }
 ```
 
 **FCM fallback:** **always**, **high priority**, `android.ttl = 60s`, tag `request:{requestId}`.
 - Channel `requests`.
 - Type `request_incoming`.
 - Route `/requests/incoming/{requestId}`.
-- Copy `notif_request_incoming_body`: "{name} wants to add 1 item ({amount}) to your order" when `toMode` is
-  `ordering`; `notif_request_incoming_together_body`: "{name} wants to order together on {platform}" when both are
-  `need_item` (ADR 0032).
+- Copy `notif_request_incoming_together_body`: "{name} wants to order together on {platform}" (ADR 0033: there
+  are no modes, so this is the only incoming copy; `notif_request_incoming_body` is no longer used).
 - Data keys: `eventId`, `type`, `route`, `requestId`, `expiresAt`.
 - The app drops the notification tap if `expiresAt` has passed and shows the "Request expired" toast.
 
@@ -328,6 +329,13 @@ interface RequestUpdated {
 | `declined` | sender | sender | `requests` | `request_declined` | `/nearby` | `notif_request_declined_body`: "{name} couldn't take it. Still searching nearby…" |
 | `expired` | sender, receiver | sender | `requests` | `request_expired` | `/nearby` | same as declined (spec §14 uses one copy for both) |
 | `cancelled` | sender, receiver | **none** | — | — | — | the incoming screen closes over the socket, or on its next open |
+
+**Immediate join (ADR 0033 #5).** A `POST /v1/requests` to an intent in a group **with no host** is stored straight
+as `accepted` (`joinedImmediately: true`) and never emits `request.incoming`. The server emits `request.updated`
+`accepted` with `groupId` to **the requester** (who also has the 201 response, for other devices) and to **the
+member whose intent was targeted**, with FCM `request_accepted` to that member. Other members see the change on the
+next group fetch until Phase 6 adds group rooms (known gap). A group **with a host** routes the request to the host
+as a normal `pending` request (`request.incoming` to the host).
 
 **Client:**
 - `accepted` → play the match moment, then `GET /v1/groups/{groupId}`.
@@ -597,7 +605,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 
 ### 5.6 Nearby limits and privacy
 - **Socket:** coalesced over 2 s per (viewer, intent); at most 30 events per minute per viewer, then `resync` (§3.1).
-- **FCM "someone nearby started ordering":** at most **1 per viewer per 15 min**. Only viewers with an active intent, the category enabled and no live socket.
+- **FCM "someone nearby started ordering":** at most **1 per viewer per 15 min**. Only same-platform viewers with an active intent, not in a group, in range, the category enabled and no live socket (ADR 0033 #7).
 - **Privacy:**
   - `distanceM` is rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). The 5 m rounding at short range is an accepted risk (ADR).
   - Payloads never include coordinates, bearing, raw distance, gender, email or UPI ID.

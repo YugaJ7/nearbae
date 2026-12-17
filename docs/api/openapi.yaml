@@ -100,7 +100,7 @@ tags:
   - name: circles
     description: Verified resident groups. Not mounted in v1 (`CIRCLES_ENABLED=false`, ADR 0031); kept for v2.
   - name: intents
-    description: My live "need an item" / "I'm ordering" post
+    description: My live cart post (platform, cart value, amount needed for free delivery; ADR 0033)
   - name: nearby
     description: Live intents near me
   - name: requests
@@ -734,7 +734,8 @@ paths:
       operationId: createIntent
       summary: Post my live intent (30 minutes)
       description: |
-        One active intent per user. The location is rounded to ~10 m on write, never returned to anyone, and removed when
+        One active intent per user: a cart on one platform plus the amount still needed for free delivery (the gap;
+        ADR 0033). Item names are shared inside the group. The location is rounded to ~10 m on write, never returned to anyone, and removed when
         the intent ends. Emits `nearby.changed` to matching viewers. Needs completed onboarding (403
         `LEGAL_ACCEPTANCE_REQUIRED` / `ONBOARDING_INCOMPLETE`). Posting counts toward the location-write limit
         (ADR 0031 #13): at least 60 s between location writes and at most 6 per hour, else 429 `THROTTLED` with
@@ -745,10 +746,9 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/IntentCreateRequest" }
             example:
-              mode: need_item
               platform: blinkit
-              itemName: Amul milk 500 ml
-              amountInr: 34
+              cartValueInr: 80
+              freeDeliveryGapInr: 119
               radiusM: 50
               location: { lat: 28.6331, lng: 77.4465 }
               landmark: Block C lobby
@@ -812,13 +812,14 @@ paths:
         Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}` to viewers who can still see
         the intent and `{op: removed}` to viewers who could see it before the edit but no longer qualify. A `location`
         change counts toward the location-write limit (ADR 0031 #13; 429 `THROTTLED` with `details.retryAfterS`).
-        Another user's intent returns 404 `NOT_FOUND`.
+        Another user's intent returns 404 `NOT_FOUND`. Changing `platform` while the intent is in a group returns
+        409 `ALREADY_IN_GROUP` (ADR 0033).
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/IntentUpdateRequest" }
-            example: { itemName: Amul milk 1 L, amountInr: 68, radiusM: 100 }
+            example: { cartValueInr: 120, freeDeliveryGapInr: 79, radiusM: 100 }
       responses:
         "200":
           description: Updated intent.
@@ -912,9 +913,11 @@ paths:
       operationId: listNearby
       summary: People near my live intent
       description: |
-        Requires my active intent. Applies the visibility rule (state-machines §1, ADR 0031): mutual radius, blocks both
-        ways, people already in a group with me, hidden-for-this-search, moderation. Sorted same platform first →
-        closest → most recent. Never returns coordinates.
+        Requires my active intent. **Same platform only** (ADR 0033 #2). Applies the visibility rule (state-machines §1,
+        ADR 0031): mutual radius, blocks both ways, people already in a group with me, hidden-for-this-search,
+        moderation. An open group (fewer than 4 members) appears as **one** `kind: group` entry; its members never
+        appear one by one. Sorted `closesMyGap` first (entry cart ≥ my gap), then closest, then most recent. Never
+        returns coordinates.
       parameters:
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -952,11 +955,18 @@ paths:
       operationId: sendRequest
       summary: Send a 60-second request to a nearby intent
       description: |
-        Platform and amount are snapshotted from my active intent; items are shared with the host inside the
-        group (ADR 0032). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`,
-        including blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 3 pending
-        outgoing; max 20 sends per rolling hour (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`). Expires after
-        60 s. If the target already hosts an open group with room (max 4), acceptance adds me to it.
+        Platform, cart value and gap are snapshotted from my active intent; items are shared inside the group
+        (ADR 0033). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`, including
+        blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 20 sends per rolling hour
+        (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`).
+
+        - **Person:** a normal 60 s `pending` request (max 3 pending outgoing). On accept a `host_needed` group is created.
+        - **Group with no host** (target intent has a `groupId`, group has no host): I join **immediately**. The response
+          is still 201, with `status: accepted`, `groupId` set and `joinedImmediately: true`. It does not use a pending
+          slot. The requester and the targeted member each get `request.updated` (accepted).
+        - **Group with a host:** the request is routed to the host as a normal 60 s `pending` request; only the host
+          can accept it.
+        - Group already has 4 members → 409 `GROUP_FULL`; I am already in another group → 409 `ALREADY_IN_GROUP`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -967,7 +977,7 @@ paths:
             example: { toIntentId: 65a1f0c2e4b0a1b2c3d4e5f6 }
       responses:
         "201":
-          description: Request pending.
+          description: "Request pending, or `accepted` with `joinedImmediately: true` for a hostless group."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Request" }
@@ -1058,12 +1068,12 @@ paths:
       operationId: acceptRequest
       summary: Accept (receiver)
       description: |
-        Atomic. Both people must still have a live intent and not be in another group. If neither is in a group,
-        creates one (origin `match`): the person whose intent is `ordering` is host; two `need_item` intents start the
-        group as `host_needed`. If one of them hosts an open group with room, the other joins it (max 4). The joiner's
-        intent ends as `matched`; the host's `ordering` intent stays live while the group has room (ADR 0032). The
-        joiner's other pending requests (both directions) are cancelled with `group_joined`; when the group becomes
-        full, every pending request to the host is cancelled with `group_full`.
+        Atomic. Both people must still have a live intent. If neither is in a group, creates one (origin `match`) as
+        `host_needed`; the members pick a host in Phase 6 (ADR 0033 #3). If the receiver is the host of an open group
+        with room, the sender joins it (max 4). Every member's intent stays `active` with `groupId` set while the group
+        has room; when it reaches 4, all member intents become `matched` (ADR 0033 #4). The joiner's other pending
+        requests (both directions) are cancelled with `group_joined`; when the group becomes full, every pending
+        request from or to any member is cancelled with `group_full`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -1556,7 +1566,7 @@ paths:
       tags: [groups]
       operationId: findMore
       summary: "Host: search for another person (group < 4)"
-      description: Creates a group-linked `ordering` intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
+      description: Creates a group-linked intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
       requestBody:
         required: true
         content:
@@ -2375,8 +2385,8 @@ components:
           example:
             error:
               code: VALIDATION_FAILED
-              message: amountInr must not be greater than 5000
-              details: { fields: { amountInr: max } }
+              message: cartValueInr must not be greater than 20000
+              details: { fields: { cartValueInr: max } }
     Unauthorized:
       description: Missing/invalid Firebase ID token, or App Check failed while enforced.
       headers:
@@ -2613,7 +2623,6 @@ components:
     CircleType: { type: string, enum: [hostel, pg, society, flat, office] }
     MembershipRole: { type: string, enum: [member, admin] }
     VerifiedBy: { type: string, enum: [code, email, admin] }
-    IntentMode: { type: string, enum: [need_item, ordering] }
     Platform:
       {
         type: string,
@@ -3141,44 +3150,27 @@ components:
       additionalProperties: false
       required:
         [
-          mode,
           platform,
-          itemName,
-          amountInr,
+          cartValueInr,
+          freeDeliveryGapInr,
           radiusM,
           location,
         ]
       properties:
-        mode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string, minLength: 1, maxLength: 60 }
-        amountInr:
-          {
-            type: integer,
-            minimum: 1,
-            maximum: 5000,
-            description: Item value / share.,
-          }
         cartValueInr:
           {
             type: integer,
-            minimum: 0,
-            maximum: 20000,
-            description: "`ordering` only: current cart value.",
-          }
-        freeDeliveryThresholdInr:
-          {
-            type: integer,
             minimum: 1,
-            maximum: 2000,
-            description: "Optional. Free-delivery threshold the poster sees in their delivery app right now (varies: ₹99/₹199/₹499…). ADR 0026.",
+            maximum: 20000,
+            description: Current cart value in the delivery app (ADR 0033).,
           }
-        deliveryFeeInr:
+        freeDeliveryGapInr:
           {
             type: integer,
             minimum: 0,
-            maximum: 200,
-            description: "Optional. Delivery / small-cart fee the poster would pay alone. Credited as fees saved; default appConfig.defaultFeeSavedInr. ADR 0026.",
+            maximum: 2000,
+            description: Amount still needed for free delivery (the gap; ADR 0033).,
           }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location:
@@ -3191,23 +3183,8 @@ components:
       minProperties: 1
       properties:
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string, minLength: 1, maxLength: 60 }
-        amountInr: { type: integer, minimum: 1, maximum: 5000 }
-        cartValueInr: { type: integer, minimum: 0, maximum: 20000 }
-        freeDeliveryThresholdInr:
-          {
-            type: [integer, "null"],
-            minimum: 1,
-            maximum: 2000,
-            description: "`null` clears it.",
-          }
-        deliveryFeeInr:
-          {
-            type: [integer, "null"],
-            minimum: 0,
-            maximum: 200,
-            description: "`null` clears it.",
-          }
+        cartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        freeDeliveryGapInr: { type: integer, minimum: 0, maximum: 2000 }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location:
           allOf: [{ $ref: "#/components/schemas/GeoPointInput" }]
@@ -3219,10 +3196,10 @@ components:
       required:
         [
           id,
-          mode,
+          groupId,
           platform,
-          itemName,
-          amountInr,
+          cartValueInr,
+          freeDeliveryGapInr,
           radiusM,
           status,
           expiresAt,
@@ -3235,15 +3212,11 @@ components:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
-            description: Set on a find-more intent.,
+            description: "Set while my intent is in an open group (it stays `active` until the group has 4 members, ADR 0033 #4), or on a find-more intent.",
           }
-        mode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string }
-        amountInr: { $ref: "#/components/schemas/Inr" }
-        cartValueInr: { type: [integer, "null"] }
-        freeDeliveryThresholdInr: { type: [integer, "null"] }
-        deliveryFeeInr: { type: [integer, "null"] }
+        cartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        freeDeliveryGapInr: { type: integer, minimum: 0, maximum: 2000 }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         landmark: { type: [string, "null"] }
         status: { $ref: "#/components/schemas/IntentStatus" }
@@ -3253,58 +3226,65 @@ components:
       example:
         id: 65a1f0c2e4b0a1b2c3d4e5f6
         groupId: null
-        mode: need_item
         platform: blinkit
-        itemName: Amul milk 500 ml
-        amountInr: 34
-        cartValueInr: null
-        freeDeliveryThresholdInr: null
-        deliveryFeeInr: null
+        cartValueInr: 80
+        freeDeliveryGapInr: 119
         radiusM: 50
         landmark: Block C lobby
         status: active
         renewCount: 0
         expiresAt: "2026-12-08T21:30:00Z"
         createdAt: "2026-12-08T21:00:00Z"
+    NearbyPersonKind: { type: string, enum: [person, group] }
     NearbyPerson:
       type: object
       description: |
-        One visible live intent. Identical in `GET /v1/nearby` items and `nearby.changed.person`
+        One Nearby entry: a person's live intent (`kind: person`) or an open group shown as one blip (`kind: group`,
+        ADR 0033 #4). Always the viewer's platform. Identical in `GET /v1/nearby` items and `nearby.changed.person`
         (docs/realtime-events.md §3.1). Never coordinates or bearing — the radar derives positions locally.
+        Person-only fields (`user`, `landmark`, `circleName`) are null for a group; group-only fields (`groupId`,
+        `memberCount`) are null, `memberFirstNames` empty and `hasHost` false for a person.
       required:
         [
+          kind,
           intentId,
-          user,
-          mode,
           platform,
-          samePlatform,
-          itemName,
-          amountInr,
           cartValueInr,
           freeDeliveryGapInr,
+          closesMyGap,
           distanceM,
+          user,
           landmark,
           circleName,
+          groupId,
+          memberCount,
+          memberFirstNames,
+          hasHost,
           postedAt,
           expiresAt,
         ]
       properties:
-        intentId: { $ref: "#/components/schemas/ObjectId" }
-        user: { $ref: "#/components/schemas/PublicUser" }
-        mode: { $ref: "#/components/schemas/IntentMode" }
+        kind: { $ref: "#/components/schemas/NearbyPersonKind" }
+        intentId:
+          allOf: [{ $ref: "#/components/schemas/ObjectId" }]
+          description: The intent a request targets. For a group, one member's live intent.
         platform: { $ref: "#/components/schemas/Platform" }
-        samePlatform:
+        cartValueInr:
           {
-            type: boolean,
-            description: Compared with the viewer's current intent.,
+            type: integer,
+            minimum: 0,
+            description: "The person's cart value; for a group, the members' combined cart.",
           }
-        itemName: { type: string }
-        amountInr: { $ref: "#/components/schemas/Inr" }
-        cartValueInr: { type: [integer, "null"] }
         freeDeliveryGapInr:
           {
-            type: [integer, "null"],
-            description: "`freeDeliveryThresholdInr − cartValueInr` from the poster's own intent, when both are set and the gap is > 0; otherwise null (ADR 0026).",
+            type: integer,
+            minimum: 0,
+            description: "The person's gap; for a group, the remaining gap: highest member threshold (cart + gap) minus the combined cart, never below 0.",
+          }
+        closesMyGap:
+          {
+            type: boolean,
+            description: "`cartValueInr` ≥ the viewer's own gap. These entries sort first.",
           }
         distanceM:
           {
@@ -3312,13 +3292,42 @@ components:
             minimum: 5,
             maximum: 500,
             multipleOf: 5,
-            description: "Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
+            description: "Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8). For a group, the closest member.",
           }
-        landmark: { type: [string, "null"] }
+        user:
+          {
+            oneOf:
+              [{ $ref: "#/components/schemas/PublicUser" }, { type: "null" }],
+            description: Person only.,
+          }
+        landmark: { type: [string, "null"], description: Person only. }
         circleName:
           {
             type: [string, "null"],
             description: "Always null in v1 (circles are off, ADR 0031 #1); reserved for a shared circle in v2.",
+          }
+        groupId:
+          {
+            oneOf:
+              [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: Group only.,
+          }
+        memberCount:
+          {
+            type: [integer, "null"],
+            minimum: 1,
+            maximum: 3,
+            description: Group only. An open group has fewer than 4 members.,
+          }
+        memberFirstNames:
+          type: array
+          maxItems: 3
+          items: { type: string }
+          description: Group only (empty for a person). Up to 3 first names, for "Riya + 2".
+        hasHost:
+          {
+            type: boolean,
+            description: "Group only. `false`: a request joins immediately; `true`: it goes to the host (ADR 0033 #5).",
           }
         postedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
@@ -3335,11 +3344,9 @@ components:
         myIntent:
           id: 65a1f0c2e4b0a1b2c3d4e5f6
           groupId: null
-          mode: need_item
           platform: blinkit
-          itemName: Amul milk 500 ml
-          amountInr: 34
-          cartValueInr: null
+          cartValueInr: 80
+          freeDeliveryGapInr: 119
           radiusM: 50
           landmark: Block C lobby
           status: active
@@ -3347,7 +3354,29 @@ components:
           expiresAt: "2026-12-08T21:30:00Z"
           createdAt: "2026-12-08T21:00:00Z"
         items:
-          - intentId: 65a1f0c2e4b0a1b2c3d4e5f9
+          - kind: group
+            intentId: 65a1f0c2e4b0a1b2c3d4e5fa
+            platform: blinkit
+            cartValueInr: 150
+            freeDeliveryGapInr: 49
+            closesMyGap: true
+            distanceM: 20
+            user: null
+            landmark: null
+            circleName: null
+            groupId: 65a1f0c2e4b0a1b2c3d4e6f2
+            memberCount: 3
+            memberFirstNames: [Riya, Kunal, Aman]
+            hasHost: false
+            postedAt: "2026-12-08T20:50:00Z"
+            expiresAt: "2026-12-08T21:20:00Z"
+          - kind: person
+            intentId: 65a1f0c2e4b0a1b2c3d4e5f9
+            platform: blinkit
+            cartValueInr: 60
+            freeDeliveryGapInr: 139
+            closesMyGap: false
+            distanceM: 30
             user:
               {
                 id: 65a1f0c2e4b0a1b2c3d4e5f7,
@@ -3357,16 +3386,12 @@ components:
                 ratingDown: 0,
                 verifiedCircleName: ABES Boys Hostel B,
               }
-            mode: ordering
-            platform: blinkit
-            samePlatform: true
-            itemName: Weekly groceries
-            amountInr: 160
-            cartValueInr: 160
-            freeDeliveryGapInr: 39
-            distanceM: 30
             landmark: Block D
-            circleName: ABES Boys Hostel B
+            circleName: null
+            groupId: null
+            memberCount: null
+            memberFirstNames: []
+            hasHost: false
             postedAt: "2026-12-08T20:55:00Z"
             expiresAt: "2026-12-08T21:25:00Z"
         pendingOutgoing: 0
@@ -3385,11 +3410,12 @@ components:
           id,
           from,
           to,
-          fromMode,
-          toMode,
           platform,
-          amountInr,
+          fromCartValueInr,
+          fromGapInr,
           distanceM,
+          groupId,
+          joinedImmediately,
           status,
           expiresAt,
           createdAt,
@@ -3397,16 +3423,23 @@ components:
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
         from: { $ref: "#/components/schemas/PublicUser" }
-        to: { $ref: "#/components/schemas/PublicUser" }
-        fromMode: { $ref: "#/components/schemas/IntentMode" }
-        toMode: { $ref: "#/components/schemas/IntentMode" }
+        to:
+          allOf: [{ $ref: "#/components/schemas/PublicUser" }]
+          description: The receiver; for a group with a host, the host.
         platform: { $ref: "#/components/schemas/Platform" }
-        amountInr:
+        fromCartValueInr:
           {
             type: integer,
             minimum: 1,
-            maximum: 5000,
-            description: "Sender's amount, snapshotted from their intent (ADR 0032). Item names are shared in the group.",
+            maximum: 20000,
+            description: "Sender's cart value, snapshotted from their intent (ADR 0033). Item names are shared in the group.",
+          }
+        fromGapInr:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 2000,
+            description: "Sender's free-delivery gap, snapshotted from their intent.",
           }
         distanceM:
           {
@@ -3415,21 +3448,16 @@ components:
             multipleOf: 5,
             description: "Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
           }
-        cartBeforeInr:
-          {
-            type: [integer, "null"],
-            description: Receiver's cart before this item (if known).,
-          }
-        cartAfterInr: { type: [integer, "null"] }
-        overFreeDeliveryInr:
-          {
-            type: [integer, "null"],
-            description: '> 0 when cartAfter crosses the receiver''s own intent threshold ("₹X over free delivery"); null when the receiver set no threshold (ADR 0026).',
-          }
         groupId:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: The group the request targets or joined; null for a person-to-person request until it is accepted.,
+          }
+        joinedImmediately:
+          {
+            type: boolean,
+            description: "`true` when the request joined a hostless group at once (stored as `accepted`, ADR 0033 #5).",
           }
         status: { $ref: "#/components/schemas/RequestStatus" }
         cancelReason:
@@ -3468,15 +3496,12 @@ components:
             ratingDown: 0,
             verifiedCircleName: ABES Girls Hostel B,
           }
-        fromMode: need_item
-        toMode: ordering
         platform: blinkit
-        amountInr: 34
+        fromCartValueInr: 80
+        fromGapInr: 119
         distanceM: 30
-        cartBeforeInr: 170
-        cartAfterInr: 204
-        overFreeDeliveryInr: 5
         groupId: null
+        joinedImmediately: false
         status: pending
         cancelReason: null
         expiresAt: "2026-12-08T21:05:00Z"
@@ -3601,7 +3626,7 @@ components:
         freeDeliveryThresholdInr:
           {
             type: [integer, "null"],
-            description: "Copied from the receiving (host-side) intent when the group forms; null if not set (ADR 0026).",
+            description: "Highest member threshold (cart + gap at join time); raised as members join (ADR 0033 #4).",
           }
         totalInr: { $ref: "#/components/schemas/Inr" }
         hostNeededSince: { type: [string, "null"], format: date-time }
@@ -4165,20 +4190,16 @@ components:
     RtRequestIncoming:
       type: object
       x-realtime-event: request.incoming
-      description: Room `user:{receiverId}`.
+      description: Room `user:{receiverId}` (for a group with a host, the host). Same snapshot fields as `Request`.
       required:
         [
           requestId,
           expiresAt,
           from,
           distanceM,
-          fromMode,
-          toMode,
           platform,
-          amountInr,
-          cartBeforeInr,
-          cartAfterInr,
-          overFreeDeliveryInr,
+          fromCartValueInr,
+          fromGapInr,
           groupId,
         ]
       properties:
@@ -4186,17 +4207,14 @@ components:
         expiresAt: { type: string, format: date-time }
         from: { $ref: "#/components/schemas/PublicUser" }
         distanceM: { type: integer, minimum: 5, multipleOf: 5 }
-        fromMode: { $ref: "#/components/schemas/IntentMode" }
-        toMode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        amountInr: { type: integer, minimum: 1, maximum: 5000 }
-        cartBeforeInr: { type: [integer, "null"] }
-        cartAfterInr: { type: [integer, "null"] }
-        overFreeDeliveryInr: { type: [integer, "null"] }
+        fromCartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        fromGapInr: { type: integer, minimum: 0, maximum: 2000 }
         groupId:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: Set when the request asks to join the receiver's group.,
           }
     RtCounterpart:
       type: object
@@ -4207,7 +4225,7 @@ components:
     RtRequestUpdated:
       type: object
       x-realtime-event: request.updated
-      description: Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason.
+      description: Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason. An immediate join into a hostless group (ADR 0033 #5) emits `accepted` with `groupId` to the requester and to the member whose intent was targeted.
       required: [requestId, status, counterpart]
       properties:
         requestId: { $ref: "#/components/schemas/ObjectId" }
@@ -4380,13 +4398,9 @@ components:
               verifiedCircleName: null,
             }
           distanceM: 30
-          fromMode: need_item
-          toMode: ordering
           platform: blinkit
-          amountInr: 30
-          cartBeforeInr: 150
-          cartAfterInr: 180
-          overFreeDeliveryInr: null
+          fromCartValueInr: 60
+          fromGapInr: 139
           groupId: null
     RtRequestUpdatedEvent:
       x-realtime-event: request.updated

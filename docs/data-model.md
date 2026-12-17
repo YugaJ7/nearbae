@@ -37,7 +37,6 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
 | `CircleStatus` | `active`, `archived` |
 | `MembershipRole` | `member`, `admin` |
 | `VerifiedBy` | `code`, `email`, `admin` |
-| `IntentMode` | `need_item`, `ordering` |
 | `Platform` | `blinkit`, `zepto`, `swiggy_instamart`, `flipkart_minutes`, `bigbasket`, `amazon_now` |
 | `RadiusM` | `50`, `100`, `200`, `500` (integer, ADR 0031) |
 | `IntentStatus` | `active`, `matched`, `cancelled`, `expired` |
@@ -144,15 +143,11 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | userId | ObjectId → users | yes | |
-| groupId | ObjectId → groups | no | Set for the host's **find-more** intent |
+| groupId | ObjectId → groups | no | Set while the intent is in an open group (ADR 0033 #4), or on a find-more intent (Phase 6) |
 | circleIds | [ObjectId] | yes | v2 (always empty in v1, ADR 0031) |
-| mode | `IntentMode` | yes | |
 | platform | `Platform` | yes | |
-| itemName | String ≤ 60 | yes | |
-| amountInr | Int 1–5000 | yes | Item value / share |
-| cartValueInr | Int 0–20000 | no | `ordering` mode: current cart, used for "₹X to free delivery" |
-| freeDeliveryThresholdInr | Int 1–2000 | no | User-entered threshold from their delivery app (varies: ₹99/₹199/₹499); drives the free-delivery hints (ADR 0026) |
-| deliveryFeeInr | Int 0–200 | no | User-entered fee they would pay alone; snapshotted as the member's `feeSavedInr` (ADR 0026) |
+| cartValueInr | Int 1–20000 | yes | User's current cart value in whole rupees (ADR 0033 #1) |
+| freeDeliveryGapInr | Int 0–2000 | yes | Amount still needed for free delivery, "the gap" (ADR 0033 #1) |
 | radiusM | `RadiusM` | yes | Default 50 (auto-widens 50 → 100 → 200 → 500 m) |
 | location | GeoJSON Point | while `active` | **`$unset` on any terminal transition** |
 | landmark | String ≤ 80 | no | |
@@ -181,12 +176,12 @@ Constants: `REQUEST_TTL_MS = 60_000` (60 s), `MAX_PENDING_OUTGOING = 3`, `MAX_SE
 | toUserId | ObjectId → users | yes | |
 | fromIntentId | ObjectId → intents | yes | Defines the sender's "search": targets declined/expired from it stay hidden from it |
 | toIntentId | ObjectId → intents | yes | |
-| fromMode | `IntentMode` | yes | Sender's intent mode snapshot (`need_item` \| `ordering`, ADR 0032) |
-| toMode | `IntentMode` | yes | Receiver's intent mode snapshot (`need_item` \| `ordering`, ADR 0032) |
 | platform | `Platform` | yes | Snapshot |
-| amountInr | Int ≥ 1 | yes | Sender's amount snapshot in whole rupees (ADR 0032: no item name) |
+| fromCartValueInr | Int ≥ 1 | yes | Sender's cart value snapshot in whole rupees (ADR 0033 #6) |
+| fromGapInr | Int ≥ 0 | yes | Sender's free-delivery gap snapshot in whole rupees (ADR 0033 #6) |
 | distanceM | Int ≥ 0 | yes | Snapshot shown on the incoming screen |
-| groupId | ObjectId → groups | no | Default `null`. The group being extended (find-more), or the group created on accept |
+| groupId | ObjectId → groups | no | Default `null`. The group the request targets or joined |
+| joinedImmediately | Boolean | no | Default `false`. True when joining a hostless group at once (stored `accepted`, never pending; ADR 0033 #5) |
 | status | `RequestStatus` | yes | Default `pending` |
 | cancelReason | `RequestCancelReason` | no | Default `null` |
 | expiresAt | Date | yes | `createdAt + REQUEST_TTL_MS` (60 s) |
@@ -214,13 +209,13 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 | origin | `GroupOrigin` (`match` \| `run`) | yes | |
 | runId | ObjectId → runs | no | *(Phase 6+ / v2)* When `origin = run` |
 | platform | `Platform` | yes | |
-| hostId | ObjectId → users | no | Default `null` (`null` while `host_needed`; orderer is default host, ADR 0032) |
+| hostId | ObjectId → users | no | Default `null` (every new match group starts in `host_needed` with no host, ADR 0033 #3) |
 | hostUpiId | String ≤ 60 | no | Default `null`. **Pinned** from the host's profile when the host is set (creation, become-host); later profile edits do not change it. Returned only to current **active** members (ADR 0025) |
 | members | [Member] (≤ 4 active) | yes | See below |
 | activeCount | Int 0–4 | yes | Denormalised count of `state: "active"` members, used for the atomic max-4 (`MAX_GROUP_MEMBERS`) check |
 | status | `GroupStatus` | yes | |
 | version | Int | yes | Default `1`; `$inc` on every snapshot-visible change |
-| freeDeliveryThresholdInr | Int | no | Default `null`. Copied from the receiving intent when the group forms (ADR 0026) |
+| freeDeliveryThresholdInr | Int | no | Default `null`. `$max` of member `cartValueInr + freeDeliveryGapInr` as members join (ADR 0033 #4) |
 | hostNeededSince | Date | no | Default `null` |
 | findMoreIntentId | ObjectId → intents | no | Default `null` |
 | closeReason | `GroupCloseReason` | no | *(Phase 6+)* |
@@ -239,7 +234,7 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 | state | `MemberState` | Default `active`. Left members stay for refund reminders and the audit trail until purge |
 | item | `{ name: String, amountInr: Int } \| null` | Default `null`; **`null` in Phase 5** (items are shared inside the group in Phase 6+, ADR 0032) |
 | shareInr | Int ≥ 0 | What this joiner pays the host |
-| feeSavedInr | Int ≥ 0 | Snapshot at join: the member's intent `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr` (ADR 0026) |
+| feeSavedInr | Int ≥ 0 | Snapshot at join from `DEFAULT_FEE_SAVED_INR` (ADR 0033) |
 | payment | `{ status: PaymentStatus }` | Host: `not_applicable` (`method`, `sentAt`, `confirmedAt` are Phase 6+) |
 | itemUnavailable | Boolean | Default `false` *(Phase 6+)* |
 | receivedAt | Date? | Default `null` *(Phase 6+)* |
