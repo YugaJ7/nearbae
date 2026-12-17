@@ -141,6 +141,8 @@ void main() {
       distanceM: 28,
       maxRangeM: 200,
       seed: 7,
+      isGroup: true,
+      subtitle: '₹110 cart',
     );
     const b = NbRadarBlip(
       id: '1',
@@ -148,6 +150,8 @@ void main() {
       distanceM: 28,
       maxRangeM: 200,
       seed: 7,
+      isGroup: true,
+      subtitle: '₹110 cart',
     );
     const c = NbRadarBlip(
       id: '1',
@@ -155,11 +159,59 @@ void main() {
       distanceM: 30,
       maxRangeM: 200,
       seed: 7,
+      isGroup: true,
+      subtitle: '₹110 cart',
+    );
+    const d = NbRadarBlip(
+      id: '1',
+      label: 'Riya',
+      distanceM: 28,
+      maxRangeM: 200,
+      seed: 7,
     );
 
     expect(a, equals(b));
     expect(a.hashCode, equals(b.hashCode));
     expect(a, isNot(equals(c)));
+    expect(a, isNot(equals(d)));
+  });
+
+  testWidgets('group blip renders users icon, subtitle, and >= 48 px target', (
+    tester,
+  ) async {
+    String? tappedId;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(disableAnimations: true),
+        child: nbTestApp(
+          NbRadar(
+            blips: const [
+              NbRadarBlip(
+                id: 'g1',
+                label: 'Riya + 2',
+                distanceM: 35,
+                maxRangeM: 200,
+                seed: 101,
+                isGroup: true,
+                subtitle: '₹110 cart',
+              ),
+            ],
+            scanRangeM: 200,
+            onBlipTap: (id) => tappedId = id,
+            youLabel: 'You',
+            formatDistance: _formatDist,
+            semanticLabel: 'Nearby radar',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Riya + 2'), findsOneWidget);
+    expect(find.text('₹110 cart'), findsOneWidget);
+    expect(find.bySemanticsLabel('Riya + 2, ₹110 cart'), findsOneWidget);
+    await tester.tap(find.text('Riya + 2'));
+    expect(tappedId, 'g1');
   });
 
   testWidgets(

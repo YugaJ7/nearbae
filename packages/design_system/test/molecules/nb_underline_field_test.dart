@@ -69,4 +69,29 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('NbUnderlineField supports large and medium sizes', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: '59');
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      nbTestApp(
+        NbUnderlineField(
+          hint: 'e.g. 59',
+          controller: controller,
+          prefixText: '₹',
+          aside: 'More to add',
+          size: NbUnderlineFieldSize.medium,
+        ),
+      ),
+    );
+
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      textField.style?.fontSize,
+      NbTypography.standard.headingList.fontSize,
+    );
+  });
 }

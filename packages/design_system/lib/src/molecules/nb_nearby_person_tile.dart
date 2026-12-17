@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_design_system/src/atoms/nb_avatar.dart';
+import 'package:nearbae_design_system/src/atoms/nb_badge.dart';
 import 'package:nearbae_design_system/src/atoms/nb_icon.dart';
 import 'package:nearbae_design_system/src/atoms/nb_icons.dart';
 import 'package:nearbae_design_system/src/atoms/nb_pressable.dart';
@@ -7,19 +8,22 @@ import 'package:nearbae_design_system/src/tokens/nb_context.dart';
 import 'package:nearbae_design_system/src/tokens/nb_sizes.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 
-/// Tappable flat row representing a nearby neighbour's active intent or order.
+/// Tappable flat row representing a nearby neighbour or open group.
 class NbNearbyPersonTile extends StatelessWidget {
   const new({
     required this.name,
     required this.initial,
     required this.distanceLabel,
-    required this.itemLabel,
-    required this.amountLabel,
     required this.platformLabel,
     required this.onTap,
     super.key,
+    this.itemLabel = '',
+    this.amountLabel = '',
     this.freeDeliveryLabel,
+    this.badgeLabel,
+    this.semanticLabel,
     this.isVerified = false,
+    this.isGroup = false,
   });
 
   final String name;
@@ -29,7 +33,10 @@ class NbNearbyPersonTile extends StatelessWidget {
   final String amountLabel;
   final String platformLabel;
   final String? freeDeliveryLabel;
+  final String? badgeLabel;
+  final String? semanticLabel;
   final bool isVerified;
+  final bool isGroup;
   final VoidCallback onTap;
 
   @override
@@ -37,10 +44,20 @@ class NbNearbyPersonTile extends StatelessWidget {
     final c = context.nbColors;
     final t = context.nbText;
     final deliveryGap = freeDeliveryLabel;
+    final badge = badgeLabel;
+    final defaultSemanticParts = <String>[
+      name,
+      distanceLabel,
+      if (itemLabel.isNotEmpty) itemLabel,
+      if (amountLabel.isNotEmpty) amountLabel,
+      platformLabel,
+      ?deliveryGap,
+      ?badge,
+    ];
 
     return Semantics(
       button: true,
-      label: '$name, $distanceLabel, $itemLabel, $amountLabel, $platformLabel',
+      label: semanticLabel ?? defaultSemanticParts.join(', '),
       excludeSemantics: true,
       child: NbPressable(
         onTap: onTap,
@@ -50,7 +67,14 @@ class NbNearbyPersonTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: NbSpacing.lg),
             child: Row(
               children: [
-                NbAvatar(name: initial.isNotEmpty ? initial : name),
+                if (isGroup)
+                  CircleAvatar(
+                    radius: NbSizes.avatarMd / 2,
+                    backgroundColor: c.bgSelected,
+                    child: NbIcon(NbIcons.users, color: c.textAccent),
+                  )
+                else
+                  NbAvatar(name: initial.isNotEmpty ? initial : name),
                 const SizedBox(width: NbSpacing.md),
                 Expanded(
                   child: Column(
@@ -86,6 +110,10 @@ class NbNearbyPersonTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: t.captionDefault.copyWith(color: c.textMuted),
                       ),
+                      if (badge != null) ...[
+                        const SizedBox(height: NbSpacing.xs),
+                        NbBadge(label: badge, tone: NbBadgeTone.success),
+                      ],
                     ],
                   ),
                 ),

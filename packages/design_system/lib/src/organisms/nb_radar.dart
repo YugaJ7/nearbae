@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae_design_system/src/atoms/nb_icon.dart';
+import 'package:nearbae_design_system/src/atoms/nb_icons.dart';
 import 'package:nearbae_design_system/src/atoms/nb_pressable.dart';
 import 'package:nearbae_design_system/src/organisms/nb_radar_painter.dart';
 import 'package:nearbae_design_system/src/tokens/nb_context.dart';
@@ -16,6 +18,8 @@ class NbRadarBlip {
     required this.distanceM,
     required this.maxRangeM,
     required this.seed,
+    this.isGroup = false,
+    this.subtitle,
   });
 
   /// Unique identifier passed back to [NbRadar.onBlipTap].
@@ -33,6 +37,14 @@ class NbRadarBlip {
   /// Deterministic seed hashed to derive approximate bearing.
   final int seed;
 
+  /// Whether this blip represents an open group rather than a single person.
+  final bool isGroup;
+
+  /// Optional secondary line (for example, `'₹110 cart'` on a group blip).
+  ///
+  /// When null, [NbRadar.formatDistance] is used with [distanceM].
+  final String? subtitle;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -41,10 +53,13 @@ class NbRadarBlip {
           other.label == label &&
           other.distanceM == distanceM &&
           other.maxRangeM == maxRangeM &&
-          other.seed == seed;
+          other.seed == seed &&
+          other.isGroup == isGroup &&
+          other.subtitle == subtitle;
 
   @override
-  int get hashCode => Object.hash(id, label, distanceM, maxRangeM, seed);
+  int get hashCode =>
+      Object.hash(id, label, distanceM, maxRangeM, seed, isGroup, subtitle);
 }
 
 /// Nearby radar organism with faded street illustration, concentric rings,
@@ -209,7 +224,8 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
     required bool reduceMotion,
   }) {
     final maxRange = _effectiveMaxRange(blip);
-    final formattedDistance = widget.formatDistance(blip.distanceM);
+    final subtitleLabel =
+        blip.subtitle ?? widget.formatDistance(blip.distanceM);
 
     return Positioned.fill(
       child: CustomSingleChildLayout(
@@ -227,7 +243,8 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
               Transform.scale(scale: scale, child: child),
           child: _NbRadarBlipTag(
             label: blip.label,
-            distanceLabel: formattedDistance,
+            distanceLabel: subtitleLabel,
+            isGroup: blip.isGroup,
             onTap: () => widget.onBlipTap(blip.id),
           ),
         ),
@@ -290,10 +307,12 @@ class _NbRadarBlipTag extends StatelessWidget {
     required this.label,
     required this.distanceLabel,
     required this.onTap,
+    this.isGroup = false,
   });
 
   final String label;
   final String distanceLabel;
+  final bool isGroup;
   final VoidCallback onTap;
 
   @override
@@ -317,7 +336,9 @@ class _NbRadarBlipTag extends StatelessWidget {
             decoration: BoxDecoration(
               color: c.bgSurface,
               borderRadius: NbRadius.all(NbRadius.lg),
-              border: Border.all(color: c.borderDefault),
+              border: Border.all(
+                color: isGroup ? c.borderStrong : c.borderDefault,
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -328,12 +349,28 @@ class _NbRadarBlipTag extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: t.bodyStrong.copyWith(color: c.textAccent),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (isGroup) ...[
+                        NbIcon(
+                          NbIcons.users,
+                          size: NbSizes.iconSm,
+                          color: c.textAccent,
+                        ),
+                        const SizedBox(width: NbSpacing.xs),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: t.bodyStrong.copyWith(color: c.textAccent),
+                        ),
+                      ),
+                    ],
                   ),
                   Text(
                     distanceLabel,

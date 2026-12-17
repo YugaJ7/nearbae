@@ -26,6 +26,14 @@ void main() {
           aside: 'Estimated amount',
           keyboardType: TextInputType.number,
         ),
+        'medium size with prefix and aside': () => NbUnderlineField(
+          hint: 'e.g. 59',
+          controller: TextEditingController(text: '59'),
+          prefixText: '₹',
+          aside: 'More to add',
+          keyboardType: TextInputType.number,
+          size: NbUnderlineFieldSize.medium,
+        ),
         'with error': () => const NbUnderlineField(
           hint: 'e.g. Cold coffee',
           aside: '1 item',

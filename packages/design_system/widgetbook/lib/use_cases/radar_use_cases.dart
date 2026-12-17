@@ -45,6 +45,36 @@ List<WidgetbookComponent> radarOrganismComponents() => [
       ),
     ),
     useCase(
+      'With group blip',
+      (_) => const Center(
+        child: NbRadar(
+          blips: [
+            NbRadarBlip(
+              id: 'g1',
+              label: 'Riya + 2',
+              distanceM: 28,
+              maxRangeM: 200,
+              seed: 101,
+              isGroup: true,
+              subtitle: '₹110 cart',
+            ),
+            NbRadarBlip(
+              id: '2',
+              label: 'Kunal',
+              distanceM: 95,
+              maxRangeM: 200,
+              seed: 202,
+            ),
+          ],
+          scanRangeM: 200,
+          onBlipTap: _noopId,
+          youLabel: 'You',
+          formatDistance: _formatDist,
+          semanticLabel: 'Nearby radar',
+        ),
+      ),
+    ),
+    useCase(
       'Empty',
       (_) => const Center(
         child: NbRadar(
@@ -148,6 +178,17 @@ List<WidgetbookComponent> radarMoleculeComponents() => [
             itemLabel: 'Ice cream tub',
             amountLabel: '₹120',
             platformLabel: 'Zepto',
+            onTap: noop,
+          ),
+          SizedBox(height: NbSpacing.md),
+          NbNearbyPersonTile(
+            name: 'Riya + 2',
+            initial: 'R',
+            distanceLabel: '~28 m',
+            platformLabel: '3 people in group · Cart ₹110',
+            freeDeliveryLabel: '₹40 to free delivery',
+            badgeLabel: 'Closes your gap',
+            isGroup: true,
             onTap: noop,
           ),
         ],

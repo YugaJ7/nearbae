@@ -54,6 +54,33 @@ void main() {
               semanticLabel: 'Nearby radar',
             ),
           ),
+          'with group': () => const Center(
+            child: NbRadar(
+              blips: [
+                NbRadarBlip(
+                  id: 'g1',
+                  label: 'Riya + 2',
+                  distanceM: 28,
+                  maxRangeM: 200,
+                  seed: 101,
+                  isGroup: true,
+                  subtitle: '₹110 cart',
+                ),
+                NbRadarBlip(
+                  id: 'b2',
+                  label: 'Kunal',
+                  distanceM: 95,
+                  maxRangeM: 200,
+                  seed: 202,
+                ),
+              ],
+              scanRangeM: 200,
+              onBlipTap: _noopId,
+              youLabel: 'You',
+              formatDistance: _formatDist,
+              semanticLabel: 'Nearby radar',
+            ),
+          ),
           'empty': () => const Center(
             child: NbRadar(
               blips: [],

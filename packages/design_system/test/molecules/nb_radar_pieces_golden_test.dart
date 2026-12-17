@@ -80,6 +80,16 @@ void main() {
             platformLabel: 'Zepto',
             onTap: _noop,
           ),
+          'group tile with closes gap badge': () => const NbNearbyPersonTile(
+            name: 'Riya + 2',
+            initial: 'R',
+            distanceLabel: '~28 m',
+            platformLabel: '3 people in group · Cart ₹110',
+            freeDeliveryLabel: '₹40 to free delivery',
+            badgeLabel: 'Closes your gap',
+            isGroup: true,
+            onTap: _noop,
+          ),
         },
       );
     }
