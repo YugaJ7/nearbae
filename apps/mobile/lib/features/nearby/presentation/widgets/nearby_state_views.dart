@@ -242,6 +242,149 @@ class NearbyBlockedView extends StatelessWidget {
   }
 }
 
+/// State view shown after an outgoing request declines or expires with no
+/// other pending requests, while still searching nearby.
+class NearbyRequestEndedView extends StatelessWidget {
+  /// Creates a [NearbyRequestEndedView].
+  const new({required this.radiusM, required this.onBack, super.key});
+
+  /// Aspect ratio matching the ~342×317 map card in the design reference.
+  static const double _mapAspectRatio = 342 / 317;
+
+  /// Active scan radius in metres.
+  final RadiusM radiusM;
+
+  /// Called when the user taps "Back to Nearby".
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nbColors;
+    final t = context.nbText;
+    final l10n = context.l10n;
+
+    // Scrolls so the button stays reachable at 1.3× text and on short screens.
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.bgSurface,
+              borderRadius: NbRadius.all(NbRadius.lg),
+              border: Border.all(color: c.borderDefault),
+            ),
+            child: ClipRRect(
+              borderRadius: NbRadius.all(NbRadius.lg),
+              child: Stack(
+                children: [
+                  NbMapBackdrop(
+                    aspectRatio: _mapAspectRatio,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.bgAccent,
+                          borderRadius: NbRadius.all(NbRadius.full),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NbSpacing.xl,
+                            vertical: NbSpacing.md,
+                          ),
+                          child: Text(
+                            l10n.nearby_radar_you,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyStrong.copyWith(
+                              color: c.textOnInverse,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: NbSpacing.md,
+                    left: NbSpacing.md,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.bgSurface,
+                          borderRadius: NbRadius.all(NbRadius.full),
+                          border: Border.all(color: c.borderDefault),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NbSpacing.md,
+                            vertical: NbSpacing.xs,
+                          ),
+                          child: Text(
+                            l10n.nearby_radar_approx_badge,
+                            style: t.captionSmall.copyWith(color: c.textMuted),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.bgSelected,
+              borderRadius: NbRadius.all(NbRadius.md),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: NbSpacing.lg,
+                vertical: NbSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  NbIcon(
+                    NbIcons.check,
+                    size: NbSizes.iconSm,
+                    color: c.textSuccess,
+                  ),
+                  const SizedBox(width: NbSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.nearby_request_ended_banner,
+                      style: t.bodyStrong.copyWith(color: c.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.nearby_request_ended_title,
+              style: t.displayScreen.copyWith(color: c.textPrimary),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.md),
+          Text(
+            l10n.nearby_request_ended_body,
+            style: t.bodyDefault.copyWith(color: c.textMuted),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          NbButton(
+            label: l10n.nearby_request_ended_back,
+            variant: NbButtonVariant.secondary,
+            onPressed: onBack,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Generic failure state view for [NearbyFailure].
 class NearbyFailureView extends StatelessWidget {
   /// Creates a [NearbyFailureView].

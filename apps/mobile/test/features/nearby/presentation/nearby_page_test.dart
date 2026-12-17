@@ -19,11 +19,18 @@ import 'package:nearbae/features/nearby/domain/nearby_repository.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_state_views.dart';
+import 'package:nearbae/features/requests/domain/join_request.dart';
+import 'package:nearbae/features/requests/domain/requests_repository.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
+import 'package:nearbae_api_client/nearbae_api_client.dart' as api;
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 class _MockNearbyRepository extends Mock implements NearbyRepository;
 
 class _MockIntentRepository extends Mock implements IntentRepository;
+
+class _MockRequestsRepository extends Mock implements RequestsRepository;
 
 class _MockRealtimeClient extends Mock implements RealtimeClient;
 
@@ -196,6 +203,10 @@ void main() {
       expect(find.text('1 neighbour'), findsOneWidget);
       expect(find.text('~28 m'), findsOneWidget);
       expect(find.text('₹39 to go'), findsOneWidget);
+      final personTile = tester.widget<NbNearbyPersonTile>(
+        find.byType(NbNearbyPersonTile),
+      );
+      expect(personTile.isVerified, isFalse);
 
       final blipSemantics = tester.getSemantics(
         find.bySemanticsLabel('Riya M., ~28 m away'),
@@ -485,4 +496,140 @@ void main() {
     expect(formatAvatarInitial('  kunal '), 'K');
     expect(formatAvatarInitial('   '), '?');
   });
+
+  testWidgets(
+    'shows NearbyRequestEndedView when showRequestEnded is true and returns '
+    'to results on Back to Nearby',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final requestsRepo = _MockRequestsRepository();
+      final requestUpdated = StreamController<RequestUpdatedEvent>.broadcast();
+      addTearDown(requestUpdated.close);
+
+      when(() => realtime.requestUpdated)
+          .thenAnswer((_) => requestUpdated.stream);
+      when(() => realtime.requestIncoming)
+          .thenAnswer((_) => const Stream<RequestIncomingEvent>.empty());
+      when(() => requestsRepo.listPending(RequestDirection.outgoing))
+          .thenAnswer((_) async => const Ok([]));
+      when(() => requestsRepo.sendRequest('p1')).thenAnswer(
+        (_) async => Ok(
+          JoinRequest(
+            id: 'req-1',
+            from: const RequestUser(
+              id: 'me',
+              name: 'You',
+              ratingUp: 1,
+              ratingDown: 0,
+            ),
+            to: const RequestUser(
+              id: 'u1',
+              name: 'Riya M.',
+              ratingUp: 4,
+              ratingDown: 0,
+            ),
+            fromMode: IntentMode.needItem,
+            toMode: IntentMode.ordering,
+            platform: DeliveryPlatform.blinkit,
+            amountInr: 58,
+            distanceM: 28,
+            status: RequestStatus.pending,
+            expiresAt: _now.add(const Duration(seconds: 60)),
+            createdAt: _now,
+          ),
+        ),
+      );
+      when(
+        () => nearbyRepo.list(
+          radiusM: any(named: 'radiusM'),
+          at: any(named: 'at'),
+        ),
+      ).thenAnswer((_) async => Ok(_samplePeople()));
+
+      final outgoingCubit = OutgoingRequestsCubit.forTesting(
+        requestsRepo,
+        realtime,
+        now: () => _now,
+        periodicTimer: (_, _) => Timer(Duration.zero, () {}),
+      );
+      addTearDown(outgoingCubit.close);
+
+      liveIntentCubit.setIntent(_sampleIntent());
+      nearbyBloc.add(const NearbyEvent.started(intentId: 'intent-1'));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NbTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<NearbyBloc>.value(value: nearbyBloc),
+              BlocProvider<LiveIntentCubit>.value(value: liveIntentCubit),
+            ],
+            child: NearbyPage(
+              outgoingRequestsCubit: outgoingCubit,
+              onPersonTap: (_) {},
+              onCreateIntent: () {},
+              onEditIntent: (_) {},
+              onPostAgain: (_) {},
+              onWaitInBackground: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      await outgoingCubit.ask('p1');
+      await tester.pump();
+      // Close the request-sent bottom sheet before triggering decline.
+      outgoingCubit.dismissSheet();
+      await tester.pumpAndSettle();
+
+      requestUpdated.add(
+        RequestUpdatedEvent(
+          eventId: 'e-dec',
+          v: api.RtEnvelopeV.field1,
+          sentAt: _now,
+          data: const api.RtRequestUpdated(
+            requestId: api.ObjectId('req-1'),
+            status: api.RtRequestUpdatedStatus.declined,
+            counterpart: api.RtCounterpart(
+              id: api.ObjectId('u1'),
+              name: 'Riya M.',
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NearbyRequestEndedView), findsOneWidget);
+      expect(find.byType(NbRadar), findsNothing);
+      expect(find.byType(NbMapBackdrop), findsOneWidget);
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('Within 50 m'), findsOneWidget);
+      expect(
+        find.text('Request ended. Still searching nearby…'),
+        findsOneWidget,
+      );
+      expect(find.text('Looking for the next order'), findsOneWidget);
+      expect(find.text('Back to Nearby'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Back to Nearby'));
+      await tester.tap(find.text('Back to Nearby'));
+      await tester.pumpAndSettle();
+
+      expect(outgoingCubit.state.showRequestEnded, isFalse);
+      expect(find.byType(NearbyRequestEndedView), findsNothing);
+    },
+  );
 }

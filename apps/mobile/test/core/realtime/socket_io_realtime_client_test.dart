@@ -549,6 +549,82 @@ void main() {
       await sub.cancel();
     });
 
+    test('parses and dedupes request.incoming events', () async {
+      final events = <RequestIncomingEvent>[];
+      final sub = client.requestIncoming.listen(events.add);
+
+      await client.connect();
+      final payload = <String, Object?>{
+        'eventId': '0193b7c2-0000-7000-8000-000000000004',
+        'v': 1,
+        'sentAt': '2026-12-08T21:15:00.000Z',
+        'data': <String, Object?>{
+          'requestId': '676000000000000000000007',
+          'expiresAt': '2026-12-08T21:16:00.000Z',
+          'from': <String, Object?>{
+            'id': '675e00000000000000000088',
+            'name': 'Kunal',
+            'avatar': <String, Object?>{'type': 'preset', 'value': 'p07'},
+            'ratingUp': 4,
+            'ratingDown': 0,
+            'verifiedCircleName': null,
+          },
+          'distanceM': 30,
+          'fromMode': 'need_item',
+          'toMode': 'ordering',
+          'platform': 'blinkit',
+          'amountInr': 30,
+          'cartBeforeInr': 150,
+          'cartAfterInr': 180,
+          'overFreeDeliveryInr': 1,
+          'groupId': null,
+        },
+      };
+
+      factory.socket.triggerEvent('request.incoming', payload);
+      factory.socket.triggerEvent('request.incoming', payload);
+      await pumpEventQueue();
+
+      expect(events, hasLength(1));
+      expect(events.single.data.requestId.value, '676000000000000000000007');
+      expect(events.single.data.from.name, 'Kunal');
+      expect(events.single.data.amountInr, 30);
+
+      await sub.cancel();
+    });
+
+    test('parses and dedupes request.updated events', () async {
+      final events = <RequestUpdatedEvent>[];
+      final sub = client.requestUpdated.listen(events.add);
+
+      await client.connect();
+      final payload = <String, Object?>{
+        'eventId': '0193b7c2-0000-7000-8000-000000000005',
+        'v': 1,
+        'sentAt': '2026-12-08T21:15:20.000Z',
+        'data': <String, Object?>{
+          'requestId': '676000000000000000000007',
+          'status': 'accepted',
+          'groupId': '6760000000000000000000f2',
+          'counterpart': <String, Object?>{
+            'id': '675e00000000000000000019',
+            'name': 'Neha',
+          },
+        },
+      };
+
+      factory.socket.triggerEvent('request.updated', payload);
+      factory.socket.triggerEvent('request.updated', payload);
+      await pumpEventQueue();
+
+      expect(events, hasLength(1));
+      expect(events.single.data.status, RtRequestUpdatedStatus.accepted);
+      expect(events.single.data.groupId?.value, '6760000000000000000000f2');
+      expect(events.single.data.counterpart.name, 'Neha');
+
+      await sub.cancel();
+    });
+
     test('dispose cleans up socket and ignores further calls', () async {
       await client.connect();
       await client.dispose();

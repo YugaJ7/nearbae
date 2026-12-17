@@ -136,21 +136,68 @@ void main() {
           onOpenNearby: onOpenNearby ?? () {},
           onEditIntent: onEditIntent ?? (_) {},
           onOpenDevMenu: onOpenDevMenu,
+          clock: () => DateTime(2026, 12, 17, 19),
         ),
       ),
     );
   }
 
-  testWidgets('renders Home CTA, theme chips, and log out', (tester) async {
+  testWidgets(
+    'renders greeting, savings hero, Start searching CTA, and no theme/logout',
+    (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Good evening, there.'), findsOneWidget);
+      expect(find.text('DELIVERY FEES SAVED'), findsOneWidget);
+      expect(find.text('₹0'), findsOneWidget);
+      expect(find.text('No pooled orders yet'), findsOneWidget);
+      expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
+      expect(find.text('Start searching'), findsOneWidget);
+      expect(find.text('System'), findsNothing);
+      expect(find.text('Log out'), findsNothing);
+    },
+  );
+
+  testWidgets('displays user first name and savings from SessionBloc', (
+    tester,
+  ) async {
+    const account = AuthAccount(
+      uid: 'uid-1',
+      email: 'aman@example.com',
+      emailVerified: true,
+    );
+    const user = SessionUser(
+      id: 'u1',
+      email: 'aman@example.com',
+      displayName: 'Aman Kumar',
+      verified: true,
+      feesSavedInr: 240,
+      ordersPooled: 8,
+    );
+    when(() => authRepo.currentAccount).thenReturn(account);
+    when(() => sessionRepo.startSession()).thenAnswer(
+      (_) async => const Ok(
+        SessionStart(
+          user: user,
+          onboarding: OnboardingStatus(
+            needsLegal: false,
+            needsProfile: false,
+            needsCircle: false,
+          ),
+          isNewUser: false,
+        ),
+      ),
+    );
+
     await tester.pumpWidget(buildSubject());
+    accountController.add(account);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
-    expect(find.byType(NbLogo), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
-    expect(find.text('Start searching'), findsOneWidget);
-    expect(find.text('System'), findsOneWidget);
-    expect(find.text('Log out'), findsOneWidget);
+    expect(find.text('Good evening, Aman.'), findsOneWidget);
+    expect(find.text('₹240'), findsOneWidget);
+    expect(find.text('Across 8 pooled orders'), findsOneWidget);
   });
 
   testWidgets(

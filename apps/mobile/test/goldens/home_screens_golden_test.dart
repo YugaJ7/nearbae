@@ -33,6 +33,8 @@ void _noop() {}
 void _noopIntent(LiveIntent _) {}
 
 final _now = DateTime.utc(2026, 12, 14, 18, 30);
+final _eveningClock = DateTime(2026, 12, 17, 19);
+DateTime _fixedClock() => _eveningClock;
 
 LiveIntent _sampleIntent() => LiveIntent(
   id: 'intent-1',
@@ -93,6 +95,7 @@ Widget _buildHome({required bool withLiveStrip}) {
       onStartSearching: _noop,
       onOpenNearby: _noop,
       onEditIntent: _noopIntent,
+      clock: _fixedClock,
     ),
   );
 }

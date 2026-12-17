@@ -152,7 +152,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Expiring in 4 min'), findsOneWidget);
+    expect(find.text('Blinkit · Expiring in 4 min'), findsOneWidget);
     await tester.tap(find.text('Renew'));
     await tester.pumpAndSettle();
     verify(() => repo.renew(intent.id)).called(1);

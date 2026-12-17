@@ -118,6 +118,8 @@ void main() {
     await getIt.reset();
     storage = _MockStorage();
     when(() => storage.read(any())).thenReturn(null);
+    when(() => storage.read('PushPermissionStatusCubit'))
+        .thenReturn(<String, dynamic>{'push_permission_prompted': true});
     when(() => storage.write(any(), any<dynamic>())).thenAnswer((_) async {});
     when(() => storage.delete(any())).thenAnswer((_) async {});
     when(() => storage.clear()).thenAnswer((_) async {});

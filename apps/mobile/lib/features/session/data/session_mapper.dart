@@ -30,6 +30,8 @@ extension MeMapper on Me {
     gender: gender?.toDomain(),
     upiId: upiId,
     verified: verified,
+    feesSavedInr: stats.feesSavedInr.value,
+    ordersPooled: stats.ordersPooled,
   );
 }
 

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/core/config/app_contact.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
@@ -11,6 +14,9 @@ import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view.dart';
 import 'package:nearbae/features/nearby/presentation/widgets/nearby_state_views.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
+import 'package:nearbae/features/requests/presentation/request_failure_message.dart';
+import 'package:nearbae/features/requests/presentation/widgets/request_sent_sheet.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Nearby radar and neighbour list page.
@@ -25,6 +31,8 @@ class NearbyPage extends StatelessWidget {
     required this.onEditIntent,
     required this.onPostAgain,
     required this.onWaitInBackground,
+    this.outgoingRequestsCubit,
+    this.hasOutgoingRequests = false,
     this.supportEmail = AppContact.supportEmail,
     super.key,
   });
@@ -44,11 +52,37 @@ class NearbyPage extends StatelessWidget {
   /// Called when the user taps "Wait in background" while searching.
   final VoidCallback onWaitInBackground;
 
+  /// Optional [OutgoingRequestsCubit] (when not provided by an ancestor).
+  final OutgoingRequestsCubit? outgoingRequestsCubit;
+
+  /// True when an ancestor provides [OutgoingRequestsCubit] (the router does).
+  final bool hasOutgoingRequests;
+
   /// Support contact email used when formatting account-level failures.
   final String supportEmail;
 
   @override
   Widget build(BuildContext context) {
+    final provided = outgoingRequestsCubit;
+    if (provided != null) {
+      return BlocProvider<OutgoingRequestsCubit>.value(
+        value: provided,
+        child: _NearbyOutgoingScope(
+          supportEmail: supportEmail,
+          child: _buildScaffold(context, hasOutgoing: true),
+        ),
+      );
+    }
+    if (hasOutgoingRequests) {
+      return _NearbyOutgoingScope(
+        supportEmail: supportEmail,
+        child: _buildScaffold(context, hasOutgoing: true),
+      );
+    }
+    return _buildScaffold(context, hasOutgoing: false);
+  }
+
+  Widget _buildScaffold(BuildContext context, {required bool hasOutgoing}) {
     final c = context.nbColors;
     final t = context.nbText;
     final l10n = context.l10n;
@@ -85,11 +119,18 @@ class NearbyPage extends StatelessWidget {
               _ => null,
             };
 
-            final isLoaded =
-                liveState is! LiveIntentEnded && nearbyState is NearbyLoaded;
+            final showRequestEnded =
+                hasOutgoing &&
+                context.select<OutgoingRequestsCubit, bool>(
+                  (cubit) => cubit.state.showRequestEnded,
+                );
+
+            final isScrollable =
+                liveState is! LiveIntentEnded &&
+                (nearbyState is NearbyLoaded || showRequestEnded);
 
             return ScreenScaffold(
-              isScrollable: isLoaded,
+              isScrollable: isScrollable,
               header: Row(
                 children: [
                   Expanded(
@@ -108,7 +149,13 @@ class NearbyPage extends StatelessWidget {
                   ],
                 ],
               ),
-              body: _buildBody(context, liveState, nearbyState),
+              body: _buildBody(
+                context,
+                liveState,
+                nearbyState,
+                hasOutgoing: hasOutgoing,
+                showRequestEnded: showRequestEnded,
+              ),
             );
           },
         );
@@ -119,14 +166,30 @@ class NearbyPage extends StatelessWidget {
   Widget _buildBody(
     BuildContext context,
     LiveIntentState liveState,
-    NearbyState nearbyState,
-  ) {
+    NearbyState nearbyState, {
+    required bool hasOutgoing,
+    required bool showRequestEnded,
+  }) {
     if (liveState is LiveIntentEnded) {
       final previous = liveState.intent;
       return NearbyIntentEndedView(
         reason: liveState.reason,
         onPostAgain: previous != null ? () => onPostAgain(previous) : null,
         onCreateIntent: onCreateIntent,
+      );
+    }
+
+    if (showRequestEnded) {
+      final radiusM = switch (nearbyState) {
+        NearbyLoaded(:final radiusM) => radiusM,
+        NearbyScanning(:final radiusM) => radiusM,
+        NearbyLoading(:final radiusM) => radiusM,
+        _ => RadiusM.m50,
+      };
+      return NearbyRequestEndedView(
+        radiusM: radiusM,
+        onBack: () =>
+            context.read<OutgoingRequestsCubit>().acknowledgeRequestEnded(),
       );
     }
 
@@ -157,6 +220,11 @@ class NearbyPage extends StatelessWidget {
           people: people,
           radiusM: radiusM,
           onPersonTap: onPersonTap,
+          onAskPerson: hasOutgoing
+              ? (person) => unawaited(
+                  context.read<OutgoingRequestsCubit>().ask(person.intentId),
+                )
+              : null,
         ),
       ),
       NearbyIntentRequired() => NearbyIntentRequiredView(
@@ -205,6 +273,105 @@ class NearbyPage extends StatelessWidget {
   }
 }
 
+class _NearbyOutgoingScope extends StatefulWidget {
+  const new({required this.supportEmail, required this.child});
+
+  final String supportEmail;
+  final Widget child;
+
+  @override
+  State<_NearbyOutgoingScope> createState() => _NearbyOutgoingScopeState();
+}
+
+class _NearbyOutgoingScopeState extends State<_NearbyOutgoingScope> {
+  bool _sheetOpen = false;
+
+  Future<void> _openRequestSentSheet(
+    BuildContext context,
+    OutgoingRequestsCubit cubit,
+  ) async {
+    _sheetOpen = true;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => BlocProvider<OutgoingRequestsCubit>.value(
+        value: cubit,
+        child: BlocConsumer<OutgoingRequestsCubit, OutgoingRequestsState>(
+          listenWhen: (previous, current) =>
+              previous.activeSheetEntry != current.activeSheetEntry &&
+              current.activeSheetEntry == null,
+          listener: (sheetContext, _) {
+            Navigator.of(sheetContext).pop();
+          },
+          builder: (sheetContext, state) {
+            final entry = state.activeSheetEntry;
+            if (entry == null) {
+              return const SizedBox.shrink();
+            }
+            return RequestSentSheet(
+              request: entry.request,
+              remaining: entry.remaining,
+              isCancelling: state.cancellingIds.contains(entry.request.id),
+              onCancel: () => unawaited(cubit.cancel(entry.request.id)),
+              onDismiss: () => Navigator.of(sheetContext).pop(),
+            );
+          },
+        ),
+      ),
+    );
+    _sheetOpen = false;
+    if (mounted && cubit.state.activeSheetRequestId != null) {
+      cubit.dismissSheet();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
+    return BlocListener<OutgoingRequestsCubit, OutgoingRequestsState>(
+      listenWhen: (previous, current) =>
+          current.matchedGroupId != previous.matchedGroupId ||
+          current.notice != previous.notice ||
+          current.activeSheetRequestId != previous.activeSheetRequestId,
+      listener: (context, state) {
+        final matchedId = state.matchedGroupId;
+        if (matchedId != null) {
+          context.go('/match/${Uri.encodeComponent(matchedId)}');
+          return;
+        }
+        if (state.activeSheetRequestId != null && !_sheetOpen) {
+          unawaited(
+            _openRequestSentSheet(
+              context,
+              context.read<OutgoingRequestsCubit>(),
+            ),
+          );
+        }
+        final notice = state.notice;
+        if (notice == null) return;
+        final message = switch (notice) {
+          OutgoingSlotsFullNotice() => l10n.requests_slots_full,
+          OutgoingDeclinedNotice(:final name) => l10n.requests_declined_toast(
+            name,
+          ),
+          OutgoingExpiredNotice(:final name) => l10n.requests_expired_toast(
+            name,
+          ),
+          OutgoingFailureNotice(:final failure) => requestFailureMessage(
+            l10n,
+            failure,
+            supportEmail: widget.supportEmail,
+          ),
+        };
+        NbSnackBar.show(context, message);
+        context.read<OutgoingRequestsCubit>().clearNotice();
+      },
+      child: widget.child,
+    );
+  }
+}
+
 class _RangePill extends StatelessWidget {
   const new({required this.label});
 
@@ -215,20 +382,27 @@ class _RangePill extends StatelessWidget {
     final c = context.nbColors;
     final t = context.nbText;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.bgSelected,
-        borderRadius: NbRadius.all(NbRadius.md),
-        border: Border.all(color: c.borderDefault),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: NbSpacing.md,
-          vertical: NbSpacing.sm,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: NbSizes.chipHeight),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: c.bgSelected,
+          borderRadius: NbRadius.all(NbRadius.md),
+          border: Border.all(color: c.borderStrong),
         ),
-        child: Text(
-          label,
-          style: t.labelDefault.copyWith(color: c.textPrimary),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: NbSpacing.lg,
+            vertical: NbSpacing.sm,
+          ),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Text(
+              label,
+              style: t.labelDefault.copyWith(color: c.textPrimary),
+            ),
+          ),
         ),
       ),
     );

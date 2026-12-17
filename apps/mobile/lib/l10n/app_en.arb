@@ -4,7 +4,7 @@
   "@app_title": {
     "description": "Application name shown in OS task switcher and logo semantic label."
   },
-  "app_connecting_banner": "Connecting to Nearbae\u2026",
+  "app_connecting_banner": "Connecting to Nearbae…",
   "@app_connecting_banner": {
     "description": "Non-blocking banner shown when the backend is waking up from cold start."
   },
@@ -154,7 +154,7 @@
   "@auth_signin_google_failed": {
     "description": "Error message shown when Google sign-in fails."
   },
-  "auth_signing_in": "Signing you in\u2026",
+  "auth_signing_in": "Signing you in…",
   "@auth_signing_in": {
     "description": "Loading status message shown while completing sign-in."
   },
@@ -696,7 +696,7 @@
   "@location_set_submit": {
     "description": "Primary submit button on the Set your location screen."
   },
-  "location_set_locating": "Locating\u2026",
+  "location_set_locating": "Locating…",
   "@location_set_locating": {
     "description": "Loading label shown while the app fetches the device's current location."
   },
@@ -1493,5 +1493,424 @@
   "dev_gallery_sheet_section": "Intent sheet statuses",
   "@dev_gallery_sheet_section": {
     "description": "Section heading for IntentSheet status previews in the developer gallery."
+  },
+  "notif_channel_nearby_orders_name": "Nearby orders",
+  "@notif_channel_nearby_orders_name": {
+    "description": "Android notification channel name for nearby order alerts."
+  },
+  "notif_channel_nearby_orders_description": "Someone nearby is ordering, or your search is ending",
+  "@notif_channel_nearby_orders_description": {
+    "description": "Android notification channel description for nearby order alerts."
+  },
+  "notif_channel_requests_name": "Requests",
+  "@notif_channel_requests_name": {
+    "description": "Android notification channel name for join requests and answers."
+  },
+  "notif_channel_requests_description": "Requests to join an order and their answers",
+  "@notif_channel_requests_description": {
+    "description": "Android notification channel description for join requests and answers."
+  },
+  "notif_channel_order_updates_name": "Order updates",
+  "@notif_channel_order_updates_name": {
+    "description": "Android notification channel name for order and payment updates."
+  },
+  "notif_channel_order_updates_description": "Payments, order placed and delivery",
+  "@notif_channel_order_updates_description": {
+    "description": "Android notification channel description for order and payment updates."
+  },
+  "notif_channel_order_runs_name": "Order runs",
+  "@notif_channel_order_runs_name": {
+    "description": "Android notification channel name for scheduled order run reminders."
+  },
+  "notif_channel_order_runs_description": "Scheduled order run reminders",
+  "@notif_channel_order_runs_description": {
+    "description": "Android notification channel description for scheduled order run reminders."
+  },
+  "notif_channel_messages_name": "Messages",
+  "@notif_channel_messages_name": {
+    "description": "Android notification channel name for group chat messages."
+  },
+  "notif_channel_messages_description": "Group chat messages",
+  "@notif_channel_messages_description": {
+    "description": "Android notification channel description for group chat messages."
+  },
+  "notif_channel_system_name": "Account",
+  "@notif_channel_system_name": {
+    "description": "Android notification channel name for important account notices."
+  },
+  "notif_channel_system_description": "Important account notices",
+  "@notif_channel_system_description": {
+    "description": "Android notification channel description for important account notices."
+  },
+  "notif_public_generic": "New activity on Nearbae",
+  "@notif_public_generic": {
+    "description": "Generic lock-screen public notification text when private details are hidden."
+  },
+  "push_permission_title": "Know when someone says yes",
+  "@push_permission_title": {
+    "description": "Title on the notification permission rationale screen."
+  },
+  "push_permission_body": "We'll notify you when someone nearby wants to join your order or accepts yours. You can change this anytime.",
+  "@push_permission_body": {
+    "description": "Body copy on the notification permission rationale screen."
+  },
+  "push_permission_allow": "Allow notifications",
+  "@push_permission_allow": {
+    "description": "Primary button label to grant notification permission."
+  },
+  "push_permission_not_now": "Not now",
+  "@push_permission_not_now": {
+    "description": "Secondary button label to defer notification permission."
+  },
+  "requests_ask_button": "Ask",
+  "@requests_ask_button": {
+    "description": "Button label to ask a nearby person to join an order."
+  },
+  "requests_ask_semantic": "Ask {name} to join",
+  "@requests_ask_semantic": {
+    "description": "Accessibility label for the Ask button on a nearby person card.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "requests_sent_title": "Request sent",
+  "@requests_sent_title": {
+    "description": "Title shown on an outgoing pending request sheet."
+  },
+  "requests_sent_waiting": "Waiting for {name}…",
+  "@requests_sent_waiting": {
+    "description": "Status text while waiting for a neighbour to answer a request.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "requests_sent_cancel": "Cancel request",
+  "@requests_sent_cancel": {
+    "description": "Button label to cancel an outgoing pending request."
+  },
+  "requests_sent_seconds_left": "{seconds}s left",
+  "@requests_sent_seconds_left": {
+    "description": "Countdown label showing seconds remaining on a pending request.",
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "example": "45"
+      }
+    }
+  },
+  "requests_slots_full": "You can ask up to 3 people at a time",
+  "@requests_slots_full": {
+    "description": "Message shown when the user already has 3 outgoing pending requests."
+  },
+  "requests_declined_toast": "{name} couldn't take it. Still searching nearby…",
+  "@requests_declined_toast": {
+    "description": "Toast shown when an outgoing request is declined.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "requests_expired_toast": "{name} didn't answer in time. Still searching nearby…",
+  "@requests_expired_toast": {
+    "description": "Toast shown when an outgoing request expires without an answer.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "requests_incoming_title": "Request to join",
+  "@requests_incoming_title": {
+    "description": "Title on the incoming join request screen."
+  },
+  "requests_incoming_add_body": "{name} wants to add 1 item ({amount}) to your order",
+  "@requests_incoming_add_body": {
+    "description": "Body text when someone asks to add an item to the user's active order.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Kunal"
+      },
+      "amount": {
+        "type": "String",
+        "example": "₹30"
+      }
+    }
+  },
+  "requests_incoming_together_body": "{name} wants to order together on {platform}",
+  "@requests_incoming_together_body": {
+    "description": "Body text when two users needing items can order together on a platform.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Kunal"
+      },
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "requests_incoming_cart": "Your cart: {before} → {after}",
+  "@requests_incoming_cart": {
+    "description": "Cart value preview showing before and after amounts when accepting a request.",
+    "placeholders": {
+      "before": {
+        "type": "String",
+        "example": "₹150"
+      },
+      "after": {
+        "type": "String",
+        "example": "₹180"
+      }
+    }
+  },
+  "requests_incoming_over_free_delivery": "{amount} over free delivery",
+  "@requests_incoming_over_free_delivery": {
+    "description": "Badge text showing how much the combined cart exceeds the free delivery threshold.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹1"
+      }
+    }
+  },
+  "requests_incoming_accept": "Accept",
+  "@requests_incoming_accept": {
+    "description": "Primary button label to accept an incoming join request."
+  },
+  "requests_incoming_decline": "Decline",
+  "@requests_incoming_decline": {
+    "description": "Secondary button label to decline an incoming join request."
+  },
+  "requests_incoming_expired_toast": "This request has expired",
+  "@requests_incoming_expired_toast": {
+    "description": "Toast shown when tapping an expired incoming request notification."
+  },
+  "requests_error_limit": "You already have 3 requests waiting",
+  "@requests_error_limit": {
+    "description": "Error message when the user tries to send a fourth concurrent request."
+  },
+  "requests_error_rate": "Too many requests. Try again in {minutes} min",
+  "@requests_error_rate": {
+    "description": "Error message when request sending is rate-limited.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "requests_error_not_available": "This person is no longer available",
+  "@requests_error_not_available": {
+    "description": "Error message when the target person's intent is no longer active."
+  },
+  "requests_error_in_group": "You're already in a group",
+  "@requests_error_in_group": {
+    "description": "Error message when a user already in a group tries to send or accept a request."
+  },
+  "requests_error_group_full": "That group is full",
+  "@requests_error_group_full": {
+    "description": "Error message when the target group has reached maximum capacity."
+  },
+  "requests_error_expired": "This request has expired",
+  "@requests_error_expired": {
+    "description": "Error message when acting on an expired request."
+  },
+  "requests_error_already_pending": "You already asked this person",
+  "@requests_error_already_pending": {
+    "description": "Error message when the user already has a pending request to the same person."
+  },
+  "match_title": "Match found!",
+  "@match_title": {
+    "description": "Headline on the match celebration screen."
+  },
+  "match_body": "You and {name} can order together",
+  "@match_body": {
+    "description": "Subtitle on the match celebration screen.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "match_amounts": "{platform} · you {mine} · {name} {theirs}",
+  "@match_amounts": {
+    "description": "Summary line showing platform and each person's share on the match screen.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      },
+      "mine": {
+        "type": "String",
+        "example": "₹60"
+      },
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      },
+      "theirs": {
+        "type": "String",
+        "example": "₹120"
+      }
+    }
+  },
+  "match_open_group": "Open group",
+  "@match_open_group": {
+    "description": "Primary button label on the match screen to open the group."
+  },
+  "match_semantic": "Match found with {name}",
+  "@match_semantic": {
+    "description": "Accessibility announcement for the match celebration screen.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "match_member_rating_up": "👍 {count}",
+  "@match_member_rating_up": {
+    "description": "Thumbs-up rating count shown on a matched member's card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "match_member_rating_up_semantic": "{count} thumbs up",
+  "@match_member_rating_up_semantic": {
+    "description": "Screen-reader label for the thumbs-up rating count on a matched member's card.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "group_placeholder_title": "Your group",
+  "@group_placeholder_title": {
+    "description": "Title on the Phase 5 group placeholder screen."
+  },
+  "group_placeholder_body": "Chat, payments and order tracking arrive in the next update.",
+  "@group_placeholder_body": {
+    "description": "Body text on the Phase 5 group placeholder screen."
+  },
+  "nav_home": "Home",
+  "@nav_home": {
+    "description": "Bottom navigation tab: Home"
+  },
+  "nav_nearby": "Nearby",
+  "@nav_nearby": {
+    "description": "Bottom navigation tab: Nearby"
+  },
+  "nav_profile": "Profile",
+  "@nav_profile": {
+    "description": "Bottom navigation tab: Profile"
+  },
+  "home_greeting_morning": "Good morning, {name}.",
+  "@home_greeting_morning": {
+    "description": "Home greeting before noon",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "home_greeting_afternoon": "Good afternoon, {name}.",
+  "@home_greeting_afternoon": {
+    "description": "Home greeting from noon to 5 pm",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "home_greeting_evening": "Good evening, {name}.",
+  "@home_greeting_evening": {
+    "description": "Home greeting after 5 pm",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "home_greeting_name_fallback": "there",
+  "@home_greeting_name_fallback": {
+    "description": "Name used in the Home greeting when the user has no display name"
+  },
+  "home_savings_overline": "Delivery fees saved",
+  "@home_savings_overline": {
+    "description": "Overline above the total delivery fees the user saved"
+  },
+  "home_savings_caption": "{count, plural, =0{No pooled orders yet} =1{Across 1 pooled order} other{Across {count} pooled orders}}",
+  "@home_savings_caption": {
+    "description": "Caption under the savings total",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "home_savings_semantic": "Delivery fees saved: {amount}",
+  "@home_savings_semantic": {
+    "description": "Screen-reader label for the savings total",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "profile_title": "Profile",
+  "@profile_title": {
+    "description": "Profile tab title"
+  },
+  "profile_appearance_label": "Appearance",
+  "@profile_appearance_label": {
+    "description": "Section label for the theme choice on Profile"
+  },
+  "profile_account_label": "Account",
+  "@profile_account_label": {
+    "description": "Section label for account details on Profile"
+  },
+  "profile_logout": "Log out",
+  "@profile_logout": {
+    "description": "Log out button on Profile"
+  },
+  "nearby_request_ended_banner": "Request ended. Still searching nearby…",
+  "@nearby_request_ended_banner": {
+    "description": "Banner after the user's request was declined or expired"
+  },
+  "nearby_request_ended_title": "Looking for the next order",
+  "@nearby_request_ended_title": {
+    "description": "Headline after a request ended"
+  },
+  "nearby_request_ended_body": "We'll show neighbours here as soon as someone nearby posts.",
+  "@nearby_request_ended_body": {
+    "description": "Body text after a request ended"
+  },
+  "nearby_request_ended_back": "Back to Nearby",
+  "@nearby_request_ended_back": {
+    "description": "Button that returns to the Nearby list after a request ended"
+  },
+  "intent_sheet_item_aside": "1 item",
+  "@intent_sheet_item_aside": {
+    "description": "Muted aside next to the item field in the intent sheet"
+  },
+  "intent_sheet_share_aside": "Estimated amount",
+  "@intent_sheet_share_aside": {
+    "description": "Muted aside next to the share amount in the intent sheet"
   }
 }

@@ -1998,6 +1998,431 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Intent sheet statuses'**
   String get dev_gallery_sheet_section;
+
+  /// Android notification channel name for nearby order alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby orders'**
+  String get notif_channel_nearby_orders_name;
+
+  /// Android notification channel description for nearby order alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone nearby is ordering, or your search is ending'**
+  String get notif_channel_nearby_orders_description;
+
+  /// Android notification channel name for join requests and answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get notif_channel_requests_name;
+
+  /// Android notification channel description for join requests and answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to join an order and their answers'**
+  String get notif_channel_requests_description;
+
+  /// Android notification channel name for order and payment updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updates'**
+  String get notif_channel_order_updates_name;
+
+  /// Android notification channel description for order and payment updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments, order placed and delivery'**
+  String get notif_channel_order_updates_description;
+
+  /// Android notification channel name for scheduled order run reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Order runs'**
+  String get notif_channel_order_runs_name;
+
+  /// Android notification channel description for scheduled order run reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled order run reminders'**
+  String get notif_channel_order_runs_description;
+
+  /// Android notification channel name for group chat messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notif_channel_messages_name;
+
+  /// Android notification channel description for group chat messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat messages'**
+  String get notif_channel_messages_description;
+
+  /// Android notification channel name for important account notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get notif_channel_system_name;
+
+  /// Android notification channel description for important account notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Important account notices'**
+  String get notif_channel_system_description;
+
+  /// Generic lock-screen public notification text when private details are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'New activity on Nearbae'**
+  String get notif_public_generic;
+
+  /// Title on the notification permission rationale screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when someone says yes'**
+  String get push_permission_title;
+
+  /// Body copy on the notification permission rationale screen.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll notify you when someone nearby wants to join your order or accepts yours. You can change this anytime.'**
+  String get push_permission_body;
+
+  /// Primary button label to grant notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get push_permission_allow;
+
+  /// Secondary button label to defer notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get push_permission_not_now;
+
+  /// Button label to ask a nearby person to join an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get requests_ask_button;
+
+  /// Accessibility label for the Ask button on a nearby person card.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} to join'**
+  String requests_ask_semantic(String name);
+
+  /// Title shown on an outgoing pending request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get requests_sent_title;
+
+  /// Status text while waiting for a neighbour to answer a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}…'**
+  String requests_sent_waiting(String name);
+
+  /// Button label to cancel an outgoing pending request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get requests_sent_cancel;
+
+  /// Countdown label showing seconds remaining on a pending request.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s left'**
+  String requests_sent_seconds_left(int seconds);
+
+  /// Message shown when the user already has 3 outgoing pending requests.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask up to 3 people at a time'**
+  String get requests_slots_full;
+
+  /// Toast shown when an outgoing request is declined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t take it. Still searching nearby…'**
+  String requests_declined_toast(String name);
+
+  /// Toast shown when an outgoing request expires without an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t answer in time. Still searching nearby…'**
+  String requests_expired_toast(String name);
+
+  /// Title on the incoming join request screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to join'**
+  String get requests_incoming_title;
+
+  /// Body text when someone asks to add an item to the user's active order.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to add 1 item ({amount}) to your order'**
+  String requests_incoming_add_body(String name, String amount);
+
+  /// Body text when two users needing items can order together on a platform.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to order together on {platform}'**
+  String requests_incoming_together_body(String name, String platform);
+
+  /// Cart value preview showing before and after amounts when accepting a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart: {before} → {after}'**
+  String requests_incoming_cart(String before, String after);
+
+  /// Badge text showing how much the combined cart exceeds the free delivery threshold.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over free delivery'**
+  String requests_incoming_over_free_delivery(String amount);
+
+  /// Primary button label to accept an incoming join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get requests_incoming_accept;
+
+  /// Secondary button label to decline an incoming join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get requests_incoming_decline;
+
+  /// Toast shown when tapping an expired incoming request notification.
+  ///
+  /// In en, this message translates to:
+  /// **'This request has expired'**
+  String get requests_incoming_expired_toast;
+
+  /// Error message when the user tries to send a fourth concurrent request.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have 3 requests waiting'**
+  String get requests_error_limit;
+
+  /// Error message when request sending is rate-limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Try again in {minutes} min'**
+  String requests_error_rate(int minutes);
+
+  /// Error message when the target person's intent is no longer active.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is no longer available'**
+  String get requests_error_not_available;
+
+  /// Error message when a user already in a group tries to send or accept a request.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already in a group'**
+  String get requests_error_in_group;
+
+  /// Error message when the target group has reached maximum capacity.
+  ///
+  /// In en, this message translates to:
+  /// **'That group is full'**
+  String get requests_error_group_full;
+
+  /// Error message when acting on an expired request.
+  ///
+  /// In en, this message translates to:
+  /// **'This request has expired'**
+  String get requests_error_expired;
+
+  /// Error message when the user already has a pending request to the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'You already asked this person'**
+  String get requests_error_already_pending;
+
+  /// Headline on the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Match found!'**
+  String get match_title;
+
+  /// Subtitle on the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} can order together'**
+  String match_body(String name);
+
+  /// Summary line showing platform and each person's share on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · you {mine} · {name} {theirs}'**
+  String match_amounts(
+    String platform,
+    String mine,
+    String name,
+    String theirs,
+  );
+
+  /// Primary button label on the match screen to open the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group'**
+  String get match_open_group;
+
+  /// Accessibility announcement for the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Match found with {name}'**
+  String match_semantic(String name);
+
+  /// Thumbs-up rating count shown on a matched member's card.
+  ///
+  /// In en, this message translates to:
+  /// **'👍 {count}'**
+  String match_member_rating_up(int count);
+
+  /// Screen-reader label for the thumbs-up rating count on a matched member's card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} thumbs up'**
+  String match_member_rating_up_semantic(int count);
+
+  /// Title on the Phase 5 group placeholder screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your group'**
+  String get group_placeholder_title;
+
+  /// Body text on the Phase 5 group placeholder screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat, payments and order tracking arrive in the next update.'**
+  String get group_placeholder_body;
+
+  /// Bottom navigation tab: Home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get nav_home;
+
+  /// Bottom navigation tab: Nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get nav_nearby;
+
+  /// Bottom navigation tab: Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get nav_profile;
+
+  /// Home greeting before noon
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}.'**
+  String home_greeting_morning(String name);
+
+  /// Home greeting from noon to 5 pm
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}.'**
+  String home_greeting_afternoon(String name);
+
+  /// Home greeting after 5 pm
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}.'**
+  String home_greeting_evening(String name);
+
+  /// Name used in the Home greeting when the user has no display name
+  ///
+  /// In en, this message translates to:
+  /// **'there'**
+  String get home_greeting_name_fallback;
+
+  /// Overline above the total delivery fees the user saved
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees saved'**
+  String get home_savings_overline;
+
+  /// Caption under the savings total
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pooled orders yet} =1{Across 1 pooled order} other{Across {count} pooled orders}}'**
+  String home_savings_caption(int count);
+
+  /// Screen-reader label for the savings total
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees saved: {amount}'**
+  String home_savings_semantic(String amount);
+
+  /// Profile tab title
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile_title;
+
+  /// Section label for the theme choice on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get profile_appearance_label;
+
+  /// Section label for account details on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profile_account_label;
+
+  /// Log out button on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get profile_logout;
+
+  /// Banner after the user's request was declined or expired
+  ///
+  /// In en, this message translates to:
+  /// **'Request ended. Still searching nearby…'**
+  String get nearby_request_ended_banner;
+
+  /// Headline after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the next order'**
+  String get nearby_request_ended_title;
+
+  /// Body text after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll show neighbours here as soon as someone nearby posts.'**
+  String get nearby_request_ended_body;
+
+  /// Button that returns to the Nearby list after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Nearby'**
+  String get nearby_request_ended_back;
+
+  /// Muted aside next to the item field in the intent sheet
+  ///
+  /// In en, this message translates to:
+  /// **'1 item'**
+  String get intent_sheet_item_aside;
+
+  /// Muted aside next to the share amount in the intent sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated amount'**
+  String get intent_sheet_share_aside;
 }
 
 class _AppLocalizationsDelegate

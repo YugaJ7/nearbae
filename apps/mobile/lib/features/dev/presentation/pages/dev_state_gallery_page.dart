@@ -614,6 +614,12 @@ class _FakeRealtimeClient implements RealtimeClient {
   Stream<void> get onConnected => const Stream.empty();
 
   @override
+  Stream<RequestIncomingEvent> get requestIncoming => const Stream.empty();
+
+  @override
+  Stream<RequestUpdatedEvent> get requestUpdated => const Stream.empty();
+
+  @override
   Stream<SessionRevokedEvent> get sessionRevoked => const Stream.empty();
 
   @override

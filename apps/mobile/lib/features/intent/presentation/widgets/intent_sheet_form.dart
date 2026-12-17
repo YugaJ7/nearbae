@@ -155,6 +155,7 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
             (IntentMode.ordering, l10n.intent_sheet_mode_ordering),
           ],
           selected: state.mode,
+          expand: true,
           onSelected: widget.isBusy ? null : widget.onModeChanged,
         ),
         const SizedBox(height: NbSpacing.lg),
@@ -176,12 +177,14 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
         const SizedBox(height: NbSpacing.lg),
         _SectionLabel(l10n.intent_sheet_item_label),
         const SizedBox(height: NbSpacing.sm),
-        NbInput(
+        NbUnderlineField(
           hint: l10n.intent_sheet_item_hint,
           controller: _itemController,
           isEnabled: !widget.isBusy,
           maxLength: IntentSheetCubit.maxItemNameLength,
           textInputAction: TextInputAction.next,
+          aside: l10n.intent_sheet_item_aside,
+          semanticsLabel: l10n.intent_sheet_item_label,
           errorText: invalid?.itemNameInvalid == true
               ? l10n.intent_sheet_item_error
               : null,
@@ -190,10 +193,13 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
         const SizedBox(height: NbSpacing.lg),
         _SectionLabel(l10n.intent_sheet_amount_label),
         const SizedBox(height: NbSpacing.sm),
-        NbInput(
+        NbUnderlineField(
           hint: l10n.intent_sheet_amount_hint,
           controller: _amountController,
           isEnabled: !widget.isBusy,
+          prefixText: '₹',
+          aside: l10n.intent_sheet_share_aside,
+          semanticsLabel: l10n.intent_sheet_amount_label,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
           errorText: invalid?.amountInvalid == true
@@ -256,16 +262,6 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
           textInputAction: TextInputAction.done,
           onChanged: widget.onLandmarkChanged,
         ),
-        const SizedBox(height: NbSpacing.lg),
-        _SectionLabel(l10n.intent_sheet_radius_label),
-        const SizedBox(height: NbSpacing.sm),
-        NbChoiceChipGroup<RadiusM>(
-          options: [
-            for (final r in RadiusM.values) (r, formatRangeStep(l10n, r)),
-          ],
-          selected: state.radiusM,
-          onSelected: widget.isBusy ? null : widget.onRadiusChanged,
-        ),
         if (state.isEditing) ...[
           const SizedBox(height: NbSpacing.lg),
           NbToggleCard(
@@ -292,7 +288,7 @@ class _SectionLabel extends StatelessWidget {
     final t = context.nbText;
     return Text(
       text.toUpperCase(),
-      style: t.captionSmall.copyWith(color: c.textMuted),
+      style: t.monoOverline.copyWith(color: c.textMuted),
     );
   }
 }

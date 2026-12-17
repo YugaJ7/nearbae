@@ -79,15 +79,14 @@ class LiveIntentStripView extends StatelessWidget {
           ),
         };
         final platformName = formatPlatformName(l10n, intent.platform);
-        final timeLeftText = formatTimeLeft(l10n, state.timeLeft);
+        final expiringMinutes = state.expiringMinutesLeft;
+        final timeLeftText = expiringMinutes != null
+            ? l10n.intent_strip_expiring_soon(expiringMinutes)
+            : formatTimeLeft(l10n, state.timeLeft);
         final platformLabel = l10n.intent_strip_platform_line(
           platformName,
           timeLeftText,
         );
-        final expiringMinutes = state.expiringMinutesLeft;
-        final badgeLabel = expiringMinutes != null
-            ? l10n.intent_strip_expiring_soon(expiringMinutes)
-            : timeLeftText;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -96,7 +95,6 @@ class LiveIntentStripView extends StatelessWidget {
             NbLiveIntentStrip(
               itemLabel: itemLabel,
               platformLabel: platformLabel,
-              minutesLeftLabel: badgeLabel,
               editLabel: l10n.intent_strip_edit,
               stopLabel: l10n.intent_strip_stop,
               onEdit: state.isActing ? () {} : () => onEdit(intent),

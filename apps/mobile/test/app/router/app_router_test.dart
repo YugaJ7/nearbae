@@ -22,6 +22,7 @@ import 'package:nearbae/features/dev/data/dev_seed_repository.dart';
 import 'package:nearbae/features/dev/domain/location_override.dart';
 import 'package:nearbae/features/dev/presentation/cubit/dev_menu_cubit.dart';
 import 'package:nearbae/features/dev/presentation/pages/dev_menu_page.dart';
+import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/domain/intent_repository.dart';
 import 'package:nearbae/features/intent/presentation/cubit/live_intent_cubit.dart';
@@ -32,6 +33,10 @@ import 'package:nearbae/features/nearby/domain/nearby_repository.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
+import 'package:nearbae/features/profile/presentation/pages/profile_page.dart';
+import 'package:nearbae/features/requests/domain/join_request.dart';
+import 'package:nearbae/features/requests/domain/requests_repository.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
@@ -40,6 +45,8 @@ import 'package:nearbae_api_client/nearbae_api_client.dart' as api;
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 class _MockStorage extends Mock implements Storage;
+
+class _MockRequestsRepository extends Mock implements RequestsRepository;
 
 class _MockAuthRepository extends Mock implements AuthRepository;
 
@@ -155,6 +162,13 @@ void main() {
         .thenAnswer((_) => const Stream.empty());
     when(() => realtimeClient.onConnected)
         .thenAnswer((_) => const Stream.empty());
+    when(() => realtimeClient.requestIncoming)
+        .thenAnswer((_) => const Stream.empty());
+    when(() => realtimeClient.requestUpdated)
+        .thenAnswer((_) => const Stream.empty());
+    final requestsRepo = _MockRequestsRepository();
+    when(() => requestsRepo.listPending(RequestDirection.outgoing))
+        .thenAnswer((_) async => const Ok([]));
 
     final intent = _activeIntent();
     when(() => intentRepo.current()).thenAnswer((_) async => Ok(intent));
@@ -187,6 +201,9 @@ void main() {
       )
       ..registerFactory<NearbyBloc>(
         () => NearbyBloc(nearbyRepo, intentRepo, realtimeClient),
+      )
+      ..registerFactory<OutgoingRequestsCubit>(
+        () => OutgoingRequestsCubit(requestsRepo, realtimeClient),
       )
       ..registerFactory<DevMenuCubit>(
         () => DevMenuCubit(
@@ -348,6 +365,78 @@ void main() {
     await tester.pump();
 
     expect(find.byType(DevMenuPage), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    router.dispose();
+    refresh.dispose();
+  });
+
+  testWidgets('bottom nav switches between Home, Nearby, and Profile tabs', (
+    tester,
+  ) async {
+    final refresh = GoRouterRefreshStream(sessionBloc.stream);
+    final router = createAppRouter(
+      sessionBloc: sessionBloc,
+      authRepository: authRepo,
+      onboardingStatusCubit: onboardingCubit,
+      locationCubit: locationCubit,
+      refreshListenable: refresh,
+      initialLocation: AppRoutes.home,
+      enableDevTools: true,
+    );
+
+    await tester.pumpWidget(
+      wrapWithProviders(
+        MaterialApp.router(
+          theme: NbTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    sessionBloc.add(const SessionStarted());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+    accountController.add(_account);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.byType(NbBottomNav), findsOneWidget);
+    expect(find.byKey(HomePage.startSearchingKey), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NbBottomNav),
+        matching: find.text('Nearby'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(NearbyPage), findsOneWidget);
+    expect(find.byType(NbBottomNav), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NbBottomNav),
+        matching: find.text('Profile'),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(ProfilePage), findsOneWidget);
+    expect(find.byType(NbBottomNav), findsOneWidget);
+
+    // Full-screen routes stay outside the shell.
+    router.go(AppRoutes.devMenu);
+    await tester.pumpAndSettle();
+    expect(find.byType(DevMenuPage), findsOneWidget);
+    expect(find.byType(NbBottomNav), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     router.dispose();

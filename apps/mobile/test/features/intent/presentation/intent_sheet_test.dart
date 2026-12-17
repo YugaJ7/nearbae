@@ -126,13 +126,15 @@ void main() {
     await tester.pump();
     expect(cubit.state.platform, DeliveryPlatform.zepto);
 
-    await tester.ensureVisible(find.text('100 m'));
-    await tester.tap(find.text('100 m'));
-    await tester.pump();
-    expect(cubit.state.radiusM, RadiusM.m100);
+    // Distance/radius section was removed (ADR 0031 #16); default radius stays.
+    expect(find.text('100 m'), findsNothing);
+    expect(cubit.state.radiusM, RadiusM.m50);
 
-    await tester.enterText(find.byType(NbInput).at(0), 'Cold coffee');
-    await tester.enterText(find.byType(NbInput).at(1), '58');
+    expect(find.text('1 item'), findsOneWidget);
+    expect(find.text('Estimated amount'), findsOneWidget);
+
+    await tester.enterText(find.byType(NbUnderlineField).at(0), 'Cold coffee');
+    await tester.enterText(find.byType(NbUnderlineField).at(1), '58');
     await tester.pump();
 
     await tester.ensureVisible(find.text('Find neighbours'));

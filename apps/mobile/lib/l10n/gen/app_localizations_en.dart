@@ -1108,4 +1108,275 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dev_gallery_sheet_section => 'Intent sheet statuses';
+
+  @override
+  String get notif_channel_nearby_orders_name => 'Nearby orders';
+
+  @override
+  String get notif_channel_nearby_orders_description =>
+      'Someone nearby is ordering, or your search is ending';
+
+  @override
+  String get notif_channel_requests_name => 'Requests';
+
+  @override
+  String get notif_channel_requests_description =>
+      'Requests to join an order and their answers';
+
+  @override
+  String get notif_channel_order_updates_name => 'Order updates';
+
+  @override
+  String get notif_channel_order_updates_description =>
+      'Payments, order placed and delivery';
+
+  @override
+  String get notif_channel_order_runs_name => 'Order runs';
+
+  @override
+  String get notif_channel_order_runs_description =>
+      'Scheduled order run reminders';
+
+  @override
+  String get notif_channel_messages_name => 'Messages';
+
+  @override
+  String get notif_channel_messages_description => 'Group chat messages';
+
+  @override
+  String get notif_channel_system_name => 'Account';
+
+  @override
+  String get notif_channel_system_description => 'Important account notices';
+
+  @override
+  String get notif_public_generic => 'New activity on Nearbae';
+
+  @override
+  String get push_permission_title => 'Know when someone says yes';
+
+  @override
+  String get push_permission_body =>
+      'We\'ll notify you when someone nearby wants to join your order or accepts yours. You can change this anytime.';
+
+  @override
+  String get push_permission_allow => 'Allow notifications';
+
+  @override
+  String get push_permission_not_now => 'Not now';
+
+  @override
+  String get requests_ask_button => 'Ask';
+
+  @override
+  String requests_ask_semantic(String name) {
+    return 'Ask $name to join';
+  }
+
+  @override
+  String get requests_sent_title => 'Request sent';
+
+  @override
+  String requests_sent_waiting(String name) {
+    return 'Waiting for $name…';
+  }
+
+  @override
+  String get requests_sent_cancel => 'Cancel request';
+
+  @override
+  String requests_sent_seconds_left(int seconds) {
+    return '${seconds}s left';
+  }
+
+  @override
+  String get requests_slots_full => 'You can ask up to 3 people at a time';
+
+  @override
+  String requests_declined_toast(String name) {
+    return '$name couldn\'t take it. Still searching nearby…';
+  }
+
+  @override
+  String requests_expired_toast(String name) {
+    return '$name didn\'t answer in time. Still searching nearby…';
+  }
+
+  @override
+  String get requests_incoming_title => 'Request to join';
+
+  @override
+  String requests_incoming_add_body(String name, String amount) {
+    return '$name wants to add 1 item ($amount) to your order';
+  }
+
+  @override
+  String requests_incoming_together_body(String name, String platform) {
+    return '$name wants to order together on $platform';
+  }
+
+  @override
+  String requests_incoming_cart(String before, String after) {
+    return 'Your cart: $before → $after';
+  }
+
+  @override
+  String requests_incoming_over_free_delivery(String amount) {
+    return '$amount over free delivery';
+  }
+
+  @override
+  String get requests_incoming_accept => 'Accept';
+
+  @override
+  String get requests_incoming_decline => 'Decline';
+
+  @override
+  String get requests_incoming_expired_toast => 'This request has expired';
+
+  @override
+  String get requests_error_limit => 'You already have 3 requests waiting';
+
+  @override
+  String requests_error_rate(int minutes) {
+    return 'Too many requests. Try again in $minutes min';
+  }
+
+  @override
+  String get requests_error_not_available =>
+      'This person is no longer available';
+
+  @override
+  String get requests_error_in_group => 'You\'re already in a group';
+
+  @override
+  String get requests_error_group_full => 'That group is full';
+
+  @override
+  String get requests_error_expired => 'This request has expired';
+
+  @override
+  String get requests_error_already_pending => 'You already asked this person';
+
+  @override
+  String get match_title => 'Match found!';
+
+  @override
+  String match_body(String name) {
+    return 'You and $name can order together';
+  }
+
+  @override
+  String match_amounts(
+    String platform,
+    String mine,
+    String name,
+    String theirs,
+  ) {
+    return '$platform · you $mine · $name $theirs';
+  }
+
+  @override
+  String get match_open_group => 'Open group';
+
+  @override
+  String match_semantic(String name) {
+    return 'Match found with $name';
+  }
+
+  @override
+  String match_member_rating_up(int count) {
+    return '👍 $count';
+  }
+
+  @override
+  String match_member_rating_up_semantic(int count) {
+    return '$count thumbs up';
+  }
+
+  @override
+  String get group_placeholder_title => 'Your group';
+
+  @override
+  String get group_placeholder_body =>
+      'Chat, payments and order tracking arrive in the next update.';
+
+  @override
+  String get nav_home => 'Home';
+
+  @override
+  String get nav_nearby => 'Nearby';
+
+  @override
+  String get nav_profile => 'Profile';
+
+  @override
+  String home_greeting_morning(String name) {
+    return 'Good morning, $name.';
+  }
+
+  @override
+  String home_greeting_afternoon(String name) {
+    return 'Good afternoon, $name.';
+  }
+
+  @override
+  String home_greeting_evening(String name) {
+    return 'Good evening, $name.';
+  }
+
+  @override
+  String get home_greeting_name_fallback => 'there';
+
+  @override
+  String get home_savings_overline => 'Delivery fees saved';
+
+  @override
+  String home_savings_caption(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Across $count pooled orders',
+      one: 'Across 1 pooled order',
+      zero: 'No pooled orders yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String home_savings_semantic(String amount) {
+    return 'Delivery fees saved: $amount';
+  }
+
+  @override
+  String get profile_title => 'Profile';
+
+  @override
+  String get profile_appearance_label => 'Appearance';
+
+  @override
+  String get profile_account_label => 'Account';
+
+  @override
+  String get profile_logout => 'Log out';
+
+  @override
+  String get nearby_request_ended_banner =>
+      'Request ended. Still searching nearby…';
+
+  @override
+  String get nearby_request_ended_title => 'Looking for the next order';
+
+  @override
+  String get nearby_request_ended_body =>
+      'We\'ll show neighbours here as soon as someone nearby posts.';
+
+  @override
+  String get nearby_request_ended_back => 'Back to Nearby';
+
+  @override
+  String get intent_sheet_item_aside => '1 item';
+
+  @override
+  String get intent_sheet_share_aside => 'Estimated amount';
 }

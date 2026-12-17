@@ -1,20 +1,20 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/app/router/app_routes.dart';
-import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/features/circles/presentation/widgets/join_circle_prompt.dart';
+import 'package:nearbae/features/home/domain/home_greeting.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/live_intent_cubit.dart';
 import 'package:nearbae/features/intent/presentation/widgets/live_intent_strip_view.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
-import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
-/// Main Home screen: "Start searching" CTA, live-intent strip, optional circle
-/// prompt, theme switcher, and sign-out.
+/// Main Home screen: greeting, delivery fees saved hero, "Start searching" CTA,
+/// live-intent strip when active, and optional circle prompt.
 class HomePage extends StatelessWidget {
   /// Creates a [HomePage].
   const new({
@@ -24,13 +24,14 @@ class HomePage extends StatelessWidget {
     this.onOpenDevMenu,
     this.onJoinCircle,
     this.circlesEnabled = false,
+    this.clock = DateTime.now,
     super.key,
   });
 
   /// Stable key for the primary "Start searching" CTA button.
   static const Key startSearchingKey = Key('home_start_searching_cta');
 
-  /// Stable key for the Home title (long-press entry to dev menu).
+  /// Stable key for the Home greeting title (long-press entry to dev menu).
   static const Key titleKey = Key('home_title');
 
   /// Called when the user taps "Start searching" with no active intent.
@@ -43,7 +44,8 @@ class HomePage extends StatelessWidget {
   /// Called when the user taps Edit on the live-intent strip.
   final ValueChanged<LiveIntent> onEditIntent;
 
-  /// Called when the user long-presses the Home title in debug/profile builds.
+  /// Called when the user long-presses the Home greeting in debug/profile
+  /// builds.
   final VoidCallback? onOpenDevMenu;
 
   /// Optional override for tapping "Join a circle" when [circlesEnabled] is
@@ -53,22 +55,16 @@ class HomePage extends StatelessWidget {
   /// Whether circle onboarding and prompts are enabled.
   final bool circlesEnabled;
 
-  Future<void> _confirmSignOut(BuildContext context) async {
-    final l10n = context.l10n;
+  /// Clock used to compute the time-of-day greeting.
+  final DateTime Function() clock;
 
-    final confirmed = await NbConfirmDialog.show(
-      context,
-      title: l10n.home_logout_confirm_title,
-      message: l10n.home_logout_confirm_body,
-      cancelLabel: l10n.common_cancel,
-      confirmLabel: l10n.home_logout_confirm_action,
-      destructive: true,
-    );
+  static final NumberFormat _inr = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '\u20B9',
+    decimalDigits: 0,
+  );
 
-    if ((confirmed ?? false) && context.mounted) {
-      context.read<SessionBloc>().add(const SessionSignOutRequested());
-    }
-  }
+  static String _formatInr(int amount) => _inr.format(amount);
 
   LiveIntentState? _watchLiveIntentState(BuildContext context) {
     try {
@@ -83,47 +79,82 @@ class HomePage extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.nbColors;
     final text = context.nbText;
-    final currentMode = context.select<ThemeCubit, ThemeMode>(
-      (cubit) => cubit.state,
-    );
-    final isUnverified = context.select<SessionBloc, bool>(
-      (bloc) =>
-          bloc.state is SessionReady &&
-          !(bloc.state as SessionReady).user.verified,
-    );
+    final sessionSummary = context
+        .select<
+          SessionBloc,
+          ({
+            bool isUnverified,
+            String? displayName,
+            int feesSavedInr,
+            int ordersPooled,
+          })
+        >((bloc) {
+          final state = bloc.state;
+          if (state is! SessionReady) {
+            return (
+              isUnverified: false,
+              displayName: null,
+              feesSavedInr: 0,
+              ordersPooled: 0,
+            );
+          }
+          return (
+            isUnverified: !state.user.verified,
+            displayName: state.user.displayName,
+            feesSavedInr: state.user.feesSavedInr,
+            ordersPooled: state.user.ordersPooled,
+          );
+        });
     final liveState = _watchLiveIntentState(context);
     final hasLiveIntent = liveState is LiveIntentActive;
 
-    final options = <(ThemeMode, String)>[
-      (ThemeMode.system, l10n.settings_theme_system),
-      (ThemeMode.light, l10n.settings_theme_light),
-      (ThemeMode.dark, l10n.settings_theme_dark),
-    ];
+    final firstName = greetingFirstName(
+      sessionSummary.displayName,
+      fallback: l10n.home_greeting_name_fallback,
+    );
+    final greeting = switch (greetingPeriodFor(clock())) {
+      GreetingPeriod.morning => l10n.home_greeting_morning(firstName),
+      GreetingPeriod.afternoon => l10n.home_greeting_afternoon(firstName),
+      GreetingPeriod.evening => l10n.home_greeting_evening(firstName),
+    };
 
     return ScreenScaffold(
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NbLogo(semanticLabel: l10n.app_title),
-          const SizedBox(height: NbSpacing.md),
+          const SizedBox(height: NbSpacing.xl),
           Semantics(
             header: true,
             child: GestureDetector(
               key: titleKey,
               onLongPress: onOpenDevMenu,
               child: Text(
-                l10n.home_title,
-                style: text.displayScreen.copyWith(color: colors.textPrimary),
+                greeting,
+                style: text.headingList.copyWith(color: colors.textPrimary),
               ),
             ),
           ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+          const SizedBox(height: NbSpacing.md),
+          Semantics(
+            label: l10n.home_savings_semantic(
+              _formatInr(sessionSummary.feesSavedInr),
+            ),
+            excludeSemantics: true,
+            child: SavingsCounter(
+              overline: l10n.home_savings_overline,
+              amount: sessionSummary.feesSavedInr,
+              format: _formatInr,
+              caption: l10n.home_savings_caption(sessionSummary.ordersPooled),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.sectionGap),
+          NbButton(
+            key: startSearchingKey,
+            label: l10n.home_start_searching_cta,
+            onPressed: hasLiveIntent ? onOpenNearby : onStartSearching,
+          ),
           if (hasLiveIntent) ...[
+            const SizedBox(height: NbSpacing.sectionGap),
             Semantics(
               button: true,
               label: l10n.home_live_strip_open_nearby,
@@ -132,51 +163,13 @@ class HomePage extends StatelessWidget {
                 child: LiveIntentStripView(onEdit: onEditIntent),
               ),
             ),
-            const SizedBox(height: NbSpacing.sectionGap),
           ],
-          Text(
-            l10n.home_subtitle,
-            style: text.bodyDefault.copyWith(color: colors.textMuted),
-          ),
-          const SizedBox(height: NbSpacing.lg),
-          NbButton(
-            key: startSearchingKey,
-            label: l10n.home_start_searching_cta,
-            leadingIcon: NbIcons.search,
-            onPressed: hasLiveIntent ? onOpenNearby : onStartSearching,
-          ),
-          if (circlesEnabled && isUnverified) ...[
+          if (circlesEnabled && sessionSummary.isUnverified) ...[
             const SizedBox(height: NbSpacing.sectionGap),
             JoinCirclePrompt(
               onJoin: onJoinCircle ?? () => context.go(AppRoutes.circles),
             ),
           ],
-          const SizedBox(height: NbSpacing.sectionGap),
-          Text(
-            l10n.home_placeholder_theme_label,
-            style: text.labelDefault.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: NbSpacing.sm),
-          Wrap(
-            spacing: NbSpacing.sm,
-            runSpacing: NbSpacing.sm,
-            children: [
-              for (final (mode, label) in options)
-                NbChip(
-                  label: label,
-                  isSelected: currentMode == mode,
-                  onSelected: () => context.read<ThemeCubit>().setMode(mode),
-                ),
-            ],
-          ),
-          const SizedBox(height: NbSpacing.sectionGap),
-          NbButton(
-            label: l10n.home_placeholder_logout,
-            variant: NbButtonVariant.secondary,
-            leadingIcon: NbIcons.logOut,
-            isDestructive: true,
-            onPressed: () => _confirmSignOut(context),
-          ),
         ],
       ),
     );

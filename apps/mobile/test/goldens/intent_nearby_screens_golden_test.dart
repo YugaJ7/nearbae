@@ -22,6 +22,8 @@ import 'package:nearbae/features/nearby/domain/nearby_person.dart';
 import 'package:nearbae/features/nearby/domain/nearby_repository.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_state_views.dart';
+import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 import '../helpers/golden_app.dart';
 
@@ -274,6 +276,22 @@ void main() {
           _buildNearbyScenario(listResult: const Err(NetworkFailure())),
       'server_waking': () => _buildNearbyScenario(
         listResult: const Err(ServerUnavailableFailure()),
+      ),
+      'request_ended': () => ScreenScaffold(
+        header: Row(
+          children: [
+            Expanded(
+              child: Text('Nearby', style: NbTypography.standard.displayScreen),
+            ),
+            const SizedBox(width: NbSpacing.sm),
+            const NbChip(
+              label: 'Within 50 m',
+              isSelected: true,
+              onSelected: _noop,
+            ),
+          ],
+        ),
+        body: const NearbyRequestEndedView(radiusM: RadiusM.m50, onBack: _noop),
       ),
     },
   );

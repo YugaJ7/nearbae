@@ -65,6 +65,21 @@ abstract final class AppRoutes {
   /// Nearby radar and neighbour list route.
   static const String nearby = '/nearby';
 
+  /// Profile and settings tab route.
+  static const String profile = '/profile';
+
+  /// Incoming join request screen route template.
+  static const String incomingRequest = '/requests/incoming/:requestId';
+
+  /// Match celebration screen route template.
+  static const String match = '/match/:groupId';
+
+  /// Group screen route template (placeholder in Phase 5).
+  static const String group = '/groups/:groupId';
+
+  /// Notification permission rationale screen route.
+  static const String pushPermission = '/notifications/permission';
+
   /// Debug/profile-only developer menu route.
   static const String devMenu = '/dev';
 }
