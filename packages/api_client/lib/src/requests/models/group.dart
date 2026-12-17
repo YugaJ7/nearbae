@@ -87,7 +87,7 @@ class const Group({
 
   @JsonKey(required: true) required final MeetingPoint? meetingPoint,
 
-  /// Copied from the receiving (host-side) intent when the group forms; null if not set (ADR 0026).
+  /// Highest member threshold (cart + gap at join time); raised as members join (ADR 0033 #4).
   @JsonKey(
     includeIfNull: false,
     fromJson: Group._read_freeDeliveryThresholdInr,

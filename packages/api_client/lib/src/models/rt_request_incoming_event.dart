@@ -38,7 +38,7 @@ class const RtRequestIncomingEvent({
   )
   required final DateTime sentAt,
 
-  /// Room `user:{receiverId}`.
+  /// Room `user:{receiverId}` (for a group with a host, the host). Same snapshot fields as `Request`.
   @JsonKey(required: true, disallowNullValue: true)
   required final RtRequestIncoming data,
 

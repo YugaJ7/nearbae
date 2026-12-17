@@ -11,20 +11,16 @@ IntentUpdateRequest _$IntentUpdateRequestFromJson(Map<String, dynamic> json) {
     json,
     allowedKeys: const [
       'platform',
-      'itemName',
-      'amountInr',
       'cartValueInr',
-      'freeDeliveryThresholdInr',
-      'deliveryFeeInr',
+      'freeDeliveryGapInr',
       'radiusM',
       'location',
       'landmark',
     ],
     disallowNullValues: const [
       'platform',
-      'itemName',
-      'amountInr',
       'cartValueInr',
+      'freeDeliveryGapInr',
       'radiusM',
       'location',
       'landmark',
@@ -32,15 +28,9 @@ IntentUpdateRequest _$IntentUpdateRequestFromJson(Map<String, dynamic> json) {
   );
   return IntentUpdateRequest(
     platform: IntentUpdateRequest._read_platform(json['platform']),
-    itemName: json['itemName'] as String?,
-    amountInr: IntentUpdateRequest._read_amountInr(json['amountInr']),
     cartValueInr: IntentUpdateRequest._read_cartValueInr(json['cartValueInr']),
-    freeDeliveryThresholdInr:
-        IntentUpdateRequest._read_freeDeliveryThresholdInr(
-          json['freeDeliveryThresholdInr'],
-        ),
-    deliveryFeeInr: IntentUpdateRequest._read_deliveryFeeInr(
-      json['deliveryFeeInr'],
+    freeDeliveryGapInr: IntentUpdateRequest._read_freeDeliveryGapInr(
+      json['freeDeliveryGapInr'],
     ),
     radiusM: IntentUpdateRequest._read_radiusM(json['radiusM']),
     location: json['location'] == null
@@ -54,17 +44,11 @@ Map<String, dynamic> _$IntentUpdateRequestToJson(
   IntentUpdateRequest instance,
 ) => <String, dynamic>{
   'platform': ?IntentUpdateRequest._write_platform(instance.platform),
-  'itemName': ?instance.itemName,
-  'amountInr': ?IntentUpdateRequest._write_amountInr(instance.amountInr),
   'cartValueInr': ?IntentUpdateRequest._write_cartValueInr(
     instance.cartValueInr,
   ),
-  'freeDeliveryThresholdInr':
-      ?IntentUpdateRequest._write_freeDeliveryThresholdInr(
-        instance.freeDeliveryThresholdInr,
-      ),
-  'deliveryFeeInr': ?IntentUpdateRequest._write_deliveryFeeInr(
-    instance.deliveryFeeInr,
+  'freeDeliveryGapInr': ?IntentUpdateRequest._write_freeDeliveryGapInr(
+    instance.freeDeliveryGapInr,
   ),
   'radiusM': ?IntentUpdateRequest._write_radiusM(instance.radiusM),
   'location': ?instance.location?.toJson(),

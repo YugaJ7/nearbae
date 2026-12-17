@@ -10,7 +10,7 @@ import 'rt_request_updated_status.dart';
 part 'rt_request_updated.freezed.dart';
 part 'rt_request_updated.g.dart';
 
-/// Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason.
+/// Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason. An immediate join into a hostless group (ADR 0033
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,

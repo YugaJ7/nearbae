@@ -1141,7 +1141,7 @@ class GroupsClient {
 
   /// Host: search for another person (group < 4)
   ///
-  /// Creates a group-linked `ordering` intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
+  /// Creates a group-linked intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
   Future<models.Intent> findMore({
     Map<String, Object?> extra = const {
       "openapi.servers": [

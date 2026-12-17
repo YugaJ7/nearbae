@@ -38,7 +38,7 @@ class const RtRequestUpdatedEvent({
   )
   required final DateTime sentAt,
 
-  /// Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason.
+  /// Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason. An immediate join into a hostless group (ADR 0033
   @JsonKey(required: true, disallowNullValue: true)
   required final RtRequestUpdated data,
 
