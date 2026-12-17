@@ -417,25 +417,29 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
 
-  /v1/me/devices/{token}:
+  /v1/me/devices/unregister:
     parameters:
       - $ref: "#/components/parameters/RequestIdHeader"
-      - name: token
-        in: path
-        required: true
-        description: FCM registration token (URL-encoded).
-        schema: { type: string, maxLength: 4096 }
-    delete:
+      - $ref: "#/components/parameters/AppVersionHeader"
+    post:
       tags: [me]
       operationId: unregisterDevice
       summary: Unregister an FCM token (sign-out)
+      description: The token travels in the body, never in a URL, so request logs never hold it (ADR 0032).
       x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceUnregistration" }
       responses:
         "204":
           description: Removed (also when it did not exist).
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
-      x-error-codes: [UNAUTHENTICATED]
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
 
   /v1/me/orders:
     parameters:
@@ -948,8 +952,11 @@ paths:
       operationId: sendRequest
       summary: Send a 60-second request to a nearby intent
       description: |
-        Item and share are snapshotted from my active intent. Max 3 pending outgoing, max 20 per hour.
-        If my intent is a group's find-more intent, acceptance adds the receiver to that group.
+        Platform and amount are snapshotted from my active intent; items are shared with the host inside the
+        group (ADR 0032). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`,
+        including blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 3 pending
+        outgoing; max 20 sends per rolling hour (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`). Expires after
+        60 s. If the target already hosts an open group with room (max 4), acceptance adds me to it.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -984,8 +991,9 @@ paths:
           REQUEST_ALREADY_PENDING,
           ALREADY_IN_GROUP,
           GROUP_FULL,
-          BLOCKED,
+          LEGAL_ACCEPTANCE_REQUIRED,
           ONBOARDING_INCOMPLETE,
+          APP_CHECK_FAILED,
           UNAUTHENTICATED,
         ]
     get:
@@ -1049,7 +1057,13 @@ paths:
       tags: [requests]
       operationId: acceptRequest
       summary: Accept (receiver)
-      description: Creates the group (or extends the find-more group), ends both intents, cancels other pending requests of everyone who joined.
+      description: |
+        Atomic. Both people must still have a live intent and not be in another group. If neither is in a group,
+        creates one (origin `match`): the person whose intent is `ordering` is host; two `need_item` intents start the
+        group as `host_needed`. If one of them hosts an open group with room, the other joins it (max 4). The joiner's
+        intent ends as `matched`; the host's `ordering` intent stays live while the group has room (ADR 0032). The
+        joiner's other pending requests (both directions) are cancelled with `group_joined`; when the group becomes
+        full, every pending request to the host is cancelled with `group_full`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -1071,8 +1085,11 @@ paths:
           REQUEST_EXPIRED,
           REQUEST_NOT_PENDING,
           TARGET_NOT_AVAILABLE,
+          INTENT_REQUIRED,
           ALREADY_IN_GROUP,
           GROUP_FULL,
+          LEGAL_ACCEPTANCE_REQUIRED,
+          ONBOARDING_INCOMPLETE,
           FORBIDDEN,
           NOT_FOUND,
           UNAUTHENTICATED,
@@ -2130,7 +2147,9 @@ paths:
         can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
         and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
         Seed intents sit at random distances (10–450 m) and bearings from the point. No circle is created in v1
-        (ADR 0031). `autoRespond` is accepted now and acted on from Phase 5.
+        (ADR 0031). With `autoRespond`, each seed user accepts or declines incoming requests after a random delay in
+        `[minDelayS, maxDelayS]` (accepting with probability `acceptRatio`). The settings live in server memory only and are
+        forgotten on restart or `DELETE /v1/dev/seed`.
       x-dev-only: true
       x-required-claim: admin
       requestBody:
@@ -2183,6 +2202,30 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-error-codes: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/dev/groups/{groupId}/close:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+      - $ref: "#/components/parameters/GroupId"
+    post:
+      tags: [dev]
+      operationId: devCloseGroup
+      summary: Close a group so its members can post again (dev only, until Phase 6 Leave)
+      description: |
+        Same mounting and claim rules as `/v1/dev/seed`: never exists on Render. Deletes the group, clears
+        `activeGroupId` for its members and ends the host's intent with the same side effects as stopping it
+        (nearby removal, its pending requests → `cancelled (intent_ended)`, owner `intent.updated`). No `group.updated`
+        is emitted: group rooms start in Phase 6 (ADR 0032).
+      x-dev-only: true
+      x-required-claim: admin
+      responses:
+        "204":
+          description: Closed (also when it no longer existed).
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-error-codes: [UNAUTHENTICATED, FORBIDDEN]
 
   /v1/admin/circles/{circleId}:
     parameters:
@@ -2972,6 +3015,12 @@ components:
             const: true,
             description: User confirms they are 18 or older.,
           }
+    DeviceUnregistration:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 4096 }
     DeviceRegistration:
       type: object
       additionalProperties: false
@@ -3332,13 +3381,33 @@ components:
     Request:
       type: object
       required:
-        [id, from, to, platform, item, distanceM, status, expiresAt, createdAt]
+        [
+          id,
+          from,
+          to,
+          fromMode,
+          toMode,
+          platform,
+          amountInr,
+          distanceM,
+          status,
+          expiresAt,
+          createdAt,
+        ]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
         from: { $ref: "#/components/schemas/PublicUser" }
         to: { $ref: "#/components/schemas/PublicUser" }
+        fromMode: { $ref: "#/components/schemas/IntentMode" }
+        toMode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        item: { $ref: "#/components/schemas/ItemSnapshot" }
+        amountInr:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 5000,
+            description: "Sender's amount, snapshotted from their intent (ADR 0032). Item names are shared in the group.",
+          }
         distanceM:
           {
             type: integer,
@@ -3399,8 +3468,10 @@ components:
             ratingDown: 0,
             verifiedCircleName: ABES Girls Hostel B,
           }
+        fromMode: need_item
+        toMode: ordering
         platform: blinkit
-        item: { name: Amul milk 500 ml, amountInr: 34 }
+        amountInr: 34
         distanceM: 30
         cartBeforeInr: 170
         cartAfterInr: 204
@@ -3490,7 +3561,6 @@ components:
           orderPlacedAt,
           hostNeededSince,
           closedAt,
-          readOnlyUntil,
         ]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
@@ -4102,8 +4172,10 @@ components:
           expiresAt,
           from,
           distanceM,
+          fromMode,
+          toMode,
           platform,
-          item,
+          amountInr,
           cartBeforeInr,
           cartAfterInr,
           overFreeDeliveryInr,
@@ -4114,8 +4186,10 @@ components:
         expiresAt: { type: string, format: date-time }
         from: { $ref: "#/components/schemas/PublicUser" }
         distanceM: { type: integer, minimum: 5, multipleOf: 5 }
+        fromMode: { $ref: "#/components/schemas/IntentMode" }
+        toMode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        item: { $ref: "#/components/schemas/ItemSnapshot" }
+        amountInr: { type: integer, minimum: 1, maximum: 5000 }
         cartBeforeInr: { type: [integer, "null"] }
         cartAfterInr: { type: [integer, "null"] }
         overFreeDeliveryInr: { type: [integer, "null"] }
@@ -4306,8 +4380,10 @@ components:
               verifiedCircleName: null,
             }
           distanceM: 30
+          fromMode: need_item
+          toMode: ordering
           platform: blinkit
-          item: { name: Amul milk 500 ml, amountInr: 30 }
+          amountInr: 30
           cartBeforeInr: 150
           cartAfterInr: 180
           overFreeDeliveryInr: null

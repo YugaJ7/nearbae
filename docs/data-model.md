@@ -83,9 +83,10 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | settings.theme | `ThemePreference` | yes | Default `system`; the app's local value is authoritative |
 | legal | `{ termsVersion: String, privacyVersion: String, acceptedAt: Date, ageConfirmedAt: Date }` | no until accepted | |
 | status | `UserStatus` | yes | Default `active` |
-| activeGroupId | ObjectId → groups | no | **Enforces one active group per user** (conditional update `{_id, activeGroupId: null}`) |
+| activeGroupId | ObjectId → groups | no | Default `null`. **Enforces one active group per user** (conditional update `{_id, activeGroupId: null}`, except an open group host with room accepting joiners, ADR 0032) |
 | moderation | `{ openReportCount: Int, hiddenFromNearby: Boolean }` | yes | `openReportCount` counts only **qualifying** open reports: distinct reporters who shared a group or a request with the target in the last 30 days (ADR 0025, anti-brigading). Hidden when `openReportCount >= 3`. When a report is actioned or dismissed the count is decremented (if it was qualifying) and `hiddenFromNearby` is cleared once the count is < 3, unless `status = suspended` |
-| lastNearbyPushAt | Date | no | Throttles the "someone nearby" push to 1 per 15 min |
+| lastNearbyPushAt | Date | no | Throttles the "someone nearby is ordering" push to max 1 per 15 min per receiver (ADR 0032); given back when the push reached no device |
+| requestLockSeq | Int | no | Bumped inside every request-send transaction for both users, so parallel sends serialise (threat model T13l) |
 | deletedAt | Date | no | Set on soft delete |
 | isSeed | Boolean | no | Dev seed users only (`ENABLE_DEV_ROUTES`) |
 
@@ -172,73 +173,83 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 **Retention:** at most 30 min per renewal (privacy policy: "Deleted 30 minutes after posting").
 
 ### 2.5 `requests`
+Constants: `REQUEST_TTL_MS = 60_000` (60 s), `MAX_PENDING_OUTGOING = 3`, `MAX_SENDS_PER_HOUR = 20` (`SEND_WINDOW_MS = 3_600_000`), `REQUEST_PURGE_AFTER_MS = 24 * 3_600_000` (24 h).
+
 | Field | Type | Req | Notes |
 |---|---|---|---|
 | fromUserId | ObjectId → users | yes | |
 | toUserId | ObjectId → users | yes | |
-| fromIntentId | ObjectId → intents | yes | Defines the "search session" for hiding declined/expired targets |
+| fromIntentId | ObjectId → intents | yes | Defines the sender's "search": targets declined/expired from it stay hidden from it |
 | toIntentId | ObjectId → intents | yes | |
-| groupId | ObjectId → groups | no | The group being extended (find-more), or the group created on accept |
+| fromMode | `IntentMode` | yes | Sender's intent mode snapshot (`need_item` \| `ordering`, ADR 0032) |
+| toMode | `IntentMode` | yes | Receiver's intent mode snapshot (`need_item` \| `ordering`, ADR 0032) |
 | platform | `Platform` | yes | Snapshot |
-| item | `{ name: String, amountInr: Int }` | yes | The requester's item and share, as a snapshot |
-| distanceM | Int (multiple of 5) | yes | Snapshot shown on the incoming screen |
-| status | `RequestStatus` | yes | |
-| cancelReason | `RequestCancelReason` | no | |
-| expiresAt | Date | yes | `createdAt + 60 s` |
-| respondedAt | Date | no | |
-| purgeAt | Date | yes | `expiresAt + 24 h`; reset to `respondedAt + 24 h` when resolved |
+| amountInr | Int ≥ 1 | yes | Sender's amount snapshot in whole rupees (ADR 0032: no item name) |
+| distanceM | Int ≥ 0 | yes | Snapshot shown on the incoming screen |
+| groupId | ObjectId → groups | no | Default `null`. The group being extended (find-more), or the group created on accept |
+| status | `RequestStatus` | yes | Default `pending` |
+| cancelReason | `RequestCancelReason` | no | Default `null` |
+| expiresAt | Date | yes | `createdAt + REQUEST_TTL_MS` (60 s) |
+| respondedAt | Date | no | Default `null` |
+| purgeAt | Date | yes | `expiresAt + REQUEST_PURGE_AFTER_MS` (24 h); reset to `respondedAt + 24 h` when resolved |
 
 **Indexes:**
 - `{toUserId: 1, status: 1}`: incoming list
-- `{fromUserId: 1, status: 1}`: the pending-outgoing limit of 3
-- `{fromUserId: 1, createdAt: -1}`: the 20 per hour throttle
+- `{fromUserId: 1, status: 1}`: the pending-outgoing limit of 3 (`MAX_PENDING_OUTGOING`)
+- `{fromUserId: 1, createdAt: -1}`: the 20 per hour throttle (`MAX_SENDS_PER_HOUR`)
 - `{fromIntentId: 1, status: 1}`: hidden targets for this search
-- `{fromUserId: 1, toUserId: 1}` **unique, partial `{status: "pending"}`**
-- `{purgeAt: 1}` **TTL**
+- `{toUserId: 1, toIntentId: 1, status: 1}`: incoming/pending requests for a target intent
+- `{status: 1, expiresAt: 1}`: expiry sweep
+- `{fromUserId: 1, toUserId: 1}` **unique, partial `{status: "pending"}`**: one pending request per ordered pair (the service also checks the reverse direction)
+- `{purgeAt: 1}` **TTL** `expireAfterSeconds: 0`
 
 **Size:** about 0.5 KB.
-**Retention:** at most 24 h after resolution, which is within the privacy policy's "48 h after the order closes".
+**Retention:** at most 24 h after expiry or resolution, which is within the privacy policy's "48 h after the order closes".
 
 ### 2.6 `groups`
+Constants: `MAX_GROUP_MEMBERS = 4`.
+
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| origin | `GroupOrigin` | yes | |
-| runId | ObjectId → runs | no | When `origin = run` |
+| origin | `GroupOrigin` (`match` \| `run`) | yes | |
+| runId | ObjectId → runs | no | *(Phase 6+ / v2)* When `origin = run` |
 | platform | `Platform` | yes | |
-| hostId | ObjectId → users | no | `null` while `host_needed` |
-| members | [Member] (≤ 4 active, ≤ 8 total incl. left) | yes | See below |
+| hostId | ObjectId → users | no | Default `null` (`null` while `host_needed`; orderer is default host, ADR 0032) |
+| hostUpiId | String ≤ 60 | no | Default `null`. **Pinned** from the host's profile when the host is set (creation, become-host); later profile edits do not change it. Returned only to current **active** members (ADR 0025) |
+| members | [Member] (≤ 4 active) | yes | See below |
+| activeCount | Int 0–4 | yes | Denormalised count of `state: "active"` members, used for the atomic max-4 (`MAX_GROUP_MEMBERS`) check |
 | status | `GroupStatus` | yes | |
-| closeReason | `GroupCloseReason` | no | |
-| meetingPoint | `{ label: String ≤ 60, note: String ≤ 120, setBy: ObjectId, setAt: Date }` | no | Public place as **text only**, no coordinates |
-| freeDeliveryThresholdInr | Int | no | Copied from the receiving intent when the group forms (ADR 0026) |
-| version | Int | yes | Starts at 1; `$inc` on every snapshot-visible change |
-| hostNeededSince | Date | no | |
-| orderPlacedAt | Date | no | |
-| remindersSent | Int 0–3 | yes | |
-| findMoreIntentId | ObjectId → intents | no | |
-| closedAt | Date | no | |
-| hostUpiId | String ≤ 60 | no | **Pinned** from the host's profile when the host is set (creation, become-host); later profile edits do not change it. Returned only to current **active** members (ADR 0025) |
-| purgeAt | Date | no | `closedAt + 48 h`; **absent while active**, so TTL ignores the document |
+| version | Int | yes | Default `1`; `$inc` on every snapshot-visible change |
+| freeDeliveryThresholdInr | Int | no | Default `null`. Copied from the receiving intent when the group forms (ADR 0026) |
+| hostNeededSince | Date | no | Default `null` |
+| findMoreIntentId | ObjectId → intents | no | Default `null` |
+| closeReason | `GroupCloseReason` | no | *(Phase 6+)* |
+| meetingPoint | `{ label: String ≤ 60, note: String ≤ 120, setBy: ObjectId, setAt: Date }` | no | *(Phase 6+)* Public place as **text only**, no coordinates |
+| orderPlacedAt | Date | no | *(Phase 6+)* |
+| remindersSent | Int 0–3 | no | *(Phase 6+)* |
+| closedAt | Date | no | *(Phase 6+)* |
+| purgeAt | Date | no | *(Phase 6+)* `closedAt + 48 h`; **absent while active**, so TTL ignores the document |
 
 `Member` sub-document:
 
 | Field | Type | Notes |
 |---|---|---|
 | userId | ObjectId → users | |
-| role | `MemberRole` | |
-| state | `MemberState` | Left members stay for refund reminders and the audit trail until purge |
-| item | `{ name: String ≤ 60, amountInr: Int }` | Joiner's item; the host may list their own |
-| shareInr | Int | What this joiner pays the host |
-| feeSavedInr | Int | Snapshot at join: the member's intent `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr` (ADR 0026) |
-| payment | `{ method: PaymentMethod?, status: PaymentStatus, sentAt?, confirmedAt? }` | Host: `not_applicable` |
-| itemUnavailable | Boolean | Set by the host |
-| receivedAt | Date? | |
-| joinedAt / leftAt | Date | |
+| role | `MemberRole` | `host` \| `joiner` |
+| state | `MemberState` | Default `active`. Left members stay for refund reminders and the audit trail until purge |
+| item | `{ name: String, amountInr: Int } \| null` | Default `null`; **`null` in Phase 5** (items are shared inside the group in Phase 6+, ADR 0032) |
+| shareInr | Int ≥ 0 | What this joiner pays the host |
+| feeSavedInr | Int ≥ 0 | Snapshot at join: the member's intent `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr` (ADR 0026) |
+| payment | `{ status: PaymentStatus }` | Host: `not_applicable` (`method`, `sentAt`, `confirmedAt` are Phase 6+) |
+| itemUnavailable | Boolean | Default `false` *(Phase 6+)* |
+| receivedAt | Date? | Default `null` *(Phase 6+)* |
+| joinedAt | Date | |
+| leftAt | Date? | Default `null` *(Phase 6+)* |
 
 **Indexes:**
 - `{"members.userId": 1, status: 1}`: "my active group" and the order list
-- `{status: 1, orderPlacedAt: 1}`: admin/ops queries for long-running ordered groups (no automatic close; ADR 0023)
-- `{purgeAt: 1}` **TTL**: a backup for the `group.purge` job
+- `{status: 1, orderPlacedAt: 1}` *(Phase 6+)*: admin/ops queries for long-running ordered groups (no automatic close; ADR 0023)
+- `{purgeAt: 1}` **TTL** *(Phase 6+)*: a backup for the `group.purge` job
 
 **Writes:** about 10–25 updates per group lifetime.
 **Size:** about 2.5 KB.
@@ -352,17 +363,25 @@ Writes are accepted only while the group is `closed` and not purged, and only be
 
 **Size:** about 0.4 KB.
 
-### 2.13 `deviceTokens`
-`userId`, `token` (String), `platform` (`DevicePlatform`), `appVersion` (String), `updatedAt`.
+### 2.13 `devices` *(was `deviceTokens` in the design)*
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| userId | ObjectId → users | yes | |
+| token | String ≤ 4096 | yes | `DEVICE_TOKEN_MAX_LENGTH = 4096` |
+| platform | `DevicePlatform` | yes | `android` \| `ios` |
+| appVersion | String | yes | Matches `/^\d+\.\d+\.\d+$/` (`APP_VERSION_PATTERN`) |
+| lastSeenAt | Date | yes | Updated on registration |
 
 **Indexes:**
-- `{token: 1}` unique
 - `{userId: 1}`
-- `{updatedAt: 1}` **TTL 60 days**. The app re-registers on every launch; FCM `UNREGISTERED` errors delete the row at once.
+- `{token: 1}` unique
+- `{lastSeenAt: 1}` **TTL 60 days** (`expireAfterSeconds: 5184000`, `DEVICE_TTL_SECONDS`). The app re-registers on every launch; FCM `UNREGISTERED` errors delete the row at once, and `POST /v1/me/devices/unregister` removes it on sign-out (ADR 0032).
 
 **Size:** about 0.3 KB.
 
 ### 2.14 `jobs`
+> **Phase 5 note:** Request expiry no longer uses the `jobs` collection — it runs via an in-process timer per pending request plus a 5 s sweeper backstop (`apps/server/src/requests/request-expiry.ts`); see `docs/state-machines.md` §7 and ADR 0032.
+
 | Field | Type | Notes |
 |---|---|---|
 | type | `JobType` | |
@@ -495,7 +514,7 @@ erDiagram
     users ||--o{ blocks : "blocks"
     users ||--o{ reports : "files / is target"
     users ||--o{ notifications : receives
-    users ||--o{ deviceTokens : registers
+    users ||--o{ devices : registers
 ```
 
 ## 4. Storage budget (512 MB free-cluster limit)
@@ -535,7 +554,7 @@ erDiagram
 | Data | Primary mechanism | Backup | When |
 |---|---|---|---|
 | Intent and its location | `$unset location` on the terminal transition (job `intent.expire` or API) | TTL `intents.expiresAt` + 10 min grace (backstop; the 15 s sweeper unsets the location at expiry) | location ≤ 30 min (+ sweeper lag); document ≤ 40 min |
-| Requests | — | TTL `requests.purgeAt` | resolved + 24 h |
+| Requests | — | TTL `requests.purgeAt` (`expireAfterSeconds: 0`) | expired or resolved + 24 h (`REQUEST_PURGE_AFTER_MS`) |
 | Group doc | `group.purge` job | TTL `groups.purgeAt` | close + 48 h |
 | Messages | `group.purge` job | TTL `messages.purgeAt` | close + 48 h |
 | Inbox rows derived from chat (`collapseKey = message:{groupId}`) | `group.purge` job | — (30-day inbox TTL as last resort) | close + 48 h |
@@ -547,7 +566,7 @@ erDiagram
 | Circle creations | — | TTL `circleCreations.createdAt` (24 h) | 24 h |
 | Runs | — | TTL `runs.purgeAt` | scheduled + 48 h |
 | Notifications | — | TTL `notifications.createdAt` (30 d) | 30 days |
-| Device tokens | FCM `UNREGISTERED` → delete; sign-out → delete | TTL `deviceTokens.updatedAt` (60 d) | |
+| Device tokens (`devices`) | FCM `UNREGISTERED` → delete; `POST /v1/me/devices/unregister` → delete | TTL `devices.lastSeenAt` (60 d, `DEVICE_TTL_SECONDS`) | |
 | Jobs | — | TTL `jobs.completedAt` (7 d) | |
 | Ratings | `account.purge` job | TTL `ratings.createdAt` (90 d, ADR 0019 #15) | |
 | Account (user, memberships, blocks, ratings, orderHistory, own reports, tokens, inbox) | Immediate soft delete + `account.purge` job | — | ≤ 7 days |

@@ -123,7 +123,7 @@ Every event payload uses the same envelope:
 
 ```ts
 interface RtEnvelope<T> {
-  eventId: string;   // UUID v7. The same id is used in the FCM data for the same domain event (§5.4)
+  eventId: string;   // UUID (v4 today). The same id is used in the FCM data for the same domain event (§5.4)
   v: 1;              // payload schema version. Only additive changes within v1
   sentAt: string;    // ISO-8601 server time. Used for countdown clock-skew correction
   data: T;
@@ -275,12 +275,14 @@ interface RequestIncoming {
   expiresAt: string;            // createdAt + 60 s. The countdown uses expiresAt − (sentAt-adjusted clock)
   from: PublicUser;
   distanceM: number;            // multiple of 5
+  fromMode: IntentMode;         // sender's intent mode
+  toMode: IntentMode;           // receiver's intent mode
   platform: Platform;
-  item: { name: string; amountInr: number };
+  amountInr: number;            // sender's amount; item names are shared in the group (ADR 0032)
   cartBeforeInr: number | null; // receiver's cartValueInr
-  cartAfterInr: number | null;  // cartBeforeInr + item.amountInr
+  cartAfterInr: number | null;  // cartBeforeInr + amountInr
   overFreeDeliveryInr: number | null; // > 0 when cartAfter crosses the receiver's own threshold; null if none set (ADR 0026)
-  groupId: string | null;       // set when the receiver's group is looking for more (find-more)
+  groupId: string | null;       // set when the receiver hosts an open group with room (joins it on accept, max 4)
 }
 ```
 
@@ -288,7 +290,7 @@ interface RequestIncoming {
 { "eventId": "…", "v": 1, "sentAt": "2026-12-08T21:15:00.000Z",
   "data": { "requestId": "6760…07", "expiresAt": "2026-12-08T21:16:00.000Z",
     "from": { "id": "675e…88", "name": "Kunal", "avatar": {"type":"preset","value":"p07"}, "ratingUp": 4, "ratingDown": 0, "verifiedCircleName": null },
-    "distanceM": 30, "platform": "blinkit", "item": { "name": "Amul milk 500 ml", "amountInr": 30 },
+    "distanceM": 30, "fromMode": "need_item", "toMode": "ordering", "platform": "blinkit", "amountInr": 30,
     "cartBeforeInr": 150, "cartAfterInr": 180, "overFreeDeliveryInr": 1, "groupId": null } }
 ```
 
@@ -296,7 +298,9 @@ interface RequestIncoming {
 - Channel `requests`.
 - Type `request_incoming`.
 - Route `/requests/incoming/{requestId}`.
-- Copy `notif_request_incoming_body`: "{name} wants to add 1 item ({amount}) to your order".
+- Copy `notif_request_incoming_body`: "{name} wants to add 1 item ({amount}) to your order" when `toMode` is
+  `ordering`; `notif_request_incoming_together_body`: "{name} wants to order together on {platform}" when both are
+  `need_item` (ADR 0032).
 - Data keys: `eventId`, `type`, `route`, `requestId`, `expiresAt`.
 - The app drops the notification tap if `expiresAt` has passed and shows the "Request expired" toast.
 
@@ -320,7 +324,7 @@ interface RequestUpdated {
 
 | status | Rooms | FCM (to) | Channel | Type | Route | Copy |
 |---|---|---|---|---|---|---|
-| `accepted` | sender, receiver | sender | `requests` | `request_accepted` | `/groups/{groupId}` (opens the match screen first if not yet seen) | `notif_request_accepted_body`: "Match found! Chat with {name} now" |
+| `accepted` | sender, receiver | sender | `requests` | `request_accepted` | `/match/{groupId}` (match screen; its "Open group" goes to `/groups/{groupId}`, a placeholder until Phase 6) | `notif_request_accepted_body`: "Match found! Chat with {name} now" |
 | `declined` | sender | sender | `requests` | `request_declined` | `/nearby` | `notif_request_declined_body`: "{name} couldn't take it. Still searching nearby…" |
 | `expired` | sender, receiver | sender | `requests` | `request_expired` | `/nearby` | same as declined (spec §14 uses one copy for both) |
 | `cancelled` | sender, receiver | **none** | — | — | — | the incoming screen closes over the socket, or on its next open |
@@ -328,8 +332,13 @@ interface RequestUpdated {
 **Client:**
 - `accepted` → play the match moment, then `GET /v1/groups/{groupId}`.
 - `declined` or `expired` → hide that person for this search, release one of the 3 pending slots, and haptic warning.
+  The server also sends the sender `nearby.changed` `removed` for that person (§3.1).
+- `cancelled` → release the slot (any reason). `group_joined` on an outgoing request means I joined a group
+  elsewhere, so every other outgoing request is cancelled too.
 
 ### 3.5 `group.updated`
+
+> **Phase 5 note (ADR 0032):** group rooms and `group.updated` start in Phase 6. In Phase 5 the match screen and the group placeholder read `GET /v1/groups/{groupId}`, and the dev-only close emits nothing to the group.
 
 **Room:** `group:{groupId}`. **Triggers:** every transition in [state-machines §3](state-machines.md#3-group) and [§4](state-machines.md#4-member-payment-per-joiner) that increments `version`, plus group creation (`version = 1`).
 
@@ -566,7 +575,7 @@ On every `connect` event, including the first and after a cold start or token re
 Requests run in parallel, and each is debounced to **at most one per 5 s** per resource, so reconnect storms during a cold start stay cheap.
 
 ### 5.4 Dedupe between socket and FCM
-- One domain event gets **one `eventId`** (UUID v7). It is used in the socket envelope **and** the FCM `data.eventId`.
+- One domain event gets **one `eventId`** (UUID; v4 today, see §3.0). It is used in the socket envelope **and** the FCM `data.eventId`.
 - The client keeps an in-memory LRU of the last **256** eventIds with a 10-minute TTL in the main isolate.
 - **Foreground FCM** (`FirebaseMessaging.onMessage`):
   - Android does not display notification messages while the app is in the foreground.
@@ -623,7 +632,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
   "android": {
     "priority": "HIGH",
     "ttl": "60s",
-    "collapseKey": "request",
+    "collapseKey": "request:6760…07",
     "notification": {
       "channelId": "requests", "icon": "ic_stat_nearbae", "color": "#2455C5", "visibility": "PRIVATE",
       "tag": "request:6760…07", "clickAction": "FLUTTER_NOTIFICATION_CLICK"
@@ -640,7 +649,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 | `v` | yes | Payload version, `"1"` |
 | `type` | yes | `NotificationType` (data-model §1) |
 | `route` | yes | In-app deep link (go_router path) |
-| `notificationId` | yes | Inbox row to mark read on open |
+| `notificationId` | when an inbox row exists (from Phase 8; absent in Phase 5) | Inbox row to mark read on open |
 | `groupId` / `requestId` / `runId` / `intentId` | when relevant | Target ids |
 | `expiresAt` | `request_incoming` | Drop a tap after expiry |
 
@@ -659,7 +668,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 - **Icon:** `ic_stat_nearbae`, copied from `brand/android/notification/drawable-*/` into `android/app/src/main/res/drawable-*/`. It is also declared as the default FCM icon in `AndroidManifest.xml` (`com.google.firebase.messaging.default_notification_icon`).
 - **Accent colour:** `#2455C5` (`default_notification_color`).
 - **Default channel:** `default_notification_channel_id` = `order_updates`.
-- **Lock-screen privacy (ADR 0025):** every push sets `android.notification.visibility = "PRIVATE"`, so on a secure lock screen Android shows only "Nearbae" with the content hidden. Notifications the **app** renders itself (foreground, via `flutter_local_notifications`) set an explicit public version with the generic text "New activity on Nearbae" (`notif_public_generic`). The §14 copy (names, distance, chat text) appears only in the private version after unlock.
+- **Lock-screen privacy (ADR 0025):** every push sets `android.notification.visibility = "PRIVATE"`, so on a secure lock screen Android shows only "Nearbae" with the content hidden. Notifications the **app** renders itself (foreground, via `flutter_local_notifications`) also set `NotificationVisibility.private`, so the secure lock screen shows only "Nearbae" and "Contents hidden" (flutter_local_notifications 23 cannot set a custom public version; `notif_public_generic` is reserved for when it can, ADR 0032). The §14 copy (names, distance, chat text) appears only in the private version after unlock.
 - **Size:** FCM rejects payloads over **4096 bytes**, so the server enforces:
   - title ≤ 80 chars;
   - body ≤ 200 chars (chat ≤ 100), truncated with `…`;
@@ -679,8 +688,9 @@ The server holds `apps/server/src/notifications/copy.en.ts`, keyed by the **same
 |---|---|---|
 | `notif_nearby_ordering_body` | §14 | {name} is ordering on {platform}, {distance} away. Need anything? |
 | `notif_request_incoming_body` | §14 | {name} wants to add 1 item ({amount}) to your order |
+| `notif_request_incoming_together_body` | **ADR 0032** | {name} wants to order together on {platform} |
 | `notif_request_accepted_body` | §14 | Match found! Chat with {name} now |
-| `notif_request_declined_body` | §14 | {name} couldn't take it. Still searching nearby… |
+| `notif_request_declined_body` | §14 | {name} couldn't take it. Still searching nearby… (also used for `request_expired`) |
 | `notif_payment_sent_body` | §14 | {name} paid {amount} |
 | `notif_order_placed_body` | §14 | {host} placed the order |
 | `notif_item_unavailable_body` | §14 | {item} is out of stock. Choose what to do |
