@@ -882,10 +882,10 @@ Future<LiveIntent?> _openIntentSheet(
     cubit.initForEdit(editing, savedLocation: savedLocation);
   } else if (postAgainFrom != null) {
     cubit
-      ..initForCreate(mode: postAgainFrom.mode, savedLocation: savedLocation)
+      ..initForCreate(savedLocation: savedLocation)
       ..setPlatform(postAgainFrom.platform)
-      ..setItemName(postAgainFrom.itemName)
-      ..setAmountInr(postAgainFrom.amountInr)
+      ..setCartValueInr(postAgainFrom.cartValueInr)
+      ..setFreeDeliveryGapInr(postAgainFrom.freeDeliveryGapInr)
       ..setRadiusM(postAgainFrom.radiusM);
   } else {
     cubit.initForCreate(savedLocation: savedLocation);

@@ -1800,6 +1800,188 @@
       }
     }
   },
+  "intent_sheet_cart_label": "Cart value",
+  "@intent_sheet_cart_label": {
+    "description": "Label above the cart-value field in the post sheet (ADR 0033)."
+  },
+  "intent_sheet_cart_hint": "e.g. 140",
+  "@intent_sheet_cart_hint": {
+    "description": "Hint in the cart-value field."
+  },
+  "intent_sheet_cart_error": "Enter your cart value (₹1–₹20,000).",
+  "@intent_sheet_cart_error": {
+    "description": "Error under the cart-value field."
+  },
+  "intent_sheet_cart_aside": "In your cart",
+  "@intent_sheet_cart_aside": {
+    "description": "Muted note right of the cart-value field."
+  },
+  "intent_sheet_gap_label": "Needed for free delivery",
+  "@intent_sheet_gap_label": {
+    "description": "Label above the field for the amount still needed to reach free delivery."
+  },
+  "intent_sheet_gap_hint": "e.g. 59",
+  "@intent_sheet_gap_hint": {
+    "description": "Hint in the needed-for-free-delivery field."
+  },
+  "intent_sheet_gap_error": "Enter an amount from ₹0 to ₹2,000.",
+  "@intent_sheet_gap_error": {
+    "description": "Error under the needed-for-free-delivery field."
+  },
+  "intent_sheet_gap_aside": "More to add",
+  "@intent_sheet_gap_aside": {
+    "description": "Muted note right of the needed-for-free-delivery field."
+  },
+  "intent_strip_cart_summary": "{platform} · cart {cart} · needs {gap}",
+  "@intent_strip_cart_summary": {
+    "description": "Live intent strip summary line.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      },
+      "cart": {
+        "type": "String",
+        "example": "₹80"
+      },
+      "gap": {
+        "type": "String",
+        "example": "₹20"
+      }
+    }
+  },
+  "nearby_person_cart": "Cart {amount}",
+  "@nearby_person_cart": {
+    "description": "Cart value of a nearby person or group.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹58"
+      }
+    }
+  },
+  "nearby_person_gap": "{amount} to free delivery",
+  "@nearby_person_gap": {
+    "description": "Amount a nearby person or group still needs for free delivery.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹58"
+      }
+    }
+  },
+  "nearby_person_gap_done": "Free delivery reached",
+  "@nearby_person_gap_done": {
+    "description": "Shown when a nearby person or group needs nothing more."
+  },
+  "nearby_person_closes_gap": "Closes your gap",
+  "@nearby_person_closes_gap": {
+    "description": "Badge on a nearby entry whose cart covers the amount you still need."
+  },
+  "nearby_group_name": "{name} + {count}",
+  "@nearby_group_name": {
+    "description": "Name of an open group on the radar and list: first member plus the number of others.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      },
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "nearby_group_members": "{count, plural, =1{1 person} other{{count} people}} in group",
+  "@nearby_group_members": {
+    "description": "Member count of an open group.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "nearby_group_join": "Join",
+  "@nearby_group_join": {
+    "description": "Button on an open group entry to join or ask to join it."
+  },
+  "nearby_group_semantic": "Group of {count} on {platform}, cart {amount}, about {meters} metres away",
+  "@nearby_group_semantic": {
+    "description": "Screen-reader label of an open group entry.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      },
+      "amount": {
+        "type": "String",
+        "example": "₹110"
+      },
+      "meters": {
+        "type": "int",
+        "example": "40"
+      }
+    }
+  },
+  "nearby_results_best_fit": "Best fit first",
+  "@nearby_results_best_fit": {
+    "description": "Sort note above the nearby list (entries that close your gap first)."
+  },
+  "requests_incoming_cart_body": "{name} wants to order together on {platform}. Their cart is {cart} and needs {gap} more.",
+  "@requests_incoming_cart_body": {
+    "description": "Body of an incoming request (ADR 0033).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      },
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      },
+      "cart": {
+        "type": "String",
+        "example": "₹80"
+      },
+      "gap": {
+        "type": "String",
+        "example": "₹20"
+      }
+    }
+  },
+  "requests_joined_group_toast": "You joined the group",
+  "@requests_joined_group_toast": {
+    "description": "Toast after joining a hostless group immediately."
+  },
+  "match_together_total": "Together {amount} on {platform}",
+  "@match_together_total": {
+    "description": "Combined cart line on the match screen.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹140"
+      },
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "match_member_cart": "Cart {amount}",
+  "@match_member_cart": {
+    "description": "Cart value of a member on the match screen.",
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "₹58"
+      }
+    }
+  },
   "group_placeholder_title": "Your group",
   "@group_placeholder_title": {
     "description": "Title on the Phase 5 group placeholder screen."

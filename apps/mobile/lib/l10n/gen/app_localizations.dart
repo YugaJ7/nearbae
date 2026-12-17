@@ -2292,6 +2292,148 @@ abstract class AppLocalizations {
   /// **'{count} thumbs up'**
   String match_member_rating_up_semantic(int count);
 
+  /// Label above the cart-value field in the post sheet (ADR 0033).
+  ///
+  /// In en, this message translates to:
+  /// **'Cart value'**
+  String get intent_sheet_cart_label;
+
+  /// Hint in the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 140'**
+  String get intent_sheet_cart_hint;
+
+  /// Error under the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your cart value (₹1–₹20,000).'**
+  String get intent_sheet_cart_error;
+
+  /// Muted note right of the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'In your cart'**
+  String get intent_sheet_cart_aside;
+
+  /// Label above the field for the amount still needed to reach free delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed for free delivery'**
+  String get intent_sheet_gap_label;
+
+  /// Hint in the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 59'**
+  String get intent_sheet_gap_hint;
+
+  /// Error under the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount from ₹0 to ₹2,000.'**
+  String get intent_sheet_gap_error;
+
+  /// Muted note right of the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'More to add'**
+  String get intent_sheet_gap_aside;
+
+  /// Live intent strip summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · cart {cart} · needs {gap}'**
+  String intent_strip_cart_summary(String platform, String cart, String gap);
+
+  /// Cart value of a nearby person or group.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart {amount}'**
+  String nearby_person_cart(String amount);
+
+  /// Amount a nearby person or group still needs for free delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to free delivery'**
+  String nearby_person_gap(String amount);
+
+  /// Shown when a nearby person or group needs nothing more.
+  ///
+  /// In en, this message translates to:
+  /// **'Free delivery reached'**
+  String get nearby_person_gap_done;
+
+  /// Badge on a nearby entry whose cart covers the amount you still need.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes your gap'**
+  String get nearby_person_closes_gap;
+
+  /// Name of an open group on the radar and list: first member plus the number of others.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} + {count}'**
+  String nearby_group_name(String name, int count);
+
+  /// Member count of an open group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} in group'**
+  String nearby_group_members(int count);
+
+  /// Button on an open group entry to join or ask to join it.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get nearby_group_join;
+
+  /// Screen-reader label of an open group entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Group of {count} on {platform}, cart {amount}, about {meters} metres away'**
+  String nearby_group_semantic(
+    int count,
+    String platform,
+    String amount,
+    int meters,
+  );
+
+  /// Sort note above the nearby list (entries that close your gap first).
+  ///
+  /// In en, this message translates to:
+  /// **'Best fit first'**
+  String get nearby_results_best_fit;
+
+  /// Body of an incoming request (ADR 0033).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to order together on {platform}. Their cart is {cart} and needs {gap} more.'**
+  String requests_incoming_cart_body(
+    String name,
+    String platform,
+    String cart,
+    String gap,
+  );
+
+  /// Toast after joining a hostless group immediately.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined the group'**
+  String get requests_joined_group_toast;
+
+  /// Combined cart line on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Together {amount} on {platform}'**
+  String match_together_total(String amount, String platform);
+
+  /// Cart value of a member on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart {amount}'**
+  String match_member_cart(String amount);
+
   /// Title on the Phase 5 group placeholder screen.
   ///
   /// In en, this message translates to:

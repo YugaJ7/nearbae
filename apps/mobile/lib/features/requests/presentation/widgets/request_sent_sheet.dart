@@ -143,9 +143,13 @@ class RequestSentSheet extends StatelessWidget {
                     value: formatPlatformName(l10n, request.platform),
                   ),
                   DetailRow(
-                    label: l10n.intent_sheet_amount_label,
-                    value: formatAmountInr(l10n, request.amountInr),
+                    label: l10n.intent_sheet_cart_label,
+                    value: formatAmountInr(l10n, request.fromCartValueInr),
                     isEmphasised: true,
+                  ),
+                  DetailRow(
+                    label: l10n.intent_sheet_gap_label,
+                    value: formatAmountInr(l10n, request.fromGapInr),
                   ),
                 ],
               ),

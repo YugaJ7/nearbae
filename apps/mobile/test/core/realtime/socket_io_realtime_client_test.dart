@@ -460,7 +460,13 @@ void main() {
           'op': 'added',
           'intentId': '675f000000000000000000a1',
           'person': <String, Object?>{
+            'kind': 'person',
             'intentId': '675f000000000000000000a1',
+            'platform': 'blinkit',
+            'cartValueInr': 120,
+            'freeDeliveryGapInr': 79,
+            'closesMyGap': true,
+            'distanceM': 25,
             'user': <String, Object?>{
               'id': '675e00000000000000000019',
               'name': 'Neha',
@@ -469,16 +475,12 @@ void main() {
               'ratingDown': 0,
               'verifiedCircleName': null,
             },
-            'mode': 'ordering',
-            'platform': 'blinkit',
-            'samePlatform': true,
-            'itemName': 'Maggi + Coke',
-            'amountInr': 60,
-            'cartValueInr': 120,
-            'freeDeliveryGapInr': 79,
-            'distanceM': 25,
             'landmark': 'Gate 2',
             'circleName': null,
+            'groupId': null,
+            'memberCount': null,
+            'memberFirstNames': <String>[],
+            'hasHost': false,
             'postedAt': '2026-12-08T21:14:02Z',
             'expiresAt': '2026-12-08T21:44:02Z',
           },
@@ -496,7 +498,7 @@ void main() {
       expect(events, hasLength(1));
       expect(events.single.eventId, '0193b7c2-0000-7000-8000-000000000001');
       expect(events.single.data.op, RtNearbyOp.added);
-      expect(events.single.data.person?.user.name, 'Neha');
+      expect(events.single.data.person?.user?.name, 'Neha');
 
       await sub.cancel();
     });
@@ -570,13 +572,9 @@ void main() {
             'verifiedCircleName': null,
           },
           'distanceM': 30,
-          'fromMode': 'need_item',
-          'toMode': 'ordering',
           'platform': 'blinkit',
-          'amountInr': 30,
-          'cartBeforeInr': 150,
-          'cartAfterInr': 180,
-          'overFreeDeliveryInr': 1,
+          'fromCartValueInr': 140,
+          'fromGapInr': 59,
           'groupId': null,
         },
       };
@@ -588,7 +586,8 @@ void main() {
       expect(events, hasLength(1));
       expect(events.single.data.requestId.value, '676000000000000000000007');
       expect(events.single.data.from.name, 'Kunal');
-      expect(events.single.data.amountInr, 30);
+      expect(events.single.data.fromCartValueInr, 140);
+      expect(events.single.data.fromGapInr, 59);
 
       await sub.cancel();
     });

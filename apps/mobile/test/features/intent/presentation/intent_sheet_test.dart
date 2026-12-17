@@ -25,10 +25,9 @@ const _freshPoint = GeoPoint(lat: 28.6331, lng: 77.4466);
 
 LiveIntent _sampleIntent() => LiveIntent(
   id: 'intent-1',
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Cold coffee',
-  amountInr: 58,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   status: IntentStatus.active,
   renewCount: 0,
@@ -69,10 +68,9 @@ void main() {
   setUpAll(() {
     registerFallbackValue(
       const IntentDraft(
-        mode: IntentMode.needItem,
         platform: DeliveryPlatform.blinkit,
-        itemName: 'x',
-        amountInr: 10,
+        cartValueInr: 140,
+        freeDeliveryGapInr: 59,
         radiusM: RadiusM.m50,
         location: _freshPoint,
       ),
@@ -126,15 +124,20 @@ void main() {
     await tester.pump();
     expect(cubit.state.platform, DeliveryPlatform.zepto);
 
+    // Mode chips and item field were removed (ADR 0033).
+    expect(find.text('Need an item'), findsNothing);
+    expect(find.text('I’m ordering'), findsNothing);
+    expect(find.text('ITEM'), findsNothing);
+
     // Distance/radius section was removed (ADR 0031 #16); default radius stays.
     expect(find.text('100 m'), findsNothing);
     expect(cubit.state.radiusM, RadiusM.m50);
 
-    expect(find.text('1 item'), findsOneWidget);
-    expect(find.text('Estimated amount'), findsOneWidget);
+    expect(find.text('In your cart'), findsOneWidget);
+    expect(find.text('More to add'), findsOneWidget);
 
-    await tester.enterText(find.byType(NbUnderlineField).at(0), 'Cold coffee');
-    await tester.enterText(find.byType(NbUnderlineField).at(1), '58');
+    await tester.enterText(find.byType(NbUnderlineField).at(0), '140');
+    await tester.enterText(find.byType(NbUnderlineField).at(1), '59');
     await tester.pump();
 
     await tester.ensureVisible(find.text('Find neighbours'));
@@ -145,18 +148,17 @@ void main() {
     expect(submitted, _sampleIntent());
   });
 
-  testWidgets('shows ordering-only fields and edit toggle when editing', (
+  testWidgets('shows edit title and move-location toggle when editing', (
     tester,
   ) async {
-    cubit.initForEdit(_sampleIntent().copyWith(mode: IntentMode.ordering));
+    cubit.initForEdit(_sampleIntent());
 
     await tester.pumpWidget(_wrapSheet(cubit: cubit));
     await tester.pumpAndSettle();
 
     expect(find.text('Edit your post'), findsOneWidget);
-    expect(find.text('CURRENT CART · OPTIONAL'), findsOneWidget);
-    expect(find.text('FREE DELIVERY AT · OPTIONAL'), findsOneWidget);
-    expect(find.text('DELIVERY FEE · OPTIONAL'), findsOneWidget);
+    expect(find.text('CART VALUE'), findsOneWidget);
+    expect(find.text('NEEDED FOR FREE DELIVERY'), findsOneWidget);
     expect(find.text('Update my location'), findsOneWidget);
     expect(find.text('Save changes'), findsOneWidget);
   });
@@ -168,14 +170,8 @@ void main() {
     await tester.tap(find.text('Find neighbours'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Enter what you need (up to 60 characters).'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('Enter an amount between ₹1 and ₹1,00,000.'),
-      findsOneWidget,
-    );
+    expect(find.text('Enter your cart value (₹1–₹20,000).'), findsOneWidget);
+    expect(find.text('Enter an amount from ₹0 to ₹2,000.'), findsOneWidget);
   });
 
   testWidgets('shows fixingLocation and submitting busy states', (
@@ -188,8 +184,8 @@ void main() {
     when(() => repo.create(any())).thenAnswer((_) => submitCompleter.future);
 
     cubit
-      ..setItemName('Cold coffee')
-      ..setAmountInr(58);
+      ..setCartValueInr(140)
+      ..setFreeDeliveryGapInr(59);
 
     await tester.pumpWidget(_wrapSheet(cubit: cubit));
     await tester.pump();
@@ -218,8 +214,8 @@ void main() {
     );
     cubit
       ..initForCreate(savedLocation: saved)
-      ..setItemName('Cold coffee')
-      ..setAmountInr(58);
+      ..setCartValueInr(140)
+      ..setFreeDeliveryGapInr(59);
     when(() => locationService.currentFix())
         .thenAnswer((_) async => const LocationTimeout());
 
@@ -247,8 +243,8 @@ void main() {
     var locSettingsOpened = false;
 
     cubit
-      ..setItemName('Cold coffee')
-      ..setAmountInr(58);
+      ..setCartValueInr(140)
+      ..setFreeDeliveryGapInr(59);
 
     when(() => locationService.currentFix())
         .thenAnswer((_) async => const LocationServiceOff());
@@ -289,8 +285,8 @@ void main() {
     tester,
   ) async {
     cubit
-      ..setItemName('Cold coffee')
-      ..setAmountInr(58);
+      ..setCartValueInr(140)
+      ..setFreeDeliveryGapInr(59);
     await tester.pumpWidget(_wrapSheet(cubit: cubit));
 
     for (final (failure, expectedText) in [
@@ -350,7 +346,7 @@ void main() {
   });
 
   testWidgets('fires onSubmitted when edit succeeds', (tester) async {
-    final updated = _sampleIntent().copyWith(itemName: 'Iced latte');
+    final updated = _sampleIntent().copyWith(cartValueInr: 180);
     when(() => repo.update(any(), any())).thenAnswer((_) async => Ok(updated));
 
     cubit.initForEdit(_sampleIntent());

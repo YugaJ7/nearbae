@@ -341,11 +341,12 @@ extension OutgoingRequestNoticePatterns on OutgoingRequestNotice {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OutgoingSlotsFullNotice value)?  slotsFull,TResult Function( OutgoingDeclinedNotice value)?  declined,TResult Function( OutgoingExpiredNotice value)?  expired,TResult Function( OutgoingFailureNotice value)?  failure,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( OutgoingSlotsFullNotice value)?  slotsFull,TResult Function( OutgoingJoinedGroupNotice value)?  joinedGroup,TResult Function( OutgoingDeclinedNotice value)?  declined,TResult Function( OutgoingExpiredNotice value)?  expired,TResult Function( OutgoingFailureNotice value)?  failure,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice() when slotsFull != null:
-return slotsFull(_that);case OutgoingDeclinedNotice() when declined != null:
+return slotsFull(_that);case OutgoingJoinedGroupNotice() when joinedGroup != null:
+return joinedGroup(_that);case OutgoingDeclinedNotice() when declined != null:
 return declined(_that);case OutgoingExpiredNotice() when expired != null:
 return expired(_that);case OutgoingFailureNotice() when failure != null:
 return failure(_that);case _:
@@ -366,11 +367,12 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OutgoingSlotsFullNotice value)  slotsFull,required TResult Function( OutgoingDeclinedNotice value)  declined,required TResult Function( OutgoingExpiredNotice value)  expired,required TResult Function( OutgoingFailureNotice value)  failure,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( OutgoingSlotsFullNotice value)  slotsFull,required TResult Function( OutgoingJoinedGroupNotice value)  joinedGroup,required TResult Function( OutgoingDeclinedNotice value)  declined,required TResult Function( OutgoingExpiredNotice value)  expired,required TResult Function( OutgoingFailureNotice value)  failure,}){
 final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice():
-return slotsFull(_that);case OutgoingDeclinedNotice():
+return slotsFull(_that);case OutgoingJoinedGroupNotice():
+return joinedGroup(_that);case OutgoingDeclinedNotice():
 return declined(_that);case OutgoingExpiredNotice():
 return expired(_that);case OutgoingFailureNotice():
 return failure(_that);}
@@ -387,11 +389,12 @@ return failure(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OutgoingSlotsFullNotice value)?  slotsFull,TResult? Function( OutgoingDeclinedNotice value)?  declined,TResult? Function( OutgoingExpiredNotice value)?  expired,TResult? Function( OutgoingFailureNotice value)?  failure,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( OutgoingSlotsFullNotice value)?  slotsFull,TResult? Function( OutgoingJoinedGroupNotice value)?  joinedGroup,TResult? Function( OutgoingDeclinedNotice value)?  declined,TResult? Function( OutgoingExpiredNotice value)?  expired,TResult? Function( OutgoingFailureNotice value)?  failure,}){
 final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice() when slotsFull != null:
-return slotsFull(_that);case OutgoingDeclinedNotice() when declined != null:
+return slotsFull(_that);case OutgoingJoinedGroupNotice() when joinedGroup != null:
+return joinedGroup(_that);case OutgoingDeclinedNotice() when declined != null:
 return declined(_that);case OutgoingExpiredNotice() when expired != null:
 return expired(_that);case OutgoingFailureNotice() when failure != null:
 return failure(_that);case _:
@@ -411,10 +414,11 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  slotsFull,TResult Function( String name)?  declined,TResult Function( String name)?  expired,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  slotsFull,TResult Function()?  joinedGroup,TResult Function( String name)?  declined,TResult Function( String name)?  expired,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice() when slotsFull != null:
-return slotsFull();case OutgoingDeclinedNotice() when declined != null:
+return slotsFull();case OutgoingJoinedGroupNotice() when joinedGroup != null:
+return joinedGroup();case OutgoingDeclinedNotice() when declined != null:
 return declined(_that.name);case OutgoingExpiredNotice() when expired != null:
 return expired(_that.name);case OutgoingFailureNotice() when failure != null:
 return failure(_that.failure);case _:
@@ -435,10 +439,11 @@ return failure(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  slotsFull,required TResult Function( String name)  declined,required TResult Function( String name)  expired,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  slotsFull,required TResult Function()  joinedGroup,required TResult Function( String name)  declined,required TResult Function( String name)  expired,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice():
-return slotsFull();case OutgoingDeclinedNotice():
+return slotsFull();case OutgoingJoinedGroupNotice():
+return joinedGroup();case OutgoingDeclinedNotice():
 return declined(_that.name);case OutgoingExpiredNotice():
 return expired(_that.name);case OutgoingFailureNotice():
 return failure(_that.failure);}
@@ -455,10 +460,11 @@ return failure(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  slotsFull,TResult? Function( String name)?  declined,TResult? Function( String name)?  expired,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  slotsFull,TResult? Function()?  joinedGroup,TResult? Function( String name)?  declined,TResult? Function( String name)?  expired,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
 switch (_that) {
 case OutgoingSlotsFullNotice() when slotsFull != null:
-return slotsFull();case OutgoingDeclinedNotice() when declined != null:
+return slotsFull();case OutgoingJoinedGroupNotice() when joinedGroup != null:
+return joinedGroup();case OutgoingDeclinedNotice() when declined != null:
 return declined(_that.name);case OutgoingExpiredNotice() when expired != null:
 return expired(_that.name);case OutgoingFailureNotice() when failure != null:
 return failure(_that.failure);case _:
@@ -493,6 +499,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
     return 'OutgoingRequestNotice.slotsFull()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class OutgoingJoinedGroupNotice implements OutgoingRequestNotice {
+  const OutgoingJoinedGroupNotice();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is OutgoingJoinedGroupNotice);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'OutgoingRequestNotice.joinedGroup()';
 }
 
 

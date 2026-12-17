@@ -16,10 +16,10 @@ final _expiresAt = DateTime.utc(2026, 12, 14, 10, 30);
 
 api.Intent _myApiIntent() => api.Intent(
   id: const api.ObjectId('507f1f77bcf86cd799439001'),
-  mode: api.IntentMode.needItem,
+  groupId: null,
   platform: api.Platform.blinkit,
-  itemName: 'Milk',
-  amountInr: const api.Inr(34),
+  cartValueInr: 120,
+  freeDeliveryGapInr: 79,
   radiusM: api.RadiusM.field100,
   status: api.IntentStatus.active,
   renewCount: 0,
@@ -30,6 +30,7 @@ api.Intent _myApiIntent() => api.Intent(
 api.NearbyPerson _apiNearbyPerson({
   api.Platform platform = api.Platform.blinkit,
 }) => api.NearbyPerson(
+  kind: api.NearbyPersonKind.person,
   intentId: const api.ObjectId('507f1f77bcf86cd799439011'),
   user: const api.PublicUser(
     id: api.ObjectId('507f1f77bcf86cd799439099'),
@@ -39,16 +40,17 @@ api.NearbyPerson _apiNearbyPerson({
     ratingDown: 0,
     verifiedCircleName: null,
   ),
-  mode: api.IntentMode.ordering,
   platform: platform,
-  samePlatform: true,
-  itemName: 'Bread',
-  amountInr: const api.Inr(45),
   cartValueInr: 140,
   freeDeliveryGapInr: 59,
+  closesMyGap: true,
   distanceM: 45,
   landmark: null,
   circleName: null,
+  groupId: null,
+  memberCount: null,
+  memberFirstNames: const [],
+  hasHost: false,
   postedAt: _createdAt,
   expiresAt: _expiresAt,
 );

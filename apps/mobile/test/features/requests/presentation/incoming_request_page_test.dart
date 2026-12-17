@@ -20,7 +20,7 @@ class _MockRequestsRepository extends Mock implements RequestsRepository;
 
 class _MockRealtimeClient extends Mock implements RealtimeClient;
 
-JoinRequest _sampleIncoming({IntentMode toMode = IntentMode.ordering}) {
+JoinRequest _sampleIncoming() {
   final now = DateTime.utc(2026, 12, 16, 18);
   return JoinRequest(
     id: 'req-1',
@@ -32,14 +32,10 @@ JoinRequest _sampleIncoming({IntentMode toMode = IntentMode.ordering}) {
       verifiedCircleName: 'Hostel C',
     ),
     to: const RequestUser(id: 'me', name: 'Riya', ratingUp: 10, ratingDown: 0),
-    fromMode: IntentMode.needItem,
-    toMode: toMode,
     platform: DeliveryPlatform.blinkit,
-    amountInr: 58,
+    fromCartValueInr: 140,
+    fromGapInr: 59,
     distanceM: 28,
-    cartBeforeInr: toMode == IntentMode.ordering ? 160 : null,
-    cartAfterInr: toMode == IntentMode.ordering ? 218 : null,
-    overFreeDeliveryInr: toMode == IntentMode.ordering ? 19 : null,
     status: RequestStatus.pending,
     expiresAt: now.add(const Duration(seconds: 43)),
     createdAt: now,
@@ -117,9 +113,14 @@ void main() {
 
     expect(find.text('00:43'), findsOneWidget);
     expect(find.text('Aman'), findsOneWidget);
-    expect(find.text('₹58'), findsOneWidget);
-    expect(find.text('Your cart: ₹160 → ₹218'), findsOneWidget);
-    expect(find.text('₹19 over free delivery'), findsOneWidget);
+    expect(find.text('₹140'), findsOneWidget);
+    expect(
+      find.text(
+        'Aman wants to order together on Blinkit. '
+        'Their cart is ₹140 and needs ₹59 more.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Accept'));
     await tester.pump();
@@ -128,14 +129,12 @@ void main() {
     expect(find.text('match:grp-7'), findsOneWidget);
   });
 
-  testWidgets('renders together body for need_item and navigates on Decline', (
-    tester,
-  ) async {
+  testWidgets('navigates to nearby on Decline', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
-    final req = _sampleIncoming(toMode: IntentMode.needItem);
+    final req = _sampleIncoming();
     when(() => repo.getRequest('req-1')).thenAnswer((_) async => Ok(req));
     when(() => repo.declineRequest('req-1')).thenAnswer((_) async => Ok(req));
 
@@ -153,7 +152,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(
-      find.text('Aman wants to order together on Blinkit'),
+      find.text(
+        'Aman wants to order together on Blinkit. '
+        'Their cart is ₹140 and needs ₹59 more.',
+      ),
       findsOneWidget,
     );
 

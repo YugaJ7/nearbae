@@ -60,11 +60,9 @@ sealed class IntentSheetStatus with _$IntentSheetStatus {
 
   /// Client-side form validation failed.
   const factory IntentSheetStatus.invalid({
-    @Default(false) bool itemNameInvalid,
-    @Default(false) bool amountInvalid,
     @Default(false) bool cartValueInvalid,
-    @Default(false) bool thresholdInvalid,
-    @Default(false) bool deliveryFeeInvalid,
+    @Default(false) bool freeDeliveryGapInvalid,
+    @Default(false) bool landmarkInvalid,
   }) = IntentSheetInvalid;
 
   /// Acquiring a fresh device location fix.
@@ -113,13 +111,9 @@ sealed class IntentSheetStatus with _$IntentSheetStatus {
 abstract class IntentSheetState with _$IntentSheetState {
   /// Creates an [IntentSheetState].
   const factory IntentSheetState({
-    @Default(IntentMode.needItem) IntentMode mode,
     @Default(DeliveryPlatform.blinkit) DeliveryPlatform platform,
-    @Default('') String itemName,
-    int? amountInr,
     int? cartValueInr,
-    int? freeDeliveryThresholdInr,
-    int? deliveryFeeInr,
+    int? freeDeliveryGapInr,
     @Default('') String landmark,
     @Default(RadiusM.m50) RadiusM radiusM,
     String? editingIntentId,
@@ -135,7 +129,7 @@ abstract class IntentSheetState with _$IntentSheetState {
 
   @override
   String toString() =>
-      'IntentSheetState(mode: $mode, platform: $platform, '
+      'IntentSheetState(platform: $platform, '
       'isEditing: $isEditing, moveLocation: $moveLocation, '
       'hasSavedLocation: ${savedLocation != null}, '
       'status: ${status.runtimeType})';
@@ -166,17 +160,20 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
   /// Maximum time to wait for a fresh device location fix.
   static const Duration defaultFixTimeout = Duration(seconds: 10);
 
-  /// Minimum allowed item name length after trimming.
-  static const int minItemNameLength = 1;
+  /// Minimum allowed cart value in INR.
+  static const int minCartValueInr = 1;
 
-  /// Maximum allowed item name length after trimming.
-  static const int maxItemNameLength = 60;
+  /// Maximum allowed cart value in INR.
+  static const int maxCartValueInr = 20000;
 
-  /// Minimum allowed item amount in INR.
-  static const int minAmountInr = 1;
+  /// Minimum allowed free-delivery gap in INR.
+  static const int minFreeDeliveryGapInr = 0;
 
-  /// Maximum allowed item amount in INR.
-  static const int maxAmountInr = 100000;
+  /// Maximum allowed free-delivery gap in INR.
+  static const int maxFreeDeliveryGapInr = 2000;
+
+  /// Maximum allowed landmark length after trimming.
+  static const int maxLandmarkLength = 80;
 
   final IntentRepository _intentRepository;
   final LocationService _locationService;
@@ -185,13 +182,9 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
   bool _inFlight = false;
 
   /// Initializes the sheet for creating a new intent.
-  void initForCreate({
-    IntentMode mode = IntentMode.needItem,
-    SavedLocation? savedLocation,
-  }) {
+  void initForCreate({SavedLocation? savedLocation}) {
     emit(
       IntentSheetState(
-        mode: mode,
         savedLocation: savedLocation,
         landmark: savedLocation?.landmark ?? '',
       ),
@@ -202,13 +195,9 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
   void initForEdit(LiveIntent intent, {SavedLocation? savedLocation}) {
     emit(
       IntentSheetState(
-        mode: intent.mode,
         platform: intent.platform,
-        itemName: intent.itemName,
-        amountInr: intent.amountInr,
         cartValueInr: intent.cartValueInr,
-        freeDeliveryThresholdInr: intent.freeDeliveryThresholdInr,
-        deliveryFeeInr: intent.deliveryFeeInr,
+        freeDeliveryGapInr: intent.freeDeliveryGapInr,
         landmark: intent.landmark ?? '',
         radiusM: intent.radiusM,
         editingIntentId: intent.id,
@@ -216,11 +205,6 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
       ),
     );
   }
-
-  /// Updates the intent mode.
-  void setMode(IntentMode mode) => emit(
-    state.copyWith(mode: mode, status: const IntentSheetStatus.editing()),
-  );
 
   /// Updates the delivery platform.
   void setPlatform(DeliveryPlatform platform) => emit(
@@ -230,23 +214,7 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
     ),
   );
 
-  /// Updates the item name.
-  void setItemName(String itemName) => emit(
-    state.copyWith(
-      itemName: itemName,
-      status: const IntentSheetStatus.editing(),
-    ),
-  );
-
-  /// Updates the item amount in INR.
-  void setAmountInr(int? amountInr) => emit(
-    state.copyWith(
-      amountInr: amountInr,
-      status: const IntentSheetStatus.editing(),
-    ),
-  );
-
-  /// Updates the optional cart value in INR.
+  /// Updates the cart value in INR.
   void setCartValueInr(int? cartValueInr) => emit(
     state.copyWith(
       cartValueInr: cartValueInr,
@@ -254,18 +222,10 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
     ),
   );
 
-  /// Updates the optional free-delivery threshold in INR.
-  void setFreeDeliveryThresholdInr(int? thresholdInr) => emit(
+  /// Updates the amount still needed for free delivery in INR.
+  void setFreeDeliveryGapInr(int? freeDeliveryGapInr) => emit(
     state.copyWith(
-      freeDeliveryThresholdInr: thresholdInr,
-      status: const IntentSheetStatus.editing(),
-    ),
-  );
-
-  /// Updates the optional delivery fee in INR.
-  void setDeliveryFeeInr(int? feeInr) => emit(
-    state.copyWith(
-      deliveryFeeInr: feeInr,
+      freeDeliveryGapInr: freeDeliveryGapInr,
       status: const IntentSheetStatus.editing(),
     ),
   );
@@ -323,13 +283,9 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
     emit(
       const IntentSheetState(status: IntentSheetStatus.fixingLocation())
           .copyWith(
-            mode: state.mode,
             platform: state.platform,
-            itemName: state.itemName,
-            amountInr: state.amountInr,
             cartValueInr: state.cartValueInr,
-            freeDeliveryThresholdInr: state.freeDeliveryThresholdInr,
-            deliveryFeeInr: state.deliveryFeeInr,
+            freeDeliveryGapInr: state.freeDeliveryGapInr,
             landmark: state.landmark,
             radiusM: state.radiusM,
             editingIntentId: state.editingIntentId,
@@ -399,34 +355,25 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
   }
 
   bool _validateAndEmit() {
-    final trimmedName = state.itemName.trim();
-    final itemNameInvalid =
-        trimmedName.length < minItemNameLength ||
-        trimmedName.length > maxItemNameLength;
-    final amount = state.amountInr;
-    final amountInvalid =
-        amount == null || amount < minAmountInr || amount > maxAmountInr;
+    final cartValue = state.cartValueInr;
     final cartValueInvalid =
-        state.cartValueInr != null && state.cartValueInr! < 0;
-    final thresholdInvalid =
-        state.freeDeliveryThresholdInr != null &&
-        state.freeDeliveryThresholdInr! < 0;
-    final deliveryFeeInvalid =
-        state.deliveryFeeInr != null && state.deliveryFeeInr! < 0;
+        cartValue == null ||
+        cartValue < minCartValueInr ||
+        cartValue > maxCartValueInr;
+    final gap = state.freeDeliveryGapInr;
+    final freeDeliveryGapInvalid =
+        gap == null ||
+        gap < minFreeDeliveryGapInr ||
+        gap > maxFreeDeliveryGapInr;
+    final landmarkInvalid = state.landmark.trim().length > maxLandmarkLength;
 
-    if (itemNameInvalid ||
-        amountInvalid ||
-        cartValueInvalid ||
-        thresholdInvalid ||
-        deliveryFeeInvalid) {
+    if (cartValueInvalid || freeDeliveryGapInvalid || landmarkInvalid) {
       emit(
         state.copyWith(
           status: IntentSheetStatus.invalid(
-            itemNameInvalid: itemNameInvalid,
-            amountInvalid: amountInvalid,
             cartValueInvalid: cartValueInvalid,
-            thresholdInvalid: thresholdInvalid,
-            deliveryFeeInvalid: deliveryFeeInvalid,
+            freeDeliveryGapInvalid: freeDeliveryGapInvalid,
+            landmarkInvalid: landmarkInvalid,
           ),
         ),
       );
@@ -486,13 +433,9 @@ final class IntentSheetCubit extends Cubit<IntentSheetState> {
               ? fallbackLandmark.trim()
               : null);
     return IntentDraft(
-      mode: state.mode,
       platform: state.platform,
-      itemName: state.itemName.trim(),
-      amountInr: state.amountInr!,
-      cartValueInr: state.cartValueInr,
-      freeDeliveryThresholdInr: state.freeDeliveryThresholdInr,
-      deliveryFeeInr: state.deliveryFeeInr,
+      cartValueInr: state.cartValueInr!,
+      freeDeliveryGapInr: state.freeDeliveryGapInr!,
       radiusM: state.radiusM,
       location: point,
       landmark: effectiveLandmark,

@@ -1295,6 +1295,106 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get intent_sheet_cart_label => 'Cart value';
+
+  @override
+  String get intent_sheet_cart_hint => 'e.g. 140';
+
+  @override
+  String get intent_sheet_cart_error => 'Enter your cart value (₹1–₹20,000).';
+
+  @override
+  String get intent_sheet_cart_aside => 'In your cart';
+
+  @override
+  String get intent_sheet_gap_label => 'Needed for free delivery';
+
+  @override
+  String get intent_sheet_gap_hint => 'e.g. 59';
+
+  @override
+  String get intent_sheet_gap_error => 'Enter an amount from ₹0 to ₹2,000.';
+
+  @override
+  String get intent_sheet_gap_aside => 'More to add';
+
+  @override
+  String intent_strip_cart_summary(String platform, String cart, String gap) {
+    return '$platform · cart $cart · needs $gap';
+  }
+
+  @override
+  String nearby_person_cart(String amount) {
+    return 'Cart $amount';
+  }
+
+  @override
+  String nearby_person_gap(String amount) {
+    return '$amount to free delivery';
+  }
+
+  @override
+  String get nearby_person_gap_done => 'Free delivery reached';
+
+  @override
+  String get nearby_person_closes_gap => 'Closes your gap';
+
+  @override
+  String nearby_group_name(String name, int count) {
+    return '$name + $count';
+  }
+
+  @override
+  String nearby_group_members(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0 in group';
+  }
+
+  @override
+  String get nearby_group_join => 'Join';
+
+  @override
+  String nearby_group_semantic(
+    int count,
+    String platform,
+    String amount,
+    int meters,
+  ) {
+    return 'Group of $count on $platform, cart $amount, about $meters metres away';
+  }
+
+  @override
+  String get nearby_results_best_fit => 'Best fit first';
+
+  @override
+  String requests_incoming_cart_body(
+    String name,
+    String platform,
+    String cart,
+    String gap,
+  ) {
+    return '$name wants to order together on $platform. Their cart is $cart and needs $gap more.';
+  }
+
+  @override
+  String get requests_joined_group_toast => 'You joined the group';
+
+  @override
+  String match_together_total(String amount, String platform) {
+    return 'Together $amount on $platform';
+  }
+
+  @override
+  String match_member_cart(String amount) {
+    return 'Cart $amount';
+  }
+
+  @override
   String get group_placeholder_title => 'Your group';
 
   @override

@@ -24,19 +24,17 @@ api.Request _apiRequest({
   String id = 'req-1',
   api.RequestStatus status = api.RequestStatus.pending,
   String? groupId,
+  bool joinedImmediately = false,
 }) => api.Request(
   id: api.ObjectId(id),
   from: _apiUser('u1', 'Aman', circle: 'Hostel C'),
   to: _apiUser('u2', 'Riya'),
-  fromMode: api.IntentMode.needItem,
-  toMode: api.IntentMode.ordering,
   platform: api.Platform.blinkit,
-  amountInr: 58,
+  fromCartValueInr: 140,
+  fromGapInr: 59,
   distanceM: 30,
-  cartBeforeInr: 160,
-  cartAfterInr: 218,
-  overFreeDeliveryInr: 19,
   groupId: groupId != null ? api.ObjectId(groupId) : null,
+  joinedImmediately: joinedImmediately,
   status: status,
   expiresAt: DateTime.utc(2026, 12, 16, 18, 1),
   createdAt: DateTime.utc(2026, 12, 16, 18),
@@ -98,8 +96,9 @@ void main() {
     expect(req.from.name, 'Aman');
     expect(req.from.verifiedCircleName, 'Hostel C');
     expect(req.platform, DeliveryPlatform.blinkit);
-    expect(req.amountInr, 58);
-    expect(req.overFreeDeliveryInr, 19);
+    expect(req.fromCartValueInr, 140);
+    expect(req.fromGapInr, 59);
+    expect(req.joinedImmediately, isFalse);
   });
 
   test('listPending passes direction and pending status', () async {

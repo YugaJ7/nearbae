@@ -41,6 +41,9 @@ sealed class OutgoingRequestNotice with _$OutgoingRequestNotice {
   /// User already has 3 pending outgoing requests.
   const factory OutgoingRequestNotice.slotsFull() = OutgoingSlotsFullNotice;
 
+  /// Request joined a hostless group immediately without waiting.
+  const factory OutgoingRequestNotice.joinedGroup() = OutgoingJoinedGroupNotice;
+
   /// Receiver declined the request.
   const factory OutgoingRequestNotice.declined({required String name}) =
       OutgoingDeclinedNotice;
@@ -163,6 +166,21 @@ final class OutgoingRequestsCubit extends Cubit<OutgoingRequestsState> {
 
     switch (result) {
       case Ok(:final value):
+        if (value.status == RequestStatus.accepted) {
+          _noticeSeq++;
+          emit(
+            state.copyWith(
+              isSending: false,
+              pending: const [],
+              activeSheetRequestId: null,
+              matchedGroupId: value.groupId,
+              notice: const OutgoingRequestNotice.joinedGroup(),
+              showRequestEnded: false,
+            ),
+          );
+          _syncTimer();
+          return;
+        }
         final remaining = _remainingFor(value, _now());
         final updated = [
           for (final entry in state.pending)

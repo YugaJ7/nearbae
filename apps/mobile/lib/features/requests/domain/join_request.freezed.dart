@@ -294,7 +294,7 @@ as String?,
 /// @nodoc
 mixin _$JoinRequest {
 
- String get id; RequestUser get from; RequestUser get to; IntentMode get fromMode; DeliveryPlatform get platform; IntentMode get toMode; int get amountInr; int get distanceM; RequestStatus get status; DateTime get expiresAt; DateTime get createdAt; int? get cartBeforeInr; int? get cartAfterInr; int? get overFreeDeliveryInr; String? get groupId; RequestCancelReason? get cancelReason; Duration get clockSkew;
+ String get id; RequestUser get from; RequestUser get to; DeliveryPlatform get platform; int get fromCartValueInr; int get fromGapInr; int get distanceM; RequestStatus get status; DateTime get expiresAt; DateTime get createdAt; String? get groupId; bool get joinedImmediately; RequestCancelReason? get cancelReason; Duration get clockSkew;
 /// Create a copy of JoinRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -306,20 +306,20 @@ $JoinRequestCopyWith<JoinRequest> get copyWith => _$JoinRequestCopyWithImpl<Join
 @override
 bool operator ==(Object other) {
   final _this = this as JoinRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JoinRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.to, _this.to) || other.to == _this.to)&&(identical(other.fromMode, _this.fromMode) || other.fromMode == _this.fromMode)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.toMode, _this.toMode) || other.toMode == _this.toMode)&&(identical(other.amountInr, _this.amountInr) || other.amountInr == _this.amountInr)&&(identical(other.distanceM, _this.distanceM) || other.distanceM == _this.distanceM)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.cartBeforeInr, _this.cartBeforeInr) || other.cartBeforeInr == _this.cartBeforeInr)&&(identical(other.cartAfterInr, _this.cartAfterInr) || other.cartAfterInr == _this.cartAfterInr)&&(identical(other.overFreeDeliveryInr, _this.overFreeDeliveryInr) || other.overFreeDeliveryInr == _this.overFreeDeliveryInr)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.cancelReason, _this.cancelReason) || other.cancelReason == _this.cancelReason)&&(identical(other.clockSkew, _this.clockSkew) || other.clockSkew == _this.clockSkew));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JoinRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.to, _this.to) || other.to == _this.to)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.fromCartValueInr, _this.fromCartValueInr) || other.fromCartValueInr == _this.fromCartValueInr)&&(identical(other.fromGapInr, _this.fromGapInr) || other.fromGapInr == _this.fromGapInr)&&(identical(other.distanceM, _this.distanceM) || other.distanceM == _this.distanceM)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&(identical(other.joinedImmediately, _this.joinedImmediately) || other.joinedImmediately == _this.joinedImmediately)&&(identical(other.cancelReason, _this.cancelReason) || other.cancelReason == _this.cancelReason)&&(identical(other.clockSkew, _this.clockSkew) || other.clockSkew == _this.clockSkew));
 }
 
 
 @override
 int get hashCode {
   final _this = this as JoinRequest;
-  return Object.hash(runtimeType,_this.id,_this.from,_this.to,_this.fromMode,_this.platform,_this.toMode,_this.amountInr,_this.distanceM,_this.status,_this.expiresAt,_this.createdAt,_this.cartBeforeInr,_this.cartAfterInr,_this.overFreeDeliveryInr,_this.groupId,_this.cancelReason,_this.clockSkew);
+  return Object.hash(runtimeType,_this.id,_this.from,_this.to,_this.platform,_this.fromCartValueInr,_this.fromGapInr,_this.distanceM,_this.status,_this.expiresAt,_this.createdAt,_this.groupId,_this.joinedImmediately,_this.cancelReason,_this.clockSkew);
 }
 
 @override
 String toString() {
   final _this = this as JoinRequest;
-  return 'JoinRequest(id: ${_this.id}, from: ${_this.from}, to: ${_this.to}, fromMode: ${_this.fromMode}, platform: ${_this.platform}, toMode: ${_this.toMode}, amountInr: ${_this.amountInr}, distanceM: ${_this.distanceM}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt}, cartBeforeInr: ${_this.cartBeforeInr}, cartAfterInr: ${_this.cartAfterInr}, overFreeDeliveryInr: ${_this.overFreeDeliveryInr}, groupId: ${_this.groupId}, cancelReason: ${_this.cancelReason}, clockSkew: ${_this.clockSkew})';
+  return 'JoinRequest(id: ${_this.id}, from: ${_this.from}, to: ${_this.to}, platform: ${_this.platform}, fromCartValueInr: ${_this.fromCartValueInr}, fromGapInr: ${_this.fromGapInr}, distanceM: ${_this.distanceM}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt}, groupId: ${_this.groupId}, joinedImmediately: ${_this.joinedImmediately}, cancelReason: ${_this.cancelReason}, clockSkew: ${_this.clockSkew})';
 }
 
 
@@ -330,7 +330,7 @@ abstract mixin class $JoinRequestCopyWith<$Res>  {
   factory $JoinRequestCopyWith(JoinRequest value, $Res Function(JoinRequest) _then) = _$JoinRequestCopyWithImpl;
 @useResult
 $Res call({
- String id, RequestUser from, RequestUser to, IntentMode fromMode, DeliveryPlatform platform, IntentMode toMode, int amountInr, int distanceM, RequestStatus status, DateTime expiresAt, DateTime createdAt, int? cartBeforeInr, int? cartAfterInr, int? overFreeDeliveryInr, String? groupId, RequestCancelReason? cancelReason, Duration clockSkew
+ String id, RequestUser from, RequestUser to, DeliveryPlatform platform, int fromCartValueInr, int fromGapInr, int distanceM, RequestStatus status, DateTime expiresAt, DateTime createdAt, String? groupId, bool joinedImmediately, RequestCancelReason? cancelReason, Duration clockSkew
 });
 
 
@@ -347,24 +347,21 @@ class _$JoinRequestCopyWithImpl<$Res>
 
 /// Create a copy of JoinRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? from = null,Object? to = null,Object? fromMode = null,Object? platform = null,Object? toMode = null,Object? amountInr = null,Object? distanceM = null,Object? status = null,Object? expiresAt = null,Object? createdAt = null,Object? cartBeforeInr = freezed,Object? cartAfterInr = freezed,Object? overFreeDeliveryInr = freezed,Object? groupId = freezed,Object? cancelReason = freezed,Object? clockSkew = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? from = null,Object? to = null,Object? platform = null,Object? fromCartValueInr = null,Object? fromGapInr = null,Object? distanceM = null,Object? status = null,Object? expiresAt = null,Object? createdAt = null,Object? groupId = freezed,Object? joinedImmediately = null,Object? cancelReason = freezed,Object? clockSkew = null,}) {
   return _then(JoinRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as RequestUser,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
-as RequestUser,fromMode: null == fromMode ? _self.fromMode : fromMode // ignore: cast_nullable_to_non_nullable
-as IntentMode,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as DeliveryPlatform,toMode: null == toMode ? _self.toMode : toMode // ignore: cast_nullable_to_non_nullable
-as IntentMode,amountInr: null == amountInr ? _self.amountInr : amountInr // ignore: cast_nullable_to_non_nullable
+as RequestUser,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as DeliveryPlatform,fromCartValueInr: null == fromCartValueInr ? _self.fromCartValueInr : fromCartValueInr // ignore: cast_nullable_to_non_nullable
+as int,fromGapInr: null == fromGapInr ? _self.fromGapInr : fromGapInr // ignore: cast_nullable_to_non_nullable
 as int,distanceM: null == distanceM ? _self.distanceM : distanceM // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as RequestStatus,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cartBeforeInr: freezed == cartBeforeInr ? _self.cartBeforeInr : cartBeforeInr // ignore: cast_nullable_to_non_nullable
-as int?,cartAfterInr: freezed == cartAfterInr ? _self.cartAfterInr : cartAfterInr // ignore: cast_nullable_to_non_nullable
-as int?,overFreeDeliveryInr: freezed == overFreeDeliveryInr ? _self.overFreeDeliveryInr : overFreeDeliveryInr // ignore: cast_nullable_to_non_nullable
-as int?,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
-as String?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
+as DateTime,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String?,joinedImmediately: null == joinedImmediately ? _self.joinedImmediately : joinedImmediately // ignore: cast_nullable_to_non_nullable
+as bool,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as RequestCancelReason?,clockSkew: null == clockSkew ? _self.clockSkew : clockSkew // ignore: cast_nullable_to_non_nullable
 as Duration,
   ));
@@ -469,10 +466,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  RequestUser from,  RequestUser to,  IntentMode fromMode,  DeliveryPlatform platform,  IntentMode toMode,  int amountInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  int? cartBeforeInr,  int? cartAfterInr,  int? overFreeDeliveryInr,  String? groupId,  RequestCancelReason? cancelReason,  Duration clockSkew)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  RequestUser from,  RequestUser to,  DeliveryPlatform platform,  int fromCartValueInr,  int fromGapInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  String? groupId,  bool joinedImmediately,  RequestCancelReason? cancelReason,  Duration clockSkew)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JoinRequest() when $default != null:
-return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that.toMode,_that.amountInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.cartBeforeInr,_that.cartAfterInr,_that.overFreeDeliveryInr,_that.groupId,_that.cancelReason,_that.clockSkew);case _:
+return $default(_that.id,_that.from,_that.to,_that.platform,_that.fromCartValueInr,_that.fromGapInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.groupId,_that.joinedImmediately,_that.cancelReason,_that.clockSkew);case _:
   return orElse();
 
 }
@@ -490,10 +487,10 @@ return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  RequestUser from,  RequestUser to,  IntentMode fromMode,  DeliveryPlatform platform,  IntentMode toMode,  int amountInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  int? cartBeforeInr,  int? cartAfterInr,  int? overFreeDeliveryInr,  String? groupId,  RequestCancelReason? cancelReason,  Duration clockSkew)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  RequestUser from,  RequestUser to,  DeliveryPlatform platform,  int fromCartValueInr,  int fromGapInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  String? groupId,  bool joinedImmediately,  RequestCancelReason? cancelReason,  Duration clockSkew)  $default,) {final _that = this;
 switch (_that) {
 case _JoinRequest():
-return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that.toMode,_that.amountInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.cartBeforeInr,_that.cartAfterInr,_that.overFreeDeliveryInr,_that.groupId,_that.cancelReason,_that.clockSkew);case _:
+return $default(_that.id,_that.from,_that.to,_that.platform,_that.fromCartValueInr,_that.fromGapInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.groupId,_that.joinedImmediately,_that.cancelReason,_that.clockSkew);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -510,10 +507,10 @@ return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  RequestUser from,  RequestUser to,  IntentMode fromMode,  DeliveryPlatform platform,  IntentMode toMode,  int amountInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  int? cartBeforeInr,  int? cartAfterInr,  int? overFreeDeliveryInr,  String? groupId,  RequestCancelReason? cancelReason,  Duration clockSkew)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  RequestUser from,  RequestUser to,  DeliveryPlatform platform,  int fromCartValueInr,  int fromGapInr,  int distanceM,  RequestStatus status,  DateTime expiresAt,  DateTime createdAt,  String? groupId,  bool joinedImmediately,  RequestCancelReason? cancelReason,  Duration clockSkew)?  $default,) {final _that = this;
 switch (_that) {
 case _JoinRequest() when $default != null:
-return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that.toMode,_that.amountInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.cartBeforeInr,_that.cartAfterInr,_that.overFreeDeliveryInr,_that.groupId,_that.cancelReason,_that.clockSkew);case _:
+return $default(_that.id,_that.from,_that.to,_that.platform,_that.fromCartValueInr,_that.fromGapInr,_that.distanceM,_that.status,_that.expiresAt,_that.createdAt,_that.groupId,_that.joinedImmediately,_that.cancelReason,_that.clockSkew);case _:
   return null;
 
 }
@@ -525,24 +522,21 @@ return $default(_that.id,_that.from,_that.to,_that.fromMode,_that.platform,_that
 
 
 class _JoinRequest implements JoinRequest {
-  const _JoinRequest({required this.id, required this.from, required this.to, required this.fromMode, required this.platform, required this.toMode, required this.amountInr, required this.distanceM, required this.status, required this.expiresAt, required this.createdAt, this.cartBeforeInr, this.cartAfterInr, this.overFreeDeliveryInr, this.groupId, this.cancelReason, this.clockSkew = Duration.zero});
+  const _JoinRequest({required this.id, required this.from, required this.to, required this.platform, required this.fromCartValueInr, required this.fromGapInr, required this.distanceM, required this.status, required this.expiresAt, required this.createdAt, this.groupId, this.joinedImmediately = false, this.cancelReason, this.clockSkew = Duration.zero});
   
 
 @override final  String id;
 @override final  RequestUser from;
 @override final  RequestUser to;
-@override final  IntentMode fromMode;
 @override final  DeliveryPlatform platform;
-@override final  IntentMode toMode;
-@override final  int amountInr;
+@override final  int fromCartValueInr;
+@override final  int fromGapInr;
 @override final  int distanceM;
 @override final  RequestStatus status;
 @override final  DateTime expiresAt;
 @override final  DateTime createdAt;
-@override final  int? cartBeforeInr;
-@override final  int? cartAfterInr;
-@override final  int? overFreeDeliveryInr;
 @override final  String? groupId;
+@override@JsonKey() final  bool joinedImmediately;
 @override final  RequestCancelReason? cancelReason;
 @override@JsonKey() final  Duration clockSkew;
 
@@ -556,18 +550,18 @@ _$JoinRequestCopyWith<_JoinRequest> get copyWith => __$JoinRequestCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JoinRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.fromMode, fromMode) || other.fromMode == fromMode)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.toMode, toMode) || other.toMode == toMode)&&(identical(other.amountInr, amountInr) || other.amountInr == amountInr)&&(identical(other.distanceM, distanceM) || other.distanceM == distanceM)&&(identical(other.status, status) || other.status == status)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.cartBeforeInr, cartBeforeInr) || other.cartBeforeInr == cartBeforeInr)&&(identical(other.cartAfterInr, cartAfterInr) || other.cartAfterInr == cartAfterInr)&&(identical(other.overFreeDeliveryInr, overFreeDeliveryInr) || other.overFreeDeliveryInr == overFreeDeliveryInr)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.cancelReason, cancelReason) || other.cancelReason == cancelReason)&&(identical(other.clockSkew, clockSkew) || other.clockSkew == clockSkew));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JoinRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.fromCartValueInr, fromCartValueInr) || other.fromCartValueInr == fromCartValueInr)&&(identical(other.fromGapInr, fromGapInr) || other.fromGapInr == fromGapInr)&&(identical(other.distanceM, distanceM) || other.distanceM == distanceM)&&(identical(other.status, status) || other.status == status)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.joinedImmediately, joinedImmediately) || other.joinedImmediately == joinedImmediately)&&(identical(other.cancelReason, cancelReason) || other.cancelReason == cancelReason)&&(identical(other.clockSkew, clockSkew) || other.clockSkew == clockSkew));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,from,to,fromMode,platform,toMode,amountInr,distanceM,status,expiresAt,createdAt,cartBeforeInr,cartAfterInr,overFreeDeliveryInr,groupId,cancelReason,clockSkew);
+    return Object.hash(runtimeType,id,from,to,platform,fromCartValueInr,fromGapInr,distanceM,status,expiresAt,createdAt,groupId,joinedImmediately,cancelReason,clockSkew);
 }
 
 @override
 String toString() {
-    return 'JoinRequest(id: $id, from: $from, to: $to, fromMode: $fromMode, platform: $platform, toMode: $toMode, amountInr: $amountInr, distanceM: $distanceM, status: $status, expiresAt: $expiresAt, createdAt: $createdAt, cartBeforeInr: $cartBeforeInr, cartAfterInr: $cartAfterInr, overFreeDeliveryInr: $overFreeDeliveryInr, groupId: $groupId, cancelReason: $cancelReason, clockSkew: $clockSkew)';
+    return 'JoinRequest(id: $id, from: $from, to: $to, platform: $platform, fromCartValueInr: $fromCartValueInr, fromGapInr: $fromGapInr, distanceM: $distanceM, status: $status, expiresAt: $expiresAt, createdAt: $createdAt, groupId: $groupId, joinedImmediately: $joinedImmediately, cancelReason: $cancelReason, clockSkew: $clockSkew)';
 }
 
 
@@ -578,7 +572,7 @@ abstract mixin class _$JoinRequestCopyWith<$Res> implements $JoinRequestCopyWith
   factory _$JoinRequestCopyWith(_JoinRequest value, $Res Function(_JoinRequest) _then) = __$JoinRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String id, RequestUser from, RequestUser to, IntentMode fromMode, DeliveryPlatform platform, IntentMode toMode, int amountInr, int distanceM, RequestStatus status, DateTime expiresAt, DateTime createdAt, int? cartBeforeInr, int? cartAfterInr, int? overFreeDeliveryInr, String? groupId, RequestCancelReason? cancelReason, Duration clockSkew
+ String id, RequestUser from, RequestUser to, DeliveryPlatform platform, int fromCartValueInr, int fromGapInr, int distanceM, RequestStatus status, DateTime expiresAt, DateTime createdAt, String? groupId, bool joinedImmediately, RequestCancelReason? cancelReason, Duration clockSkew
 });
 
 
@@ -595,24 +589,21 @@ class __$JoinRequestCopyWithImpl<$Res>
 
 /// Create a copy of JoinRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? from = null,Object? to = null,Object? fromMode = null,Object? platform = null,Object? toMode = null,Object? amountInr = null,Object? distanceM = null,Object? status = null,Object? expiresAt = null,Object? createdAt = null,Object? cartBeforeInr = freezed,Object? cartAfterInr = freezed,Object? overFreeDeliveryInr = freezed,Object? groupId = freezed,Object? cancelReason = freezed,Object? clockSkew = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? from = null,Object? to = null,Object? platform = null,Object? fromCartValueInr = null,Object? fromGapInr = null,Object? distanceM = null,Object? status = null,Object? expiresAt = null,Object? createdAt = null,Object? groupId = freezed,Object? joinedImmediately = null,Object? cancelReason = freezed,Object? clockSkew = null,}) {
   return _then(_JoinRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as RequestUser,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
-as RequestUser,fromMode: null == fromMode ? _self.fromMode : fromMode // ignore: cast_nullable_to_non_nullable
-as IntentMode,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as DeliveryPlatform,toMode: null == toMode ? _self.toMode : toMode // ignore: cast_nullable_to_non_nullable
-as IntentMode,amountInr: null == amountInr ? _self.amountInr : amountInr // ignore: cast_nullable_to_non_nullable
+as RequestUser,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as DeliveryPlatform,fromCartValueInr: null == fromCartValueInr ? _self.fromCartValueInr : fromCartValueInr // ignore: cast_nullable_to_non_nullable
+as int,fromGapInr: null == fromGapInr ? _self.fromGapInr : fromGapInr // ignore: cast_nullable_to_non_nullable
 as int,distanceM: null == distanceM ? _self.distanceM : distanceM // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as RequestStatus,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
-as DateTime,cartBeforeInr: freezed == cartBeforeInr ? _self.cartBeforeInr : cartBeforeInr // ignore: cast_nullable_to_non_nullable
-as int?,cartAfterInr: freezed == cartAfterInr ? _self.cartAfterInr : cartAfterInr // ignore: cast_nullable_to_non_nullable
-as int?,overFreeDeliveryInr: freezed == overFreeDeliveryInr ? _self.overFreeDeliveryInr : overFreeDeliveryInr // ignore: cast_nullable_to_non_nullable
-as int?,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
-as String?,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
+as DateTime,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as String?,joinedImmediately: null == joinedImmediately ? _self.joinedImmediately : joinedImmediately // ignore: cast_nullable_to_non_nullable
+as bool,cancelReason: freezed == cancelReason ? _self.cancelReason : cancelReason // ignore: cast_nullable_to_non_nullable
 as RequestCancelReason?,clockSkew: null == clockSkew ? _self.clockSkew : clockSkew // ignore: cast_nullable_to_non_nullable
 as Duration,
   ));

@@ -39,10 +39,9 @@ final _now = DateTime.utc(2026, 12, 14, 18, 30);
 LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
     LiveIntent(
       id: 'intent-1',
-      mode: IntentMode.needItem,
       platform: DeliveryPlatform.blinkit,
-      itemName: 'Cold coffee',
-      amountInr: 58,
+      cartValueInr: 58,
+      freeDeliveryGapInr: 141,
       radiusM: RadiusM.m50,
       status: status,
       renewCount: 0,
@@ -52,18 +51,16 @@ LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
 
 List<NearbyPerson> _samplePeople() => [
   NearbyPerson(
+    kind: NearbyEntryKind.person,
     intentId: 'p1',
     userId: 'u1',
     firstName: 'Riya M.',
-    mode: IntentMode.ordering,
     platform: DeliveryPlatform.blinkit,
-    samePlatform: true,
-    itemName: 'Milk & bread',
-    amountInr: 95,
+    cartValueInr: 95,
+    freeDeliveryGapInr: 39,
+    closesMyGap: false,
     distanceM: 28,
     ratingUp: 4,
-    ratingDown: 0,
-    freeDeliveryGapInr: 39,
     createdAt: _now,
     expiresAt: _now.add(const Duration(minutes: 30)),
   ),
@@ -201,8 +198,10 @@ void main() {
       expect(find.byType(NbLiveIntentStrip), findsOneWidget);
       expect(find.byType(NbRadar), findsOneWidget);
       expect(find.text('1 neighbour'), findsOneWidget);
+      expect(find.text('Best fit first'), findsOneWidget);
       expect(find.text('~28 m'), findsOneWidget);
-      expect(find.text('₹39 to go'), findsOneWidget);
+      expect(find.text('Cart ₹95'), findsOneWidget);
+      expect(find.text('₹39 to free delivery'), findsOneWidget);
       final personTile = tester.widget<NbNearbyPersonTile>(
         find.byType(NbNearbyPersonTile),
       );
@@ -214,7 +213,7 @@ void main() {
       expect(blipSemantics.flagsCollection.isButton, isTrue);
 
       final rowFinder = find.bySemanticsLabel(
-        'Riya M., ~28 m, Milk & bread, ₹95, Ordering on Blinkit',
+        'Riya M., ~28 m, Cart ₹95, ₹39 to free delivery',
       );
       expect(rowFinder, findsOneWidget);
       expect(tester.getSemantics(rowFinder).flagsCollection.isButton, isTrue);
@@ -297,9 +296,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nobody nearby right now'), findsOneWidget);
+    await tester.ensureVisible(find.text('Wait in background'));
     await tester.tap(find.text('Wait in background'));
     expect(waited, isTrue);
 
+    await tester.ensureVisible(find.text('Try again'));
     await tester.tap(find.text('Try again'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
@@ -531,10 +532,9 @@ void main() {
               ratingUp: 4,
               ratingDown: 0,
             ),
-            fromMode: IntentMode.needItem,
-            toMode: IntentMode.ordering,
             platform: DeliveryPlatform.blinkit,
-            amountInr: 58,
+            fromCartValueInr: 58,
+            fromGapInr: 141,
             distanceM: 28,
             status: RequestStatus.pending,
             expiresAt: _now.add(const Duration(seconds: 60)),
@@ -630,6 +630,98 @@ void main() {
 
       expect(outgoingCubit.state.showRequestEnded, isFalse);
       expect(find.byType(NearbyRequestEndedView), findsNothing);
+    },
+  );
+
+  testWidgets('shows radar card in scanning and nobody-nearby states', (
+    tester,
+  ) async {
+    when(
+      () => nearbyRepo.list(
+        radiusM: any(named: 'radiusM'),
+        at: any(named: 'at'),
+      ),
+    ).thenAnswer((_) async => const Ok([]));
+
+    nearbyBloc.add(
+      const NearbyEvent.started(
+        intentId: 'intent-1',
+        initialRadius: RadiusM.m100,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _wrapPage(nearbyBloc: nearbyBloc, liveIntentCubit: liveIntentCubit),
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(NearbyScanningView), findsOneWidget);
+    expect(find.byType(NbRadar), findsOneWidget);
+
+    nearbyBloc.add(
+      const NearbyEvent.started(
+        intentId: 'intent-1',
+        initialRadius: RadiusM.m500,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(NearbyNobodyNearbyView), findsOneWidget);
+    expect(find.byType(NbRadar), findsOneWidget);
+  });
+
+  testWidgets(
+    'renders group entry on radar and list with Join and closes-gap badge',
+    (tester) async {
+      final groupEntry = NearbyPerson(
+        kind: NearbyEntryKind.group,
+        intentId: 'g1',
+        platform: DeliveryPlatform.blinkit,
+        cartValueInr: 110,
+        freeDeliveryGapInr: 0,
+        closesMyGap: true,
+        distanceM: 35,
+        groupId: 'grp-1',
+        memberCount: 3,
+        memberFirstNames: const ['Riya', 'Kunal', 'Neha'],
+        createdAt: _now,
+        expiresAt: _now.add(const Duration(minutes: 30)),
+      );
+      when(
+        () => nearbyRepo.list(
+          radiusM: any(named: 'radiusM'),
+          at: any(named: 'at'),
+        ),
+      ).thenAnswer((_) async => Ok([groupEntry]));
+
+      NearbyPerson? tapped;
+      nearbyBloc.add(const NearbyEvent.started(intentId: 'intent-1'));
+      liveIntentCubit.setIntent(_sampleIntent());
+
+      await tester.pumpWidget(
+        _wrapPage(
+          nearbyBloc: nearbyBloc,
+          liveIntentCubit: liveIntentCubit,
+          onPersonTap: (p) => tapped = p,
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Riya + 2'), findsNWidgets(2)); // radar blip + list row
+      expect(find.text('Cart ₹110'), findsOneWidget);
+      expect(find.text('3 people in group · Cart ₹110'), findsOneWidget);
+      expect(find.text('Free delivery reached'), findsOneWidget);
+      expect(find.text('CLOSES YOUR GAP'), findsOneWidget);
+      expect(find.text('Join'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Join'));
+      await tester.tap(find.text('Join'));
+      expect(tapped, groupEntry);
     },
   );
 }

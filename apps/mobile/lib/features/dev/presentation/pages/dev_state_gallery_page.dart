@@ -366,8 +366,8 @@ class DevStateGalleryPage extends StatelessWidget {
       case _SheetPreviewMode.blocked:
       case _SheetPreviewMode.failure:
         cubit
-          ..setItemName('Cold coffee')
-          ..setAmountInr(58);
+          ..setCartValueInr(140)
+          ..setFreeDeliveryGapInr(59);
         unawaited(cubit.submit());
     }
 
@@ -417,10 +417,9 @@ LiveIntent _fakeIntent({RadiusM radiusM = RadiusM.m50}) {
   final now = DateTime.now().toUtc();
   return LiveIntent(
     id: 'gallery-intent',
-    mode: IntentMode.needItem,
     platform: DeliveryPlatform.blinkit,
-    itemName: 'Cold coffee',
-    amountInr: 58,
+    cartValueInr: 140,
+    freeDeliveryGapInr: 59,
     radiusM: radiusM,
     status: IntentStatus.active,
     renewCount: 0,
@@ -439,30 +438,20 @@ List<NearbyPerson> _fakePeople() {
     'Dev R.',
     'Sanya T.',
   ];
-  const items = [
-    'Milk & bread',
-    'Snacks',
-    'Cold brew',
-    'Ice cream',
-    'Bananas',
-    'Noodles',
-  ];
   return List<NearbyPerson>.generate(6, (i) {
     final platform =
         DeliveryPlatform.values[i % DeliveryPlatform.values.length];
     return NearbyPerson(
+      kind: NearbyEntryKind.person,
       intentId: 'gallery-person-$i',
       userId: 'gallery-user-$i',
       firstName: names[i],
-      mode: i.isEven ? IntentMode.ordering : IntentMode.needItem,
       platform: platform,
-      samePlatform: platform == DeliveryPlatform.blinkit,
-      itemName: items[i],
-      amountInr: 45 + (i * 25),
+      cartValueInr: 45 + (i * 25),
+      freeDeliveryGapInr: i.isEven ? 39 : 59,
+      closesMyGap: i.isEven,
       distanceM: 25 + (i * 40),
       ratingUp: 4 + i,
-      ratingDown: 0,
-      freeDeliveryGapInr: i.isEven ? 39 : null,
       createdAt: now,
       expiresAt: now.add(const Duration(minutes: 25)),
     );

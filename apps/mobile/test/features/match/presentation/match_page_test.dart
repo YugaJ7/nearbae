@@ -76,7 +76,8 @@ void main() {
 
       expect(find.text('Match found!'), findsOneWidget);
       expect(find.text('You and Riya can order together'), findsOneWidget);
-      expect(find.text('Blinkit · you ₹58 · Riya ₹160'), findsOneWidget);
+      expect(find.text('Hostel C · Cart ₹160'), findsOneWidget);
+      expect(find.text('Together ₹218 on Blinkit'), findsOneWidget);
       expect(find.text('Open group'), findsOneWidget);
 
       await tester.ensureVisible(find.text('Open group'));

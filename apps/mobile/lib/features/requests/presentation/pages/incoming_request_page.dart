@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
-import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/requests/domain/join_request.dart';
 import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
@@ -156,23 +155,16 @@ class _IncomingLoadedBody extends StatelessWidget {
     final seconds = remaining.inSeconds;
     final sender = request.from;
     final circle = sender.verifiedCircleName;
-    final amountText = formatAmountInr(l10n, request.amountInr);
+    final cartText = formatAmountInr(l10n, request.fromCartValueInr);
+    final gapText = formatAmountInr(l10n, request.fromGapInr);
     final platformText = formatPlatformName(l10n, request.platform);
 
-    final bodyText = switch (request.toMode) {
-      IntentMode.ordering => l10n.requests_incoming_add_body(
-        sender.name,
-        amountText,
-      ),
-      IntentMode.needItem => l10n.requests_incoming_together_body(
-        sender.name,
-        platformText,
-      ),
-    };
-
-    final cartBefore = request.cartBeforeInr;
-    final cartAfter = request.cartAfterInr;
-    final overFree = request.overFreeDeliveryInr;
+    final bodyText = l10n.requests_incoming_cart_body(
+      sender.name,
+      platformText,
+      cartText,
+      gapText,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,46 +237,11 @@ class _IncomingLoadedBody extends StatelessWidget {
                     ),
                     const SizedBox(width: NbSpacing.sm),
                     Text(
-                      amountText,
+                      cartText,
                       style: t.titleLarge.copyWith(color: c.textPrimary),
                     ),
                   ],
                 ),
-                if (cartBefore != null && cartAfter != null) ...[
-                  const SizedBox(height: NbSpacing.md),
-                  const NbDivider(),
-                  const SizedBox(height: NbSpacing.md),
-                  Text(
-                    l10n.requests_incoming_cart(
-                      formatAmountInr(l10n, cartBefore),
-                      formatAmountInr(l10n, cartAfter),
-                    ),
-                    style: t.bodyStrong.copyWith(color: c.textPrimary),
-                  ),
-                ],
-                if (overFree != null && overFree > 0) ...[
-                  const SizedBox(height: NbSpacing.xs),
-                  Row(
-                    children: [
-                      NbIcon(
-                        NbIcons.circleCheck,
-                        size: NbSizes.iconSm,
-                        color: c.textSuccess,
-                      ),
-                      const SizedBox(width: NbSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          l10n.requests_incoming_over_free_delivery(
-                            formatAmountInr(l10n, overFree),
-                          ),
-                          style: t.captionDefault.copyWith(
-                            color: c.textSuccess,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

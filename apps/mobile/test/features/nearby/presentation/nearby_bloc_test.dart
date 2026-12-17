@@ -26,7 +26,6 @@ const _myIntentId = '507f1f77bcf86cd799439011';
 const _p1IntentId = '507f1f77bcf86cd799439021';
 const _p2IntentId = '507f1f77bcf86cd799439022';
 const _p3IntentId = '507f1f77bcf86cd799439023';
-const _p4IntentId = '507f1f77bcf86cd799439024';
 
 final _t1 = DateTime.utc(2026, 12, 14, 10);
 final _t2 = DateTime.utc(2026, 12, 14, 10, 5);
@@ -34,32 +33,30 @@ final _expires = DateTime.utc(2026, 12, 14, 10, 30);
 
 NearbyPerson _person({
   required String intentId,
-  bool samePlatform = true,
+  bool closesMyGap = true,
   int distanceM = 50,
   DateTime? createdAt,
-  String itemName = 'Milk',
+  int cartValueInr = 120,
 }) => NearbyPerson(
+  kind: NearbyEntryKind.person,
   intentId: intentId,
   userId: 'user-$intentId',
   firstName: 'User',
-  mode: IntentMode.ordering,
   platform: DeliveryPlatform.blinkit,
-  samePlatform: samePlatform,
-  itemName: itemName,
-  amountInr: 50,
+  cartValueInr: cartValueInr,
+  freeDeliveryGapInr: 40,
+  closesMyGap: closesMyGap,
   distanceM: distanceM,
   ratingUp: 5,
-  ratingDown: 0,
   createdAt: createdAt ?? _t1,
   expiresAt: _expires,
 );
 
 LiveIntent _liveIntent(RadiusM radiusM) => LiveIntent(
   id: _myIntentId,
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Milk',
-  amountInr: 34,
+  cartValueInr: 120,
+  freeDeliveryGapInr: 79,
   radiusM: radiusM,
   status: IntentStatus.active,
   renewCount: 0,
@@ -69,11 +66,12 @@ LiveIntent _liveIntent(RadiusM radiusM) => LiveIntent(
 
 api.NearbyPerson _apiPerson({
   required String intentId,
-  bool samePlatform = true,
+  bool closesMyGap = true,
   int distanceM = 25,
-  String itemName = 'Bread',
+  int cartValueInr = 140,
   DateTime? postedAt,
 }) => api.NearbyPerson(
+  kind: api.NearbyPersonKind.person,
   intentId: api.ObjectId(intentId),
   user: const api.PublicUser(
     id: api.ObjectId('507f1f77bcf86cd799439088'),
@@ -83,16 +81,17 @@ api.NearbyPerson _apiPerson({
     ratingDown: 0,
     verifiedCircleName: null,
   ),
-  mode: api.IntentMode.ordering,
   platform: api.Platform.blinkit,
-  samePlatform: samePlatform,
-  itemName: itemName,
-  amountInr: const api.Inr(40),
-  cartValueInr: null,
-  freeDeliveryGapInr: null,
+  cartValueInr: cartValueInr,
+  freeDeliveryGapInr: 59,
+  closesMyGap: closesMyGap,
   distanceM: distanceM,
   landmark: null,
   circleName: null,
+  groupId: null,
+  memberCount: null,
+  memberFirstNames: const [],
+  hasHost: false,
   postedAt: postedAt ?? _t2,
   expiresAt: _expires,
 );
@@ -161,26 +160,17 @@ void main() {
       expect(bloc.state, const NearbyState.initial());
     });
 
-    test('sorts loaded people: samePlatform -> distanceM -> newest', () async {
-      final diffClose = _person(
+    test('preserves server order on fetch and sorts realtime by '
+        'closesMyGap -> distanceM -> newest', () async {
+      final serverFirst = _person(
         intentId: _p1IntentId,
-        samePlatform: false,
-        distanceM: 10,
-        createdAt: _t2,
-      );
-      final sameFar = _person(
-        intentId: _p2IntentId,
         distanceM: 80,
         createdAt: _t2,
       );
-      final sameCloseOld = _person(
-        intentId: _p3IntentId,
-        distanceM: 30,
-        createdAt: _t1,
-      );
-      final sameCloseNew = _person(
-        intentId: _p4IntentId,
-        distanceM: 30,
+      final serverSecond = _person(
+        intentId: _p2IntentId,
+        closesMyGap: false,
+        distanceM: 10,
         createdAt: _t2,
       );
 
@@ -189,9 +179,7 @@ void main() {
           radiusM: any(named: 'radiusM'),
           at: any(named: 'at'),
         ),
-      ).thenAnswer(
-        (_) async => Ok([diffClose, sameFar, sameCloseOld, sameCloseNew]),
-      );
+      ).thenAnswer((_) async => Ok([serverFirst, serverSecond]));
 
       final bloc = buildBloc();
       addTearDown(bloc.close);
@@ -201,10 +189,26 @@ void main() {
       expect(
         bloc.state,
         NearbyState.loaded(
-          people: [sameCloseNew, sameCloseOld, sameFar, diffClose],
+          people: [serverFirst, serverSecond],
           radiusM: RadiusM.m50,
         ),
       );
+
+      // Realtime add inserts according to closesMyGap -> distanceM -> newest.
+      nearbyChangedController.add(
+        _nearbyEvent(
+          op: api.RtNearbyOp.added,
+          intentId: _p3IntentId,
+          person: _apiPerson(intentId: _p3IntentId, distanceM: 30),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      final loaded = bloc.state as NearbyLoaded;
+      expect(loaded.people.map((p) => p.intentId).toList(), [
+        _p3IntentId,
+        _p1IntentId,
+        _p2IntentId,
+      ]);
     });
 
     test(
@@ -432,20 +436,20 @@ void main() {
           async.flushMicrotasks();
           final loaded1 = bloc.state as NearbyLoaded;
           expect(loaded1.people.length, 1);
-          expect(loaded1.people.first.itemName, 'Bread');
+          expect(loaded1.people.first.cartValueInr, 140);
 
           // updated -> updates item in place
           nearbyChangedController.add(
             _nearbyEvent(
               op: api.RtNearbyOp.updated,
               intentId: _p1IntentId,
-              person: _apiPerson(intentId: _p1IntentId, itemName: 'Butter'),
+              person: _apiPerson(intentId: _p1IntentId, cartValueInr: 200),
             ),
           );
           async.flushMicrotasks();
           final loaded2 = bloc.state as NearbyLoaded;
           expect(loaded2.people.length, 1);
-          expect(loaded2.people.first.itemName, 'Butter');
+          expect(loaded2.people.first.cartValueInr, 200);
 
           // removed -> back to scanning at current radius (never shrinks)
           nearbyChangedController.add(

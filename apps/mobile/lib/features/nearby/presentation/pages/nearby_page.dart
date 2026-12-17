@@ -352,6 +352,7 @@ class _NearbyOutgoingScopeState extends State<_NearbyOutgoingScope> {
         if (notice == null) return;
         final message = switch (notice) {
           OutgoingSlotsFullNotice() => l10n.requests_slots_full,
+          OutgoingJoinedGroupNotice() => l10n.requests_joined_group_toast,
           OutgoingDeclinedNotice(:final name) => l10n.requests_declined_toast(
             name,
           ),

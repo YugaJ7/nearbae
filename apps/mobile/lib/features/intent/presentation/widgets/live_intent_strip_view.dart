@@ -67,26 +67,18 @@ class LiveIntentStripView extends StatelessWidget {
         }
 
         final intent = state.intent;
-        final amountLabel = formatAmountInr(l10n, intent.amountInr);
-        final itemLabel = switch (intent.mode) {
-          IntentMode.needItem => l10n.intent_strip_need_item(
-            intent.itemName,
-            amountLabel,
-          ),
-          IntentMode.ordering => l10n.intent_strip_ordering(
-            intent.itemName,
-            amountLabel,
-          ),
-        };
         final platformName = formatPlatformName(l10n, intent.platform);
+        final cartLabel = formatAmountInr(l10n, intent.cartValueInr);
+        final gapLabel = formatAmountInr(l10n, intent.freeDeliveryGapInr);
+        final itemLabel = l10n.intent_strip_cart_summary(
+          platformName,
+          cartLabel,
+          gapLabel,
+        );
         final expiringMinutes = state.expiringMinutesLeft;
         final timeLeftText = expiringMinutes != null
             ? l10n.intent_strip_expiring_soon(expiringMinutes)
             : formatTimeLeft(l10n, state.timeLeft);
-        final platformLabel = l10n.intent_strip_platform_line(
-          platformName,
-          timeLeftText,
-        );
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -94,7 +86,7 @@ class LiveIntentStripView extends StatelessWidget {
           children: [
             NbLiveIntentStrip(
               itemLabel: itemLabel,
-              platformLabel: platformLabel,
+              platformLabel: timeLeftText,
               editLabel: l10n.intent_strip_edit,
               stopLabel: l10n.intent_strip_stop,
               onEdit: state.isActing ? () {} : () => onEdit(intent),

@@ -24,10 +24,9 @@ final _now = DateTime.utc(2026, 12, 14, 18, 30);
 
 LiveIntent _sampleIntent({DateTime? expiresAt}) => LiveIntent(
   id: '507f1f77bcf86cd799439011',
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Cold coffee',
-  amountInr: 58,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   status: IntentStatus.active,
   renewCount: 0,
@@ -104,8 +103,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('You need Cold coffee · ₹58'), findsOneWidget);
-    expect(find.text('Blinkit · Live for 24 more min'), findsOneWidget);
+    expect(find.text('Blinkit · cart ₹140 · needs ₹59'), findsOneWidget);
+    expect(find.text('Live for 24 more min'), findsOneWidget);
     expect(
       find.bySemanticsLabel(RegExp('Live for 24 more min')),
       findsAtLeastNWidgets(1),
@@ -152,7 +151,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Blinkit · Expiring in 4 min'), findsOneWidget);
+    expect(find.text('Expiring in 4 min'), findsOneWidget);
     await tester.tap(find.text('Renew'));
     await tester.pumpAndSettle();
     verify(() => repo.renew(intent.id)).called(1);

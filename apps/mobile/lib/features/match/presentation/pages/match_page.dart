@@ -172,6 +172,7 @@ class _MatchLoadedBodyState extends State<_MatchLoadedBody>
     final others = members.where((m) => m.userId != mine.userId).toList();
     final primaryOther = others.isNotEmpty ? others.first : members.last;
     final platformName = formatPlatformName(l10n, group.platform);
+    final totalCartInr = members.fold<int>(0, (sum, m) => sum + m.shareInr);
 
     return Semantics(
       label: l10n.match_semantic(primaryOther.firstName),
@@ -263,11 +264,9 @@ class _MatchLoadedBodyState extends State<_MatchLoadedBody>
                 child: Padding(
                   padding: const EdgeInsets.all(NbSpacing.md),
                   child: Text(
-                    l10n.match_amounts(
+                    l10n.match_together_total(
+                      formatAmountInr(l10n, totalCartInr),
                       platformName,
-                      formatAmountInr(l10n, mine.shareInr),
-                      primaryOther.firstName,
-                      formatAmountInr(l10n, primaryOther.shareInr),
                     ),
                     style: t.bodyStrong.copyWith(color: c.textPrimary),
                   ),
@@ -336,9 +335,14 @@ class _MatchedMemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.nbColors;
     final t = context.nbText;
     final circle = member.verifiedCircleName;
+    final cartLine = [
+      ?circle,
+      l10n.match_member_cart(formatAmountInr(l10n, member.shareInr)),
+    ].join(' · ');
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -363,15 +367,13 @@ class _MatchedMemberCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: t.bodyStrong.copyWith(color: c.textPrimary),
                   ),
-                  if (circle != null) ...[
-                    const SizedBox(height: NbSpacing.xxs),
-                    Text(
-                      circle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.captionDefault.copyWith(color: c.textMuted),
-                    ),
-                  ],
+                  const SizedBox(height: NbSpacing.xxs),
+                  Text(
+                    cartLine,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.captionDefault.copyWith(color: c.textMuted),
+                  ),
                 ],
               ),
             ),

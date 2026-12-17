@@ -19,18 +19,22 @@ class _MockRealtimeClient extends Mock implements RealtimeClient;
 JoinRequest _makeRequest(
   String id, {
   String toName = 'Riya',
+  RequestStatus status = RequestStatus.pending,
+  String? groupId,
+  bool joinedImmediately = false,
   DateTime? expiresAt,
   Duration clockSkew = Duration.zero,
 }) => JoinRequest(
   id: id,
   from: const RequestUser(id: 'me', name: 'You', ratingUp: 2, ratingDown: 0),
   to: RequestUser(id: 'to-$id', name: toName, ratingUp: 5, ratingDown: 0),
-  fromMode: IntentMode.needItem,
-  toMode: IntentMode.ordering,
   platform: DeliveryPlatform.blinkit,
-  amountInr: 58,
+  fromCartValueInr: 140,
+  fromGapInr: 59,
   distanceM: 28,
-  status: RequestStatus.pending,
+  status: status,
+  groupId: groupId,
+  joinedImmediately: joinedImmediately,
   expiresAt: expiresAt ?? DateTime.utc(2026, 12, 16, 18, 1),
   createdAt: DateTime.utc(2026, 12, 16, 18),
   clockSkew: clockSkew,
@@ -214,6 +218,31 @@ void main() {
       cubit.state.notice,
       const OutgoingRequestNotice.failure(NetworkFailure()),
     );
+    await cubit.close();
+  });
+
+  test('ask with immediate group join sets matchedGroupId and emits '
+      'joinedGroup notice without opening sheet', () async {
+    final cubit = buildCubit();
+    when(() => repo.sendRequest('intent-group')).thenAnswer(
+      (_) async => Ok(
+        _makeRequest(
+          'req-immediate',
+          status: RequestStatus.accepted,
+          groupId: 'grp-immediate',
+          joinedImmediately: true,
+        ),
+      ),
+    );
+
+    await cubit.ask('intent-group');
+
+    expect(cubit.state.isSending, isFalse);
+    expect(cubit.state.pending, isEmpty);
+    expect(cubit.state.activeSheetRequestId, isNull);
+    expect(cubit.state.matchedGroupId, 'grp-immediate');
+    expect(cubit.state.notice, const OutgoingRequestNotice.joinedGroup());
+
     await cubit.close();
   });
 

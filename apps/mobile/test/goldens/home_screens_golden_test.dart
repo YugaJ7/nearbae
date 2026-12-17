@@ -38,10 +38,9 @@ DateTime _fixedClock() => _eveningClock;
 
 LiveIntent _sampleIntent() => LiveIntent(
   id: 'intent-1',
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Cold coffee',
-  amountInr: 58,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   status: IntentStatus.active,
   renewCount: 0,
