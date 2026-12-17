@@ -62,12 +62,12 @@ class SheetScaffold extends StatelessWidget {
                       width: _handleWidth,
                       height: _handleHeight,
                       decoration: BoxDecoration(
-                        color: c.iconMuted,
+                        color: c.textMuted,
                         borderRadius: NbRadius.all(NbRadius.full),
                       ),
                     ),
                   ),
-                  const SizedBox(height: NbSpacing.xl),
+                  const SizedBox(height: NbSpacing.sm),
                   Row(
                     children: [
                       Expanded(

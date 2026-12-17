@@ -105,7 +105,7 @@ class NbRadarPainter extends CustomPainter {
 
     canvas.drawRect(Offset.zero & size, Paint()..color = baseColor);
 
-    final blockPaint = Paint()..color = blockColor.withValues(alpha: 0.45);
+    final blockPaint = Paint()..color = blockColor.withValues(alpha: 0.35);
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(
@@ -139,13 +139,13 @@ class NbRadarPainter extends CustomPainter {
 
     final roadWidth = w * _roadWidthFraction;
     final borderPaint = Paint()
-      ..color = roadBorderColor.withValues(alpha: 0.55)
+      ..color = roadBorderColor.withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
       ..strokeWidth = roadWidth + _roadBorderExtra
       ..strokeCap = StrokeCap.round;
 
     final fillPaint = Paint()
-      ..color = roadColor.withValues(alpha: 0.85)
+      ..color = roadColor.withValues(alpha: 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = roadWidth
       ..strokeCap = StrokeCap.round;
@@ -159,10 +159,10 @@ class NbRadarPainter extends CustomPainter {
 
   void _paintCrosshairAndRings(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final outerRadius = size.shortestSide * _outerRingFraction;
+    final outerRadius = size.width * _outerRingFraction;
 
     final crosshairPaint = Paint()
-      ..color = ringColor.withValues(alpha: 0.28)
+      ..color = ringColor.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = _crosshairStrokeWidth;
 
@@ -179,7 +179,7 @@ class NbRadarPainter extends CustomPainter {
       );
 
     final ringPaint = Paint()
-      ..color = ringColor.withValues(alpha: 0.75)
+      ..color = ringColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = _ringStrokeWidth;
 
@@ -191,7 +191,7 @@ class NbRadarPainter extends CustomPainter {
 
   void _paintSweep(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final outerRadius = size.shortestSide * _outerRingFraction;
+    final outerRadius = size.width * _outerRingFraction;
     final rect = Rect.fromCircle(center: center, radius: outerRadius);
     final startAngle = sweepProgress * math.pi * 2 - math.pi / 2;
 
@@ -199,8 +199,8 @@ class NbRadarPainter extends CustomPainter {
       startAngle: 0,
       endAngle: _sweepArcRadians,
       colors: [
-        sweepColor.withValues(alpha: 0),
-        sweepColor.withValues(alpha: 0.26),
+        sweepColor.withValues(alpha: 0.14),
+        sweepColor.withValues(alpha: 0.34),
       ],
       transform: GradientRotation(startAngle),
     ).createShader(rect);

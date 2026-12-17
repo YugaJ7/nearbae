@@ -161,4 +161,101 @@ void main() {
     expect(a.hashCode, equals(b.hashCode));
     expect(a, isNot(equals(c)));
   });
+
+  testWidgets(
+    'defaults to ~342x250 and shrinks responsively when constrained',
+    (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: nbTestApp(
+            NbRadar(
+              blips: sampleBlips,
+              scanRangeM: 200,
+              onBlipTap: (_) {},
+              youLabel: 'You',
+              formatDistance: _formatDist,
+              semanticLabel: 'Nearby radar',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final defaultBox = tester.getSize(find.byType(NbRadar));
+      expect(defaultBox.width, 342);
+      expect(defaultBox.height, closeTo(250, 0.5));
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: nbTestApp(
+            SizedBox(
+              width: 280,
+              child: NbRadar(
+                blips: sampleBlips,
+                scanRangeM: 200,
+                onBlipTap: (_) {},
+                youLabel: 'You',
+                formatDistance: _formatDist,
+                semanticLabel: 'Nearby radar',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final constrainedBox = tester.getSize(find.byType(NbRadar));
+      expect(constrainedBox.width, 280);
+      expect(constrainedBox.height, closeTo(280 * (250 / 342), 0.5));
+    },
+  );
+
+  test('NbRadarPainter.shouldRepaint detects any property change', () {
+    const base = NbRadarPainter(
+      sweepProgress: 0.25,
+      reduceMotion: false,
+      baseColor: Color(0xFFFFFFFF),
+      blockColor: Color(0xFFF2F4F7),
+      roadColor: Color(0xFFFAFAFB),
+      roadBorderColor: Color(0xFFDDE1E8),
+      ringColor: Color(0xFF2455C5),
+      sweepColor: Color(0xFF2455C5),
+    );
+    const identical = NbRadarPainter(
+      sweepProgress: 0.25,
+      reduceMotion: false,
+      baseColor: Color(0xFFFFFFFF),
+      blockColor: Color(0xFFF2F4F7),
+      roadColor: Color(0xFFFAFAFB),
+      roadBorderColor: Color(0xFFDDE1E8),
+      ringColor: Color(0xFF2455C5),
+      sweepColor: Color(0xFF2455C5),
+    );
+    const moved = NbRadarPainter(
+      sweepProgress: 0.5,
+      reduceMotion: false,
+      baseColor: Color(0xFFFFFFFF),
+      blockColor: Color(0xFFF2F4F7),
+      roadColor: Color(0xFFFAFAFB),
+      roadBorderColor: Color(0xFFDDE1E8),
+      ringColor: Color(0xFF2455C5),
+      sweepColor: Color(0xFF2455C5),
+    );
+    const reduced = NbRadarPainter(
+      sweepProgress: 0.25,
+      reduceMotion: true,
+      baseColor: Color(0xFFFFFFFF),
+      blockColor: Color(0xFFF2F4F7),
+      roadColor: Color(0xFFFAFAFB),
+      roadBorderColor: Color(0xFFDDE1E8),
+      ringColor: Color(0xFF2455C5),
+      sweepColor: Color(0xFF2455C5),
+    );
+
+    expect(base.shouldRepaint(identical), isFalse);
+    expect(base.shouldRepaint(moved), isTrue);
+    expect(base.shouldRepaint(reduced), isTrue);
+  });
 }

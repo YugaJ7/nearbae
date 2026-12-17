@@ -10,7 +10,7 @@ import 'package:nearbae_design_system/src/tokens/nb_sizes.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 
 /// Visual style of an [NbButton] (SPEC §9.5).
-enum NbButtonVariant { primary, secondary, text }
+enum NbButtonVariant { primary, secondary, text, tonal }
 
 /// Button: Primary / Secondary / Text, 52 px tall, full width by default.
 ///
@@ -91,7 +91,9 @@ class NbButton extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: NbRadius.all(NbRadius.sm),
+                borderRadius: NbRadius.all(
+                  variant == NbButtonVariant.tonal ? NbRadius.md : NbRadius.sm,
+                ),
                 border: border == null ? null : Border.all(color: border),
               ),
               child: Padding(
@@ -119,6 +121,11 @@ class NbButton extends StatelessWidget {
       const Color(0x00000000),
       isDestructive ? c.textDanger : c.textAccent,
       null,
+    ),
+    NbButtonVariant.tonal => (
+      c.bgSelected,
+      isDestructive ? c.textDanger : c.textPrimary,
+      c.borderStrong,
     ),
   };
 }

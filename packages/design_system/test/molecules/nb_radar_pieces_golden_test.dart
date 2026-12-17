@@ -63,11 +63,12 @@ void main() {
           'person tile with free delivery': () => const NbNearbyPersonTile(
             name: 'Riya M.',
             initial: 'R',
-            distanceLabel: '~120 m away',
+            distanceLabel: '~28 m',
             itemLabel: 'Cold coffee',
             amountLabel: '₹58',
-            platformLabel: 'Blinkit',
-            freeDeliveryLabel: '₹40 to free delivery',
+            platformLabel: 'Ordering on Blinkit',
+            freeDeliveryLabel: '₹39 to go',
+            isVerified: true,
             onTap: _noop,
           ),
           'person tile without free delivery': () => const NbNearbyPersonTile(

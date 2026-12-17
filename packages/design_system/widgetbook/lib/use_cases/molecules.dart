@@ -446,4 +446,27 @@ List<WidgetbookComponent> moleculeComponents() => [
       ),
     ),
   ]),
+  component('NbUnderlineField', [
+    useCase(
+      'Item and share',
+      (_) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NbUnderlineField(
+            hint: 'e.g. Cold coffee',
+            controller: TextEditingController(text: 'Cold coffee'),
+            aside: '1 item',
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          NbUnderlineField(
+            hint: 'e.g. 58',
+            controller: TextEditingController(text: '58'),
+            prefixText: '₹',
+            aside: 'Estimated amount',
+            keyboardType: TextInputType.number,
+          ),
+        ],
+      ),
+    ),
+  ]),
 ];
