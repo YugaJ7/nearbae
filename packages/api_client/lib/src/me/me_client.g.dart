@@ -548,7 +548,8 @@ class _MeClient extends MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) async {
     final _extra = <String, dynamic>{};
     _extra.addAll(extra);
@@ -556,15 +557,23 @@ class _MeClient extends MeClient {
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{
       r'Accept': 'application/json',
+      r'Content-Type': 'application/json',
       r'X-Request-Id': xRequestId,
+      r'X-App-Version': xAppVersion,
     };
     _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
     final _options = _setStreamType<void>(
-      Options(method: 'DELETE', headers: _headers, extra: _extra)
+      Options(
+            method: 'POST',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'application/json',
+          )
           .compose(
             _dio.options,
-            '/v1/me/devices/${token}',
+            '/v1/me/devices/unregister',
             queryParameters: queryParameters,
             data: _data,
             cancelToken: cancelToken,

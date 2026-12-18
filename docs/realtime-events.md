@@ -123,7 +123,7 @@ Every event payload uses the same envelope:
 
 ```ts
 interface RtEnvelope<T> {
-  eventId: string;   // UUID v7. The same id is used in the FCM data for the same domain event (§5.4)
+  eventId: string;   // UUID (v4 today). The same id is used in the FCM data for the same domain event (§5.4)
   v: 1;              // payload schema version. Only additive changes within v1
   sentAt: string;    // ISO-8601 server time. Used for countdown clock-skew correction
   data: T;
@@ -134,7 +134,6 @@ Shared shapes:
 
 ```ts
 type Platform = 'blinkit'|'zepto'|'swiggy_instamart'|'flipkart_minutes'|'bigbasket'|'amazon_now';
-type IntentMode = 'need_item'|'ordering';
 
 interface PublicUser {          // never includes email, gender, UPI ID or uid
   id: string;
@@ -171,24 +170,28 @@ Summary:
 - `removed` is also sent when an edit (`PATCH /v1/intents/{id}`: smaller radius, new location, …) drops a viewer who could see the intent before the edit; those viewers get `removed`, the others `updated`. An intent that expired before the sweeper ran and is closed when its owner posts again also sends `removed`.
 - `removed` is also sent when visibility changes: a block in either direction, the author joins a group with the viewer, the viewer's request to the author ended `declined` or `expired`, or auto-hide after 3 reports.
 
-**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 500 m, `status: active`). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, people already in a group together, hidden targets, moderation; ADR 0031 removed circle-only, women-only, `womenOnlyRadar` and `verifiedOnly`). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
+**Fan-out:** when an intent is created or changed, the server runs `$geoNear` from the author's stored location (≤ 500 m, `status: active`, **same platform only**, ADR 0033 #2). It applies the **visibility rule** from state-machines §1 in **both** directions (mutual radius, blocks, people already in a group together, hidden targets, moderation; ADR 0031 removed circle-only, women-only, `womenOnlyRadar` and `verifiedOnly`). It emits only to viewers with a live socket. For `removed`, the viewer set is computed **before** the location is unset.
 
 ```ts
 type NearbyOp = 'added'|'updated'|'removed'|'resync';
 
-interface NearbyPerson {        // same shape as the items of GET /v1/nearby
-  intentId: string;
-  user: PublicUser;
-  mode: IntentMode;
-  platform: Platform;
-  samePlatform: boolean;        // compared with the viewer's current intent
-  itemName: string;
-  amountInr: number;
-  cartValueInr: number | null;
-  freeDeliveryGapInr: number | null;  // poster's own threshold − cartValueInr, when both set (ADR 0026)
-  distanceM: number;            // rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). No coordinates or bearing, ever
+interface NearbyPerson {        // same shape as the items of GET /v1/nearby (ADR 0033)
+  kind: 'person' | 'group';     // an open group (< 4 members) is ONE entry; its members never appear one by one
+  intentId: string;             // the intent a request targets; for a group, one member's live intent
+  platform: Platform;           // always the viewer's platform
+  cartValueInr: number;         // person: their cart; group: combined cart
+  freeDeliveryGapInr: number;   // person: their gap; group: max(member cart + gap) − combined cart, never < 0
+  closesMyGap: boolean;         // cartValueInr ≥ the viewer's gap; these sort first
+  distanceM: number;            // rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8); group: closest member. No coordinates or bearing, ever
+  // person only (null for a group)
+  user: PublicUser | null;
   landmark: string | null;
   circleName: string | null;    // always null in v1 (circles off, ADR 0031)
+  // group only (null / [] / false for a person)
+  groupId: string | null;
+  memberCount: number | null;   // 1–3
+  memberFirstNames: string[];   // up to 3, for "Riya + 2"
+  hasHost: boolean;             // false → a request joins at once; true → it goes to the host
   postedAt: string;
   expiresAt: string;
 }
@@ -205,13 +208,15 @@ interface NearbyChanged {
   "data": { "op": "added", "intentId": "675f…a1",
     "person": { "intentId": "675f…a1",
       "user": { "id": "675e…19", "name": "Neha", "avatar": {"type":"initial","value":"teal"}, "ratingUp": 12, "ratingDown": 0, "verifiedCircleName": "ABES Girls Hostel B" },
-      "mode": "ordering", "platform": "blinkit", "samePlatform": true, "itemName": "Maggi + Coke", "amountInr": 60,
-      "cartValueInr": 120, "freeDeliveryGapInr": 79, "distanceM": 25, "landmark": "Gate 2", "circleName": null,
+      "kind": "person", "platform": "blinkit", "cartValueInr": 120, "freeDeliveryGapInr": 79, "closesMyGap": true,
+      "distanceM": 25, "landmark": "Gate 2", "circleName": null,
+      "groupId": null, "memberCount": null, "memberFirstNames": [], "hasHost": false,
       "postedAt": "2026-12-08T21:14:02Z", "expiresAt": "2026-12-08T21:44:02Z" } } }
 ```
 
 **Client:**
-- Upsert or remove in the list, then sort with the §13 comparator: same platform → closest → most recent.
+- Upsert or remove in the list, then sort: `closesMyGap` first → closest → most recent (ADR 0033 #2).
+- When a person joins an open group, viewers get `removed` for that person's entry and `updated` (or `added`) for the group entry, keyed by the group's `intentId`.
 - The radar computes display positions locally from `distanceM`, plus a bearing derived from a per-intent random seed and jitter. **It is never a real direction.**
 - On `resync`, call `GET /v1/nearby`.
 - **Poll fallback (ADR 0031 #9):** while the Nearby screen is open and the socket is not connected, call `GET /v1/nearby` every **15 s**. Stop polling as soon as the socket connects (the connect resync replaces it).
@@ -220,7 +225,7 @@ interface NearbyChanged {
 - Coalesce per (viewer, intent) over **2 s**, keeping the last state.
 - At most **30 events per minute per viewer**. When that is exceeded, the server sends one `{op: "resync"}` and suppresses further events for 10 s.
 
-**FCM fallback:** only for `added` with `mode == ordering`. It is sent to viewers who have an **active intent** (only they have a location), the category `nearby_orders` enabled, and **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update).
+**FCM fallback ("someone nearby is ordering", ADR 0033 #7):** only for `added` of a `kind: person` entry. It is sent to **same-platform** viewers who have an **active intent** (only they have a location), are **not in a group**, are in range, have the category `nearby_orders` enabled, and have **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update).
 - Channel `nearby_orders`.
 - Type `nearby_order`.
 - Route `/nearby`.
@@ -276,27 +281,27 @@ interface RequestIncoming {
   from: PublicUser;
   distanceM: number;            // multiple of 5
   platform: Platform;
-  item: { name: string; amountInr: number };
-  cartBeforeInr: number | null; // receiver's cartValueInr
-  cartAfterInr: number | null;  // cartBeforeInr + item.amountInr
-  overFreeDeliveryInr: number | null; // > 0 when cartAfter crosses the receiver's own threshold; null if none set (ADR 0026)
-  groupId: string | null;       // set when the receiver's group is looking for more (find-more)
+  fromCartValueInr: number;     // sender's cart value, snapshotted (ADR 0033); item names are shared in the group
+  fromGapInr: number;           // sender's free-delivery gap, snapshotted
+  groupId: string | null;       // set when the sender asks to join the receiver's group (the receiver is its host)
 }
 ```
+
+Not sent for an immediate join into a hostless group: that request is never `pending` (see §3.4).
 
 ```json
 { "eventId": "…", "v": 1, "sentAt": "2026-12-08T21:15:00.000Z",
   "data": { "requestId": "6760…07", "expiresAt": "2026-12-08T21:16:00.000Z",
     "from": { "id": "675e…88", "name": "Kunal", "avatar": {"type":"preset","value":"p07"}, "ratingUp": 4, "ratingDown": 0, "verifiedCircleName": null },
-    "distanceM": 30, "platform": "blinkit", "item": { "name": "Amul milk 500 ml", "amountInr": 30 },
-    "cartBeforeInr": 150, "cartAfterInr": 180, "overFreeDeliveryInr": 1, "groupId": null } }
+    "distanceM": 30, "platform": "blinkit", "fromCartValueInr": 60, "fromGapInr": 139, "groupId": null } }
 ```
 
 **FCM fallback:** **always**, **high priority**, `android.ttl = 60s`, tag `request:{requestId}`.
 - Channel `requests`.
 - Type `request_incoming`.
 - Route `/requests/incoming/{requestId}`.
-- Copy `notif_request_incoming_body`: "{name} wants to add 1 item ({amount}) to your order".
+- Copy `notif_request_incoming_together_body`: "{name} wants to order together on {platform}" (ADR 0033: there
+  are no modes, so this is the only incoming copy; `notif_request_incoming_body` is no longer used).
 - Data keys: `eventId`, `type`, `route`, `requestId`, `expiresAt`.
 - The app drops the notification tap if `expiresAt` has passed and shows the "Request expired" toast.
 
@@ -320,16 +325,28 @@ interface RequestUpdated {
 
 | status | Rooms | FCM (to) | Channel | Type | Route | Copy |
 |---|---|---|---|---|---|---|
-| `accepted` | sender, receiver | sender | `requests` | `request_accepted` | `/groups/{groupId}` (opens the match screen first if not yet seen) | `notif_request_accepted_body`: "Match found! Chat with {name} now" |
+| `accepted` | sender, receiver | sender | `requests` | `request_accepted` | `/match/{groupId}` (match screen; its "Open group" goes to `/groups/{groupId}`, a placeholder until Phase 6) | `notif_request_accepted_body`: "Match found! Chat with {name} now" |
 | `declined` | sender | sender | `requests` | `request_declined` | `/nearby` | `notif_request_declined_body`: "{name} couldn't take it. Still searching nearby…" |
 | `expired` | sender, receiver | sender | `requests` | `request_expired` | `/nearby` | same as declined (spec §14 uses one copy for both) |
 | `cancelled` | sender, receiver | **none** | — | — | — | the incoming screen closes over the socket, or on its next open |
 
+**Immediate join (ADR 0033 #5).** A `POST /v1/requests` to an intent in a group **with no host** is stored straight
+as `accepted` (`joinedImmediately: true`) and never emits `request.incoming`. The server emits `request.updated`
+`accepted` with `groupId` to **the requester** (who also has the 201 response, for other devices) and to **the
+member whose intent was targeted**, with FCM `request_accepted` to that member. Other members see the change on the
+next group fetch until Phase 6 adds group rooms (known gap). A group **with a host** routes the request to the host
+as a normal `pending` request (`request.incoming` to the host).
+
 **Client:**
 - `accepted` → play the match moment, then `GET /v1/groups/{groupId}`.
 - `declined` or `expired` → hide that person for this search, release one of the 3 pending slots, and haptic warning.
+  The server also sends the sender `nearby.changed` `removed` for that person (§3.1).
+- `cancelled` → release the slot (any reason). `group_joined` on an outgoing request means I joined a group
+  elsewhere, so every other outgoing request is cancelled too.
 
 ### 3.5 `group.updated`
+
+> **Phase 5 note (ADR 0032):** group rooms and `group.updated` start in Phase 6. In Phase 5 the match screen and the group placeholder read `GET /v1/groups/{groupId}`, and the dev-only close emits nothing to the group.
 
 **Room:** `group:{groupId}`. **Triggers:** every transition in [state-machines §3](state-machines.md#3-group) and [§4](state-machines.md#4-member-payment-per-joiner) that increments `version`, plus group creation (`version = 1`).
 
@@ -566,7 +583,7 @@ On every `connect` event, including the first and after a cold start or token re
 Requests run in parallel, and each is debounced to **at most one per 5 s** per resource, so reconnect storms during a cold start stay cheap.
 
 ### 5.4 Dedupe between socket and FCM
-- One domain event gets **one `eventId`** (UUID v7). It is used in the socket envelope **and** the FCM `data.eventId`.
+- One domain event gets **one `eventId`** (UUID; v4 today, see §3.0). It is used in the socket envelope **and** the FCM `data.eventId`.
 - The client keeps an in-memory LRU of the last **256** eventIds with a 10-minute TTL in the main isolate.
 - **Foreground FCM** (`FirebaseMessaging.onMessage`):
   - Android does not display notification messages while the app is in the foreground.
@@ -588,7 +605,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 
 ### 5.6 Nearby limits and privacy
 - **Socket:** coalesced over 2 s per (viewer, intent); at most 30 events per minute per viewer, then `resync` (§3.1).
-- **FCM "someone nearby started ordering":** at most **1 per viewer per 15 min**. Only viewers with an active intent, the category enabled and no live socket.
+- **FCM "someone nearby started ordering":** at most **1 per viewer per 15 min**. Only same-platform viewers with an active intent, not in a group, in range, the category enabled and no live socket (ADR 0033 #7).
 - **Privacy:**
   - `distanceM` is rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5, ADR 0031 #8). The 5 m rounding at short range is an accepted risk (ADR).
   - Payloads never include coordinates, bearing, raw distance, gender, email or UPI ID.
@@ -623,7 +640,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
   "android": {
     "priority": "HIGH",
     "ttl": "60s",
-    "collapseKey": "request",
+    "collapseKey": "request:6760…07",
     "notification": {
       "channelId": "requests", "icon": "ic_stat_nearbae", "color": "#2455C5", "visibility": "PRIVATE",
       "tag": "request:6760…07", "clickAction": "FLUTTER_NOTIFICATION_CLICK"
@@ -640,7 +657,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 | `v` | yes | Payload version, `"1"` |
 | `type` | yes | `NotificationType` (data-model §1) |
 | `route` | yes | In-app deep link (go_router path) |
-| `notificationId` | yes | Inbox row to mark read on open |
+| `notificationId` | when an inbox row exists (from Phase 8; absent in Phase 5) | Inbox row to mark read on open |
 | `groupId` / `requestId` / `runId` / `intentId` | when relevant | Target ids |
 | `expiresAt` | `request_incoming` | Drop a tap after expiry |
 
@@ -659,7 +676,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 - **Icon:** `ic_stat_nearbae`, copied from `brand/android/notification/drawable-*/` into `android/app/src/main/res/drawable-*/`. It is also declared as the default FCM icon in `AndroidManifest.xml` (`com.google.firebase.messaging.default_notification_icon`).
 - **Accent colour:** `#2455C5` (`default_notification_color`).
 - **Default channel:** `default_notification_channel_id` = `order_updates`.
-- **Lock-screen privacy (ADR 0025):** every push sets `android.notification.visibility = "PRIVATE"`, so on a secure lock screen Android shows only "Nearbae" with the content hidden. Notifications the **app** renders itself (foreground, via `flutter_local_notifications`) set an explicit public version with the generic text "New activity on Nearbae" (`notif_public_generic`). The §14 copy (names, distance, chat text) appears only in the private version after unlock.
+- **Lock-screen privacy (ADR 0025):** every push sets `android.notification.visibility = "PRIVATE"`, so on a secure lock screen Android shows only "Nearbae" with the content hidden. Notifications the **app** renders itself (foreground, via `flutter_local_notifications`) also set `NotificationVisibility.private`, so the secure lock screen shows only "Nearbae" and "Contents hidden" (flutter_local_notifications 23 cannot set a custom public version; `notif_public_generic` is reserved for when it can, ADR 0032). The §14 copy (names, distance, chat text) appears only in the private version after unlock.
 - **Size:** FCM rejects payloads over **4096 bytes**, so the server enforces:
   - title ≤ 80 chars;
   - body ≤ 200 chars (chat ≤ 100), truncated with `…`;
@@ -679,8 +696,9 @@ The server holds `apps/server/src/notifications/copy.en.ts`, keyed by the **same
 |---|---|---|
 | `notif_nearby_ordering_body` | §14 | {name} is ordering on {platform}, {distance} away. Need anything? |
 | `notif_request_incoming_body` | §14 | {name} wants to add 1 item ({amount}) to your order |
+| `notif_request_incoming_together_body` | **ADR 0032** | {name} wants to order together on {platform} |
 | `notif_request_accepted_body` | §14 | Match found! Chat with {name} now |
-| `notif_request_declined_body` | §14 | {name} couldn't take it. Still searching nearby… |
+| `notif_request_declined_body` | §14 | {name} couldn't take it. Still searching nearby… (also used for `request_expired`) |
 | `notif_payment_sent_body` | §14 | {name} paid {amount} |
 | `notif_order_placed_body` | §14 | {host} placed the order |
 | `notif_item_unavailable_body` | §14 | {item} is out of stock. Choose what to do |

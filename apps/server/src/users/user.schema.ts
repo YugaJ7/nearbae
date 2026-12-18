@@ -67,6 +67,8 @@ export interface User {
   readonly activeGroupId?: Types.ObjectId | null;
   readonly moderation: UserModeration;
   readonly lastNearbyPushAt?: Date;
+  /** Bumped inside every request-send transaction so parallel sends touching a user conflict (ADR 0032). */
+  readonly requestLockSeq?: number;
   readonly deletedAt?: Date;
   readonly isSeed?: boolean;
   readonly createdAt: Date;
@@ -130,6 +132,7 @@ export const UserSchema = new Schema<User>(
       hiddenFromNearby: { type: Boolean, default: false },
     },
     lastNearbyPushAt: { type: Date },
+    requestLockSeq: { type: Number },
     deletedAt: { type: Date },
     isSeed: { type: Boolean },
   },

@@ -44,13 +44,9 @@ function makeIntent(userId: Types.ObjectId, overrides: Partial<Intent> = {}): In
     _id: new Types.ObjectId(),
     userId,
     groupId: null,
-    mode: 'need_item',
     platform: 'blinkit',
-    itemName: 'Amul milk 500 ml',
-    amountInr: 34,
-    cartValueInr: null,
-    freeDeliveryThresholdInr: null,
-    deliveryFeeInr: null,
+    cartValueInr: 34,
+    freeDeliveryGapInr: 50,
     radiusM: 50,
     location: { type: 'Point', coordinates: [77.4465, 28.6331] },
     landmark: 'Block C lobby',
@@ -122,10 +118,9 @@ function makeDeps() {
 describe('IntentsService', () => {
   describe('create', () => {
     const validDto = {
-      mode: 'need_item' as const,
       platform: 'blinkit' as const,
-      itemName: 'Amul milk 500 ml',
-      amountInr: 34,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50 as const,
       location: { lat: 28.633149, lng: 77.446551 },
       landmark: 'Block C lobby',
@@ -207,10 +202,9 @@ describe('IntentsService', () => {
     repository.create.mockResolvedValue({ kind: 'created', intent: makeIntent(user._id) });
 
     await service.create(user, {
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Milk',
-      amountInr: 34,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       location: { lat: 28.6331, lng: 77.4465 },
     });
@@ -220,10 +214,9 @@ describe('IntentsService', () => {
 
   describe('location write limit (ADR 0031 #13)', () => {
     const validDto = {
-      mode: 'need_item' as const,
       platform: 'blinkit' as const,
-      itemName: 'Amul milk 500 ml',
-      amountInr: 34,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50 as const,
       location: { lat: 28.633149, lng: 77.446551 },
       landmark: 'Block C lobby',
@@ -334,6 +327,33 @@ describe('IntentsService', () => {
       ).rejects.toMatchObject({ code: 'INTENT_NOT_ACTIVE' });
     });
 
+    it('rejects a platform change with ALREADY_IN_GROUP while the intent is in a group', async () => {
+      const { service, repository } = makeDeps();
+      const user = makeUser();
+      const grouped = makeIntent(user._id, { groupId: new Types.ObjectId() });
+      repository.findById.mockResolvedValue(grouped);
+
+      await expect(
+        service.update(user, grouped._id.toString(), { platform: 'zepto' }),
+      ).rejects.toMatchObject({ code: 'ALREADY_IN_GROUP' });
+      expect(repository.updateActive).not.toHaveBeenCalled();
+    });
+
+    it('lets a grouped member keep the same platform and edit other fields', async () => {
+      const { service, repository } = makeDeps();
+      const user = makeUser();
+      const grouped = makeIntent(user._id, { groupId: new Types.ObjectId() });
+      repository.findById.mockResolvedValue(grouped);
+      repository.updateActive.mockResolvedValue({ ...grouped, cartValueInr: 90 });
+
+      const dto = await service.update(user, grouped._id.toString(), {
+        platform: 'blinkit',
+        cartValueInr: 90,
+      });
+
+      expect(dto.cartValueInr).toBe(90);
+    });
+
     it('updates fields, rounds location, and emits onIntentUpdated', async () => {
       const { service, repository, events } = makeDeps();
       const user = makeUser();
@@ -345,7 +365,6 @@ describe('IntentsService', () => {
       const dto = await service.update(user, intent._id.toString(), {
         radiusM: 200,
         location: { lat: 28.633149, lng: 77.446551 },
-        freeDeliveryThresholdInr: null,
         landmark: '',
       });
 
@@ -353,7 +372,6 @@ describe('IntentsService', () => {
       expect(repository.updateActive).toHaveBeenCalledWith(intent._id, user._id, expect.any(Date), {
         radiusM: 200,
         location: { type: 'Point', coordinates: [77.4466, 28.6331] },
-        freeDeliveryThresholdInr: null,
         landmark: null,
       });
       expect(events.onIntentUpdated).toHaveBeenCalledWith(updated, intent);

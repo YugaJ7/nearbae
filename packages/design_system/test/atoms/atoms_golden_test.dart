@@ -22,6 +22,13 @@ void main() {
           onPressed: _noop,
           variant: NbButtonVariant.secondary,
         ),
+        'tonal': () => const NbButton(
+          label: 'Ask',
+          onPressed: _noop,
+          variant: NbButtonVariant.tonal,
+          compact: true,
+          isExpanded: false,
+        ),
         'text': () => const NbButton(
           label: 'Edit',
           onPressed: _noop,

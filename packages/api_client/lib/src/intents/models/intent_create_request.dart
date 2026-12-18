@@ -4,7 +4,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../circles/models/geo_point_input.dart';
 import '../../system/models/platform.dart';
-import 'intent_mode.dart';
 import 'radius_m.dart';
 
 part 'intent_create_request.freezed.dart';
@@ -20,57 +19,28 @@ class const IntentCreateRequest({
   @JsonKey(
     required: true,
     disallowNullValue: true,
-    fromJson: IntentCreateRequest._read_mode,
-    toJson: IntentCreateRequest._write_mode,
-  )
-  required final IntentMode mode,
-
-  @JsonKey(
-    required: true,
-    disallowNullValue: true,
     fromJson: IntentCreateRequest._read_platform,
     toJson: IntentCreateRequest._write_platform,
   )
   required final Platform platform,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final String itemName,
-
-  /// Item value / share.
+  /// Current cart value in the delivery app (ADR 0033).
   @JsonKey(
     required: true,
     disallowNullValue: true,
-    fromJson: IntentCreateRequest._read_amountInr,
-    toJson: IntentCreateRequest._write_amountInr,
-  )
-  required final int amountInr,
-
-  /// `ordering` only: current cart value.
-  @JsonKey(
-    disallowNullValue: true,
-    includeIfNull: false,
     fromJson: IntentCreateRequest._read_cartValueInr,
     toJson: IntentCreateRequest._write_cartValueInr,
   )
-  final int? cartValueInr,
+  required final int cartValueInr,
 
-  /// Optional. Free-delivery threshold the poster sees in their delivery app right now (varies: ₹99/₹199/₹499…). ADR 0026.
+  /// Amount still needed for free delivery (the gap; ADR 0033).
   @JsonKey(
+    required: true,
     disallowNullValue: true,
-    includeIfNull: false,
-    fromJson: IntentCreateRequest._read_freeDeliveryThresholdInr,
-    toJson: IntentCreateRequest._write_freeDeliveryThresholdInr,
+    fromJson: IntentCreateRequest._read_freeDeliveryGapInr,
+    toJson: IntentCreateRequest._write_freeDeliveryGapInr,
   )
-  final int? freeDeliveryThresholdInr,
-
-  /// Optional. Delivery / small-cart fee the poster would pay alone. Credited as fees saved; default appConfig.defaultFeeSavedInr. ADR 0026.
-  @JsonKey(
-    disallowNullValue: true,
-    includeIfNull: false,
-    fromJson: IntentCreateRequest._read_deliveryFeeInr,
-    toJson: IntentCreateRequest._write_deliveryFeeInr,
-  )
-  final int? deliveryFeeInr,
+  required final int freeDeliveryGapInr,
 
   /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
@@ -91,21 +61,12 @@ class const IntentCreateRequest({
   factory IntentCreateRequest.fromJson(Map<String, Object?> json) =>
       _$IntentCreateRequestFromJson(json);
 
-  static IntentMode _read_mode(Object? value) => IntentMode.fromJson(value);
-  static Object? _write_mode(IntentMode value) => value.toJson();
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
-  static int _read_amountInr(Object? value) => value as int;
-  static Object? _write_amountInr(int value) => value;
-  static int? _read_cartValueInr(Object? value) =>
-      value == null ? null : value as int;
-  static Object? _write_cartValueInr(int? value) => value;
-  static int? _read_freeDeliveryThresholdInr(Object? value) =>
-      value == null ? null : value as int;
-  static Object? _write_freeDeliveryThresholdInr(int? value) => value;
-  static int? _read_deliveryFeeInr(Object? value) =>
-      value == null ? null : value as int;
-  static Object? _write_deliveryFeeInr(int? value) => value;
+  static int _read_cartValueInr(Object? value) => value as int;
+  static Object? _write_cartValueInr(int value) => value;
+  static int _read_freeDeliveryGapInr(Object? value) => value as int;
+  static Object? _write_freeDeliveryGapInr(int value) => value;
   static RadiusM _read_radiusM(Object? value) => RadiusM.fromJson(value);
   static Object? _write_radiusM(RadiusM value) => value.toJson();
   Map<String, Object?> toJson() => _$IntentCreateRequestToJson(this);

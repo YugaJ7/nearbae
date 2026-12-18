@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_design_system/src/atoms/nb_chip.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 
-/// Horizontally wrapping group of text-only platform chips.
+/// Horizontally scrolling row of text-only platform chips.
 ///
 /// Uses [NbChip] so every chip is at least 48 px tall and transitions with
 /// `motion/fast` (instant when reduce motion is enabled).
@@ -23,17 +23,20 @@ class NbPlatformChipGroup extends StatelessWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: Wrap(
-        spacing: NbSpacing.sm,
-        runSpacing: NbSpacing.sm,
-        children: [
-          for (final platform in platforms)
-            NbChip(
-              label: platform,
-              isSelected: platform == selected,
-              onSelected: () => onSelected(platform),
-            ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < platforms.length; i++) ...[
+              if (i > 0) const SizedBox(width: NbSpacing.sm),
+              NbChip(
+                label: platforms[i],
+                isSelected: platforms[i] == selected,
+                onSelected: () => onSelected(platforms[i]),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

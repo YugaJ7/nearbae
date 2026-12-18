@@ -30,24 +30,16 @@ function buildUpdateFields(
 ): IntentUpdateFields {
   const fields: {
     platform?: IntentUpdateFields['platform'];
-    itemName?: string;
-    amountInr?: number;
     cartValueInr?: number;
-    freeDeliveryThresholdInr?: number | null;
-    deliveryFeeInr?: number | null;
+    freeDeliveryGapInr?: number;
     radiusM?: IntentUpdateFields['radiusM'];
     location?: IntentUpdateFields['location'];
     landmark?: string | null;
   } = {};
 
   if (dto.platform !== undefined) fields.platform = dto.platform;
-  if (dto.itemName !== undefined) fields.itemName = dto.itemName;
-  if (dto.amountInr !== undefined) fields.amountInr = dto.amountInr;
   if (dto.cartValueInr !== undefined) fields.cartValueInr = dto.cartValueInr;
-  if (dto.freeDeliveryThresholdInr !== undefined) {
-    fields.freeDeliveryThresholdInr = dto.freeDeliveryThresholdInr;
-  }
-  if (dto.deliveryFeeInr !== undefined) fields.deliveryFeeInr = dto.deliveryFeeInr;
+  if (dto.freeDeliveryGapInr !== undefined) fields.freeDeliveryGapInr = dto.freeDeliveryGapInr;
   if (dto.radiusM !== undefined) fields.radiusM = dto.radiusM;
   if (dto.location !== undefined) fields.location = toIntentPoint(fuzz(dto.location));
   if (dto.landmark !== undefined) {
@@ -73,13 +65,9 @@ function newIntentData(
 ): Parameters<IntentsRepository['create']>[0] {
   return {
     userId: user._id,
-    mode: dto.mode,
     platform: dto.platform,
-    itemName: dto.itemName,
-    amountInr: dto.amountInr,
     cartValueInr: dto.cartValueInr,
-    freeDeliveryThresholdInr: dto.freeDeliveryThresholdInr,
-    deliveryFeeInr: dto.deliveryFeeInr,
+    freeDeliveryGapInr: dto.freeDeliveryGapInr,
     radiusM: dto.radiusM,
     location: toIntentPoint(location),
     landmark: dto.landmark !== undefined && dto.landmark.length > 0 ? dto.landmark : undefined,
@@ -160,6 +148,19 @@ export class IntentsService {
 
     const now = new Date();
     const previous = await this.requireOwnedActiveIntent(user._id, intentId, now);
+    // A group is one platform's order (ADR 0033 #2): a member cannot switch platform while in it.
+    // 409 `ALREADY_IN_GROUP` (leave the group first).
+    if (
+      previous.groupId != null &&
+      fields.platform !== undefined &&
+      fields.platform !== previous.platform
+    ) {
+      throw new AppException(
+        'ALREADY_IN_GROUP',
+        "You can't change platform while you're in a group",
+        HttpStatus.CONFLICT,
+      );
+    }
     // Reserve before the write so parallel location moves cannot all pass the limit.
     const release =
       fields.location !== undefined

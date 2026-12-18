@@ -78,6 +78,8 @@ void main() {
     await getIt.reset();
     storage = _MockStorage();
     when(() => storage.read(any())).thenReturn(null);
+    when(() => storage.read('PushPermissionStatusCubit'))
+        .thenReturn(<String, dynamic>{'push_permission_prompted': true});
     when(() => storage.write(any(), any<dynamic>())).thenAnswer((_) async {});
     when(() => storage.delete(any())).thenAnswer((_) async {});
     when(() => storage.clear()).thenAnswer((_) async {});
@@ -160,12 +162,16 @@ void main() {
 
     themeCubit.setMode(ThemeMode.light);
     await tester.pumpAndSettle();
-    final lightScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    final homeScaffoldFinder = find.descendant(
+      of: find.byType(HomePage),
+      matching: find.byType(Scaffold),
+    );
+    final lightScaffold = tester.widget<Scaffold>(homeScaffoldFinder);
     expect(lightScaffold.backgroundColor, NbColors.light.bgCanvas);
 
     themeCubit.setMode(ThemeMode.dark);
     await tester.pumpAndSettle();
-    final darkScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    final darkScaffold = tester.widget<Scaffold>(homeScaffoldFinder);
     expect(darkScaffold.backgroundColor, NbColors.dark.bgCanvas);
 
     await tester.pumpWidget(const SizedBox.shrink());

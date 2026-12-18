@@ -7,31 +7,42 @@ import 'package:nearbae/features/profile/domain/profile_draft.dart';
 
 part 'nearby_person.freezed.dart';
 
-/// A visible nearby person with an active intent.
+/// Whether a visible nearby entry is an individual person or an open group.
+enum NearbyEntryKind {
+  /// A single neighbour's live intent.
+  person,
+
+  /// An open group with fewer than 4 members (ADR 0033 #4).
+  group,
+}
+
+/// A visible nearby person or open group with an active intent.
 ///
 /// Never carries coordinates; [distanceM] is the server-rounded integer
 /// distance in metres.
 @freezed
 abstract class NearbyPerson with _$NearbyPerson {
   const factory NearbyPerson({
+    required NearbyEntryKind kind,
     required String intentId,
-    required String userId,
-    required String firstName,
-    required IntentMode mode,
     required DeliveryPlatform platform,
-    required bool samePlatform,
-    required String itemName,
-    required int amountInr,
+    required int cartValueInr,
+    required int freeDeliveryGapInr,
+    required bool closesMyGap,
     required int distanceM,
-    required int ratingUp,
-    required int ratingDown,
     required DateTime createdAt,
     required DateTime expiresAt,
+    String? userId,
+    @Default('') String firstName,
+    @Default(0) int ratingUp,
+    @Default(0) int ratingDown,
     String? photoUrl,
     AvatarColorId? avatarColor,
-    int? cartValueInr,
-    int? freeDeliveryGapInr,
     String? landmark,
     String? circleName,
+    String? groupId,
+    int? memberCount,
+    @Default(<String>[]) List<String> memberFirstNames,
+    @Default(false) bool hasHost,
   }) = _NearbyPerson;
 }

@@ -2,7 +2,8 @@ import type { Model } from 'mongoose';
 import { Types } from 'mongoose';
 
 import type { Intent } from '../intents/intent.schema';
-import type { NearbyAuthor } from '../nearby/nearby.mapper';
+import type { NearbyAuthor, NearbyPersonDto } from '../nearby/nearby.mapper';
+import type { NearbyEntriesService } from '../nearby/visibility/nearby-entries.service';
 import type {
   NearbyVisibilityService,
   ViewerMatch,
@@ -23,13 +24,9 @@ function makeIntent(userId: Types.ObjectId, overrides: Partial<Intent> = {}): In
     _id: new Types.ObjectId(),
     userId,
     groupId: null,
-    mode: 'ordering',
     platform: 'blinkit',
-    itemName: 'Maggi + Coke',
-    amountInr: 60,
     cartValueInr: 120,
-    freeDeliveryThresholdInr: 199,
-    deliveryFeeInr: 25,
+    freeDeliveryGapInr: 50,
     radiusM: 100,
     location: { type: 'Point', coordinates: [77.4465, 28.6331] },
     landmark: 'Gate 2',
@@ -65,8 +62,15 @@ function setupFanout() {
   const findById = jest.fn().mockReturnValue({ lean });
   const users = { findById } as unknown as Model<User>;
 
-  const fanout = new NearbyFanout(emitter, visibility, registry, users, () => Date.now());
-  return { fanout, emitToUser, viewersOf, registry, findById, exec };
+  const audienceOf = jest.fn<
+    ReturnType<NearbyEntriesService['audienceOf']>,
+    [Types.ObjectId, Date?]
+  >();
+  audienceOf.mockResolvedValue(null);
+  const entries = { audienceOf } as unknown as NearbyEntriesService;
+
+  const fanout = new NearbyFanout(emitter, visibility, registry, entries, users, () => Date.now());
+  return { fanout, emitToUser, viewersOf, registry, findById, exec, audienceOf };
 }
 
 describe('NearbyFanout', () => {
@@ -96,8 +100,8 @@ describe('NearbyFanout', () => {
     expect((emitToUser.mock.calls[0] as [string, string, { op: string }])[2].op).toBe('added');
 
     jest.advanceTimersByTime(500);
-    await fanout.onIntentUpdated({ ...intent, itemName: 'First edit' });
-    await fanout.onIntentUpdated({ ...intent, itemName: 'Updated item' });
+    await fanout.onIntentUpdated({ ...intent, cartValueInr: 130 });
+    await fanout.onIntentUpdated({ ...intent, cartValueInr: 140 });
     expect(emitToUser).toHaveBeenCalledTimes(1);
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS - 500);
@@ -105,13 +109,14 @@ describe('NearbyFanout', () => {
     const [targetViewer, eventName, payload] = emitToUser.mock.calls[1] as [
       string,
       string,
-      { op: string; intentId: string; person: { itemName: string } },
+      { op: string; intentId: string; person: { cartValueInr: number; closesMyGap: boolean } },
     ];
     expect(targetViewer).toBe(viewerId.toHexString());
     expect(eventName).toBe('nearby.changed');
     expect(payload.op).toBe('updated');
     expect(payload.intentId).toBe(intent._id.toHexString());
-    expect(payload.person.itemName).toBe('Updated item');
+    expect(payload.person.cartValueInr).toBe(140);
+    expect(payload.person.closesMyGap).toBe(true);
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS);
     expect(emitToUser).toHaveBeenCalledTimes(2);
@@ -180,6 +185,7 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'cancelled',
       }),
+      undefined,
     );
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS);
@@ -189,7 +195,7 @@ describe('NearbyFanout', () => {
     });
 
     emitToUser.mockClear();
-    await fanout.onIntentExpired(intent);
+    await fanout.onIntentExpired(intent, 'evt-expired');
     expect(emitToUser).toHaveBeenCalledWith(
       authorId.toHexString(),
       'intent.updated',
@@ -198,6 +204,7 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'expired',
       }),
+      'evt-expired',
     );
 
     jest.advanceTimersByTime(NEARBY_COALESCE_MS);
@@ -276,9 +283,10 @@ describe('NearbyFanout', () => {
         intentId: intent._id.toHexString(),
         status: 'active',
       }),
+      undefined,
     );
 
-    fanout.onIntentExpiring(intent, 5);
+    fanout.onIntentExpiring(intent, 5, 'evt-expiring');
     expect(emitToUser).toHaveBeenCalledWith(
       authorId.toHexString(),
       'intent.updated',
@@ -288,6 +296,7 @@ describe('NearbyFanout', () => {
         status: 'active',
         minutesLeft: 5,
       }),
+      'evt-expiring',
     );
   });
 
@@ -307,7 +316,7 @@ describe('NearbyFanout', () => {
     expect(emitToUser).not.toHaveBeenCalled();
   });
 
-  it('computes per-viewer person (distanceM & samePlatform) and omits coordinates/bearing/rawDistance', async () => {
+  it('computes per-viewer person (distanceM & closesMyGap) and omits coordinates/bearing/rawDistance', async () => {
     const { fanout, emitToUser, viewersOf, registry, exec } = setupFanout();
     const authorId = new Types.ObjectId();
     const viewer1Id = new Types.ObjectId();
@@ -318,12 +327,12 @@ describe('NearbyFanout', () => {
     registry.add(viewer2Id.toHexString(), 'sock-2');
     viewersOf.mockResolvedValue([
       {
-        viewerIntent: makeIntent(viewer1Id, { platform: 'blinkit' }),
+        viewerIntent: makeIntent(viewer1Id, { freeDeliveryGapInr: 100 }),
         rawDistanceM: 22.3,
         distanceM: 25,
       },
       {
-        viewerIntent: makeIntent(viewer2Id, { platform: 'zepto' }),
+        viewerIntent: makeIntent(viewer2Id, { freeDeliveryGapInr: 150 }),
         rawDistanceM: 141.9,
         distanceM: 150,
       },
@@ -337,14 +346,14 @@ describe('NearbyFanout', () => {
     const calls = emitToUser.mock.calls as [
       string,
       string,
-      { person: { distanceM: number; samePlatform: boolean } },
+      { person: { distanceM: number; closesMyGap: boolean } },
     ][];
     expect(calls[0]?.[0]).toBe(viewer1Id.toHexString());
     expect(calls[0]?.[1]).toBe('nearby.changed');
-    expect(calls[0]?.[2].person).toMatchObject({ distanceM: 25, samePlatform: true });
+    expect(calls[0]?.[2].person).toMatchObject({ distanceM: 25, closesMyGap: true });
     expect(calls[1]?.[0]).toBe(viewer2Id.toHexString());
     expect(calls[1]?.[1]).toBe('nearby.changed');
-    expect(calls[1]?.[2].person).toMatchObject({ distanceM: 150, samePlatform: false });
+    expect(calls[1]?.[2].person).toMatchObject({ distanceM: 150, closesMyGap: false });
 
     const serialized = JSON.stringify(emitToUser.mock.calls);
     for (const forbidden of [
@@ -360,5 +369,72 @@ describe('NearbyFanout', () => {
     }
 
     fanout.onModuleDestroy();
+  });
+
+  describe('groups (ADR 0033 #4)', () => {
+    const groupEntry = (anchor: Intent) =>
+      ({ kind: 'group', intentId: anchor._id.toHexString() }) as NearbyPersonDto;
+
+    it('sends ONE group entry keyed by the anchor and removes other member intents', async () => {
+      const { fanout, emitToUser, viewersOf, registry, audienceOf, findById } = setupFanout();
+      const groupId = new Types.ObjectId();
+      const anchor = makeIntent(new Types.ObjectId(), { groupId });
+      const other = makeIntent(new Types.ObjectId(), { groupId });
+      const viewerId = new Types.ObjectId();
+      const viewerIntent = makeIntent(viewerId);
+      const outsiderId = new Types.ObjectId();
+      registry.add(viewerId.toHexString(), 's1');
+      registry.add(outsiderId.toHexString(), 's2');
+      audienceOf.mockResolvedValue({
+        memberIntents: [anchor, other],
+        viewers: new Map([[viewerId.toHexString(), { viewerIntent, person: groupEntry(anchor) }]]),
+      });
+      viewersOf.mockResolvedValue([
+        { viewerIntent, rawDistanceM: 10, distanceM: 10 },
+        { viewerIntent: makeIntent(outsiderId), rawDistanceM: 10, distanceM: 10 },
+      ]);
+
+      await fanout.onGroupChanged(groupId);
+
+      const sent = (emitToUser.mock.calls as [string, string, { op: string; intentId: string }][])
+        .map(
+          ([to, , p]) =>
+            `${to === viewerId.toHexString() ? 'viewer' : 'outsider'}:${p.op}:${p.intentId === anchor._id.toHexString() ? 'anchor' : 'other'}`,
+        )
+        .sort();
+      expect(sent).toEqual(
+        [
+          'outsider:removed:anchor',
+          'outsider:removed:other',
+          'viewer:removed:other',
+          'viewer:updated:anchor',
+        ].sort(),
+      );
+      expect(findById).not.toHaveBeenCalled();
+      fanout.onModuleDestroy();
+    });
+
+    it('routes a grouped intent edit, stop and expiry through the group fan-out', async () => {
+      const { fanout, viewersOf, audienceOf } = setupFanout();
+      const groupId = new Types.ObjectId();
+      const intent = makeIntent(new Types.ObjectId(), { groupId });
+      viewersOf.mockResolvedValue([]);
+
+      await fanout.onIntentUpdated(intent, intent);
+      await fanout.onIntentRenewed(intent);
+      await fanout.onIntentStopped(intent);
+      await fanout.onIntentExpired(intent);
+
+      expect(audienceOf).toHaveBeenCalledTimes(4);
+      expect(audienceOf).toHaveBeenCalledWith(groupId, expect.any(Date));
+      fanout.onModuleDestroy();
+    });
+
+    it('logs and swallows a failed group fan-out', async () => {
+      const { fanout, audienceOf, emitToUser } = setupFanout();
+      audienceOf.mockRejectedValue(new Error('db down'));
+      await expect(fanout.onGroupChanged(new Types.ObjectId())).resolves.toBeUndefined();
+      expect(emitToUser).not.toHaveBeenCalled();
+    });
   });
 });

@@ -19,6 +19,10 @@ class _FakeRealtimeClient implements RealtimeClient {
       StreamController<NearbyChangedEvent>.broadcast();
   final StreamController<IntentUpdatedEvent> _intentController =
       StreamController<IntentUpdatedEvent>.broadcast();
+  final StreamController<RequestIncomingEvent> _requestIncomingController =
+      StreamController<RequestIncomingEvent>.broadcast();
+  final StreamController<RequestUpdatedEvent> _requestUpdatedController =
+      StreamController<RequestUpdatedEvent>.broadcast();
   final StreamController<SessionRevokedEvent> _revokedController =
       StreamController<SessionRevokedEvent>.broadcast();
   final StreamController<void> _onConnectedController =
@@ -42,6 +46,14 @@ class _FakeRealtimeClient implements RealtimeClient {
 
   @override
   Stream<IntentUpdatedEvent> get intentUpdated => _intentController.stream;
+
+  @override
+  Stream<RequestIncomingEvent> get requestIncoming =>
+      _requestIncomingController.stream;
+
+  @override
+  Stream<RequestUpdatedEvent> get requestUpdated =>
+      _requestUpdatedController.stream;
 
   @override
   Stream<SessionRevokedEvent> get sessionRevoked => _revokedController.stream;

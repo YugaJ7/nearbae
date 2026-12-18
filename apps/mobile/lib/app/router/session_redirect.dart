@@ -39,8 +39,8 @@ bool _isCircleRoute(String location) {
 
 /// Pure redirect function mapping the current [location], [session],
 /// [onboardingSeen], [circlesEnabled], [circleSkipped], [hasLocation],
-/// [locationSkipped], and [pendingInviteCode] to the target route, or `null` to
-/// stay put.
+/// [locationSkipped], [pendingInviteCode], and [pushPermissionPrompted] to the
+/// target route, or `null` to stay put.
 String? resolveOnboardingRedirect({
   required String location,
   required SessionState session,
@@ -50,6 +50,7 @@ String? resolveOnboardingRedirect({
   bool hasLocation = false,
   bool locationSkipped = false,
   String? pendingInviteCode,
+  bool pushPermissionPrompted = true,
 }) {
   return switch (session) {
     SessionUnknown() => location == AppRoutes.splash ? null : AppRoutes.splash,
@@ -65,6 +66,7 @@ String? resolveOnboardingRedirect({
       hasLocation: hasLocation,
       locationSkipped: locationSkipped,
       pendingInviteCode: pendingInviteCode,
+      pushPermissionPrompted: pushPermissionPrompted,
     ),
   };
 }
@@ -79,6 +81,7 @@ String? _readyRedirect({
   required bool hasLocation,
   required bool locationSkipped,
   required String? pendingInviteCode,
+  required bool pushPermissionPrompted,
 }) {
   if (needsLegal) {
     return _legalGateRoutes.contains(location) ? null : AppRoutes.legalAccept;
@@ -113,9 +116,15 @@ String? _readyRedirect({
     }
     return AppRoutes.location;
   }
+  if (!pushPermissionPrompted) {
+    return location == AppRoutes.pushPermission
+        ? null
+        : AppRoutes.pushPermission;
+  }
   if (_publicRoutes.contains(location) ||
       location == AppRoutes.legalAccept ||
       location == AppRoutes.profileSetup ||
+      location == AppRoutes.pushPermission ||
       (!circlesEnabled && _isCircleRoute(location))) {
     return AppRoutes.home;
   }

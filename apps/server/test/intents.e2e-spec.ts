@@ -76,10 +76,9 @@ describe('Intents endpoints (e2e)', () => {
     const token = identity.idToken(uid, { email: `${uid}@example.com`, emailVerified: true });
     await auth(request(server).post('/v1/auth/session'), token).expect(201);
     const body = {
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Milk',
-      amountInr: 34,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       location: { lat: 28.633149, lng: 77.446551 },
     };
@@ -112,12 +111,9 @@ describe('Intents endpoints (e2e)', () => {
     // Create
     const createRes = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: '  Amul milk 500 ml  ',
-        amountInr: 34,
-        freeDeliveryThresholdInr: 199,
-        deliveryFeeInr: 30,
+        cartValueInr: 34,
+        freeDeliveryGapInr: 50,
         radiusM: 50,
         location: { lat: 28.633149, lng: 77.446551 },
         landmark: '  Block C lobby  ',
@@ -128,12 +124,12 @@ describe('Intents endpoints (e2e)', () => {
     const created = createRes.body as IntentDto;
     const storedBefore = (await intents.findById(created.id).lean<Intent>().exec())?.location
       ?.coordinates;
-    expect(created.mode).toBe('need_item');
     expect(created.platform).toBe('blinkit');
-    expect(created.itemName).toBe('Amul milk 500 ml');
-    expect(created.amountInr).toBe(34);
-    expect(created.freeDeliveryThresholdInr).toBe(199);
-    expect(created.deliveryFeeInr).toBe(30);
+    expect(created.cartValueInr).toBe(34);
+    expect(created.freeDeliveryGapInr).toBe(50);
+    expect(created.groupId).toBeNull();
+    expect(created).not.toHaveProperty('mode');
+    expect(created).not.toHaveProperty('itemName');
     expect(created.radiusM).toBe(50);
     expect(created.landmark).toBe('Block C lobby');
     expect(created.status).toBe('active');
@@ -150,10 +146,9 @@ describe('Intents endpoints (e2e)', () => {
     // Second create while active -> INTENT_ALREADY_ACTIVE (409)
     const dupRes = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'ordering',
         platform: 'zepto',
-        itemName: 'Bread',
-        amountInr: 45,
+        cartValueInr: 45,
+        freeDeliveryGapInr: 50,
         radiusM: 100,
         location: { lat: 28.63, lng: 77.44 },
       })
@@ -202,21 +197,17 @@ describe('Intents endpoints (e2e)', () => {
     // Valid PATCH without a location -> 200
     const patchRes = await auth(request(server).patch(`/v1/intents/${created.id}`), token)
       .send({
-        itemName: 'Amul milk 1 L',
-        amountInr: 68,
+        cartValueInr: 68,
+        freeDeliveryGapInr: 131,
         radiusM: 200,
-        freeDeliveryThresholdInr: null,
-        deliveryFeeInr: null,
       })
       .expect(200);
 
     expectNoCoordinates(patchRes.body);
     const patched = patchRes.body as IntentDto;
-    expect(patched.itemName).toBe('Amul milk 1 L');
-    expect(patched.amountInr).toBe(68);
+    expect(patched.cartValueInr).toBe(68);
+    expect(patched.freeDeliveryGapInr).toBe(131);
     expect(patched.radiusM).toBe(200);
-    expect(patched.freeDeliveryThresholdInr).toBeNull();
-    expect(patched.deliveryFeeInr).toBeNull();
 
     const storedAfterPatch = await intents.findById(created.id).lean<Intent>().exec();
     expect(storedAfterPatch?.location?.coordinates).toEqual(storedBefore);
@@ -272,10 +263,9 @@ describe('Intents endpoints (e2e)', () => {
 
     const res = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Eggs',
-        amountInr: 70,
+        cartValueInr: 70,
+        freeDeliveryGapInr: 50,
         radiusM: 50,
         location: { lat: 28.6331, lng: 77.4465 },
       })
@@ -296,10 +286,9 @@ describe('Intents endpoints (e2e)', () => {
     // IntentsRepository.expireStale closes it so the partial unique index does not block creation.
     const stale = await intents.create({
       userId: user._id,
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Old milk',
-      amountInr: 30,
+      cartValueInr: 30,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       location: { type: 'Point', coordinates: [77.4465, 28.6331] },
       status: 'active',
@@ -309,17 +298,16 @@ describe('Intents endpoints (e2e)', () => {
 
     const res = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Fresh milk',
-        amountInr: 34,
+        cartValueInr: 34,
+        freeDeliveryGapInr: 50,
         radiusM: 50,
         location: { lat: 28.6331, lng: 77.4465 },
       })
       .expect(201);
 
     expectNoCoordinates(res.body);
-    expect((res.body as IntentDto).itemName).toBe('Fresh milk');
+    expect((res.body as IntentDto).cartValueInr).toBe(34);
 
     const updatedStale = await intents.findById(stale._id).lean<Intent>().exec();
     expect(updatedStale?.status).toBe('expired');
@@ -331,10 +319,9 @@ describe('Intents endpoints (e2e)', () => {
 
     const badRadius = await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Milk',
-        amountInr: 34,
+        cartValueInr: 34,
+        freeDeliveryGapInr: 50,
         radiusM: 150,
         location: { lat: 28.6331, lng: 77.4465 },
       })

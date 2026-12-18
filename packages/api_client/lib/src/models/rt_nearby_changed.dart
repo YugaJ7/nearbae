@@ -32,8 +32,11 @@ class const RtNearbyChanged({
   )
   final ObjectId? intentId,
 
-  /// One visible live intent. Identical in `GET /v1/nearby` items and `nearby.changed.person`
+  /// One Nearby entry: a person's live intent (`kind: person`) or an open group shown as one blip (`kind: group`,
+  /// ADR 0033 #4). Always the viewer's platform. Identical in `GET /v1/nearby` items and `nearby.changed.person`
   /// (docs/realtime-events.md §3.1). Never coordinates or bearing — the radar derives positions locally.
+  /// Person-only fields (`user`, `landmark`, `circleName`) are null for a group; group-only fields (`groupId`,
+  /// `memberCount`) are null, `memberFirstNames` empty and `hasHost` false for a person.
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final NearbyPerson? person,
 

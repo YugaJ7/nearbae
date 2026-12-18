@@ -55,6 +55,8 @@ void main() {
           gender: ProfileGender.female,
           upiId: 'asha@upi',
           verified: true,
+          feesSavedInr: 120,
+          ordersPooled: 3,
         ),
       );
     });

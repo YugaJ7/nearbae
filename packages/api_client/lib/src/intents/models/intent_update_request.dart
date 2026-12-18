@@ -24,17 +24,6 @@ class const IntentUpdateRequest({
   )
   final Platform? platform,
 
-  @JsonKey(disallowNullValue: true, includeIfNull: false)
-  final String? itemName,
-
-  @JsonKey(
-    disallowNullValue: true,
-    includeIfNull: false,
-    fromJson: IntentUpdateRequest._read_amountInr,
-    toJson: IntentUpdateRequest._write_amountInr,
-  )
-  final int? amountInr,
-
   @JsonKey(
     disallowNullValue: true,
     includeIfNull: false,
@@ -43,21 +32,13 @@ class const IntentUpdateRequest({
   )
   final int? cartValueInr,
 
-  /// `null` clears it.
   @JsonKey(
+    disallowNullValue: true,
     includeIfNull: false,
-    fromJson: IntentUpdateRequest._read_freeDeliveryThresholdInr,
-    toJson: IntentUpdateRequest._write_freeDeliveryThresholdInr,
+    fromJson: IntentUpdateRequest._read_freeDeliveryGapInr,
+    toJson: IntentUpdateRequest._write_freeDeliveryGapInr,
   )
-  final int? freeDeliveryThresholdInr,
-
-  /// `null` clears it.
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: IntentUpdateRequest._read_deliveryFeeInr,
-    toJson: IntentUpdateRequest._write_deliveryFeeInr,
-  )
-  final int? deliveryFeeInr,
+  final int? freeDeliveryGapInr,
 
   /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
@@ -81,16 +62,12 @@ class const IntentUpdateRequest({
   static Platform? _read_platform(Object? value) =>
       value == null ? null : Platform.fromJson(value);
   static Object? _write_platform(Platform? value) => value?.toJson();
-  static int? _read_amountInr(Object? value) =>
-      value == null ? null : value as int;
-  static Object? _write_amountInr(int? value) => value;
   static int? _read_cartValueInr(Object? value) =>
       value == null ? null : value as int;
   static Object? _write_cartValueInr(int? value) => value;
-  static int? _read_freeDeliveryThresholdInr(Object? value) => value as int?;
-  static Object? _write_freeDeliveryThresholdInr(int? value) => value;
-  static int? _read_deliveryFeeInr(Object? value) => value as int?;
-  static Object? _write_deliveryFeeInr(int? value) => value;
+  static int? _read_freeDeliveryGapInr(Object? value) =>
+      value == null ? null : value as int;
+  static Object? _write_freeDeliveryGapInr(int? value) => value;
   static RadiusM? _read_radiusM(Object? value) =>
       value == null ? null : RadiusM.fromJson(value);
   static Object? _write_radiusM(RadiusM? value) => value?.toJson();

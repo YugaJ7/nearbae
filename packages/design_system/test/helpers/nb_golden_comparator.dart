@@ -20,6 +20,15 @@ const int nbGoldenNoiseChannelDelta = 24;
 /// background token, touches far more pixels and still fails.
 const double nbGoldenNoiseBudget = 0.005;
 
+/// Largest share of pixels that may differ by MORE than
+/// [nbGoldenNoiseChannelDelta] (whole-pixel edge shifts).
+///
+/// A glyph missing from the test font (such as `₹`) is drawn with each OS's
+/// fallback font, so the text edge after it can land one pixel column over on
+/// the Linux CI runner: a few hundred pixels in a multi-megapixel golden
+/// (0.004–0.008 % seen). A moved or recoloured component changes far more.
+const double nbGoldenEdgeShiftBudget = 0.0001;
+
 /// Pixel differences between a rendered golden and its master image.
 final class GoldenPixelDiff {
   /// Creates a summary of the differing pixels.
@@ -40,9 +49,11 @@ final class GoldenPixelDiff {
   /// one channel.
   final int visiblePixels;
 
-  /// Whether the images differ only by sparse, low-amplitude edge noise.
+  /// Whether the images differ only by sparse edge noise: low-amplitude
+  /// anti-aliasing plus at most a tiny share of whole-pixel edge shifts.
   bool get isNoiseOnly =>
-      visiblePixels == 0 && noisyPixels <= totalPixels * nbGoldenNoiseBudget;
+      visiblePixels <= totalPixels * nbGoldenEdgeShiftBudget &&
+      noisyPixels + visiblePixels <= totalPixels * nbGoldenNoiseBudget;
 }
 
 /// Compares two encoded images pixel by pixel.

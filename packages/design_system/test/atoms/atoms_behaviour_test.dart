@@ -40,6 +40,30 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
+    testWidgets('tonal compact button meets 48 px height and calls onPressed', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        nbTestApp(
+          NbButton(
+            label: 'Ask',
+            variant: NbButtonVariant.tonal,
+            compact: true,
+            isExpanded: false,
+            onPressed: () => taps++,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ask'));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(
+        tester.getSize(find.byType(NbButton)).height,
+        greaterThanOrEqualTo(NbSizes.minTapTarget),
+      );
+    });
+
     testWidgets('exposes button semantics with its label', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(

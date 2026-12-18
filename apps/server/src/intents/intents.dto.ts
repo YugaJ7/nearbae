@@ -5,30 +5,23 @@ import {
   IsInt,
   IsNumber,
   IsObject,
-  IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
-  MinLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
 import { PLATFORMS, type Platform } from '../app-config/app-config.dto';
 import {
-  INTENT_AMOUNT_MAX_INR,
-  INTENT_AMOUNT_MIN_INR,
   INTENT_CART_MAX_INR,
-  INTENT_FEE_MAX_INR,
-  INTENT_ITEM_NAME_MAX_LENGTH,
+  INTENT_CART_MIN_INR,
+  INTENT_GAP_MAX_INR,
+  INTENT_GAP_MIN_INR,
   INTENT_LANDMARK_MAX_LENGTH,
-  INTENT_MODES,
   INTENT_STATUSES,
-  INTENT_THRESHOLD_MAX_INR,
-  INTENT_THRESHOLD_MIN_INR,
   RADIUS_STEPS_M,
-  type IntentMode,
   type IntentStatus,
   type RadiusM,
 } from './intent.schema';
@@ -54,51 +47,21 @@ export class IntentLocationInputDto {
 
 /** OpenAPI `IntentCreateRequest`: body for `POST /v1/intents`. */
 export class IntentCreateRequestDto {
-  @ApiProperty({ enum: INTENT_MODES, enumName: 'IntentMode', example: 'need_item' })
-  @IsIn(INTENT_MODES)
-  readonly mode!: IntentMode;
-
   @ApiProperty({ enum: PLATFORMS, enumName: 'Platform', example: 'blinkit' })
   @IsIn(PLATFORMS)
   readonly platform!: Platform;
 
-  @ApiProperty({
-    minLength: 1,
-    maxLength: INTENT_ITEM_NAME_MAX_LENGTH,
-    example: 'Amul milk 500 ml',
-  })
-  @Transform(trimIfString)
-  @IsString()
-  @MinLength(1)
-  @MaxLength(INTENT_ITEM_NAME_MAX_LENGTH)
-  readonly itemName!: string;
-
-  @ApiProperty({ minimum: INTENT_AMOUNT_MIN_INR, maximum: INTENT_AMOUNT_MAX_INR, example: 34 })
+  @ApiProperty({ minimum: INTENT_CART_MIN_INR, maximum: INTENT_CART_MAX_INR, example: 80 })
   @IsInt()
-  @Min(INTENT_AMOUNT_MIN_INR)
-  @Max(INTENT_AMOUNT_MAX_INR)
-  readonly amountInr!: number;
-
-  @ApiPropertyOptional({ minimum: 0, maximum: INTENT_CART_MAX_INR })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
+  @Min(INTENT_CART_MIN_INR)
   @Max(INTENT_CART_MAX_INR)
-  readonly cartValueInr?: number;
+  readonly cartValueInr!: number;
 
-  @ApiPropertyOptional({ minimum: INTENT_THRESHOLD_MIN_INR, maximum: INTENT_THRESHOLD_MAX_INR })
-  @IsOptional()
+  @ApiProperty({ minimum: INTENT_GAP_MIN_INR, maximum: INTENT_GAP_MAX_INR, example: 119 })
   @IsInt()
-  @Min(INTENT_THRESHOLD_MIN_INR)
-  @Max(INTENT_THRESHOLD_MAX_INR)
-  readonly freeDeliveryThresholdInr?: number;
-
-  @ApiPropertyOptional({ minimum: 0, maximum: INTENT_FEE_MAX_INR })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(INTENT_FEE_MAX_INR)
-  readonly deliveryFeeInr?: number;
+  @Min(INTENT_GAP_MIN_INR)
+  @Max(INTENT_GAP_MAX_INR)
+  readonly freeDeliveryGapInr!: number;
 
   @ApiProperty({ enum: RADIUS_STEPS_M, example: 50 })
   @IsIn(RADIUS_STEPS_M)
@@ -125,57 +88,19 @@ export class IntentUpdateRequestDto {
   @IsIn(PLATFORMS)
   readonly platform?: Platform;
 
-  @ApiPropertyOptional({ minLength: 1, maxLength: INTENT_ITEM_NAME_MAX_LENGTH })
-  @ValidateIf((dto: IntentUpdateRequestDto) => dto.itemName !== undefined)
-  @Transform(trimIfString)
-  @IsString()
-  @MinLength(1)
-  @MaxLength(INTENT_ITEM_NAME_MAX_LENGTH)
-  readonly itemName?: string;
-
-  @ApiPropertyOptional({ minimum: INTENT_AMOUNT_MIN_INR, maximum: INTENT_AMOUNT_MAX_INR })
-  @ValidateIf((dto: IntentUpdateRequestDto) => dto.amountInr !== undefined)
-  @IsInt()
-  @Min(INTENT_AMOUNT_MIN_INR)
-  @Max(INTENT_AMOUNT_MAX_INR)
-  readonly amountInr?: number;
-
-  @ApiPropertyOptional({ minimum: 0, maximum: INTENT_CART_MAX_INR })
+  @ApiPropertyOptional({ minimum: INTENT_CART_MIN_INR, maximum: INTENT_CART_MAX_INR })
   @ValidateIf((dto: IntentUpdateRequestDto) => dto.cartValueInr !== undefined)
   @IsInt()
-  @Min(0)
+  @Min(INTENT_CART_MIN_INR)
   @Max(INTENT_CART_MAX_INR)
   readonly cartValueInr?: number;
 
-  @ApiPropertyOptional({
-    type: Number,
-    nullable: true,
-    minimum: INTENT_THRESHOLD_MIN_INR,
-    maximum: INTENT_THRESHOLD_MAX_INR,
-  })
-  @ValidateIf(
-    (dto: IntentUpdateRequestDto) =>
-      dto.freeDeliveryThresholdInr !== undefined && dto.freeDeliveryThresholdInr !== null,
-  )
+  @ApiPropertyOptional({ minimum: INTENT_GAP_MIN_INR, maximum: INTENT_GAP_MAX_INR })
+  @ValidateIf((dto: IntentUpdateRequestDto) => dto.freeDeliveryGapInr !== undefined)
   @IsInt()
-  @Min(INTENT_THRESHOLD_MIN_INR)
-  @Max(INTENT_THRESHOLD_MAX_INR)
-  readonly freeDeliveryThresholdInr?: number | null;
-
-  @ApiPropertyOptional({
-    type: Number,
-    nullable: true,
-    minimum: 0,
-    maximum: INTENT_FEE_MAX_INR,
-  })
-  @ValidateIf(
-    (dto: IntentUpdateRequestDto) =>
-      dto.deliveryFeeInr !== undefined && dto.deliveryFeeInr !== null,
-  )
-  @IsInt()
-  @Min(0)
-  @Max(INTENT_FEE_MAX_INR)
-  readonly deliveryFeeInr?: number | null;
+  @Min(INTENT_GAP_MIN_INR)
+  @Max(INTENT_GAP_MAX_INR)
+  readonly freeDeliveryGapInr?: number;
 
   @ApiPropertyOptional({ enum: RADIUS_STEPS_M })
   @ValidateIf((dto: IntentUpdateRequestDto) => dto.radiusM !== undefined)
@@ -205,26 +130,14 @@ export class IntentDto {
   @ApiProperty({ type: String, nullable: true, example: null })
   readonly groupId!: string | null;
 
-  @ApiProperty({ enum: INTENT_MODES, enumName: 'IntentMode', example: 'need_item' })
-  readonly mode!: IntentMode;
-
   @ApiProperty({ enum: PLATFORMS, enumName: 'Platform', example: 'blinkit' })
   readonly platform!: Platform;
 
-  @ApiProperty({ example: 'Amul milk 500 ml' })
-  readonly itemName!: string;
+  @ApiProperty({ minimum: INTENT_CART_MIN_INR, maximum: INTENT_CART_MAX_INR, example: 80 })
+  readonly cartValueInr!: number;
 
-  @ApiProperty({ example: 34 })
-  readonly amountInr!: number;
-
-  @ApiProperty({ type: Number, nullable: true, example: null })
-  readonly cartValueInr!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: null })
-  readonly freeDeliveryThresholdInr!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: null })
-  readonly deliveryFeeInr!: number | null;
+  @ApiProperty({ minimum: INTENT_GAP_MIN_INR, maximum: INTENT_GAP_MAX_INR, example: 119 })
+  readonly freeDeliveryGapInr!: number;
 
   @ApiProperty({ enum: RADIUS_STEPS_M, example: 50 })
   readonly radiusM!: RadiusM;

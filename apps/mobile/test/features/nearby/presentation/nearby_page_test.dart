@@ -19,11 +19,18 @@ import 'package:nearbae/features/nearby/domain/nearby_repository.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_state_views.dart';
+import 'package:nearbae/features/requests/domain/join_request.dart';
+import 'package:nearbae/features/requests/domain/requests_repository.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
+import 'package:nearbae_api_client/nearbae_api_client.dart' as api;
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 class _MockNearbyRepository extends Mock implements NearbyRepository;
 
 class _MockIntentRepository extends Mock implements IntentRepository;
+
+class _MockRequestsRepository extends Mock implements RequestsRepository;
 
 class _MockRealtimeClient extends Mock implements RealtimeClient;
 
@@ -32,10 +39,9 @@ final _now = DateTime.utc(2026, 12, 14, 18, 30);
 LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
     LiveIntent(
       id: 'intent-1',
-      mode: IntentMode.needItem,
       platform: DeliveryPlatform.blinkit,
-      itemName: 'Cold coffee',
-      amountInr: 58,
+      cartValueInr: 58,
+      freeDeliveryGapInr: 141,
       radiusM: RadiusM.m50,
       status: status,
       renewCount: 0,
@@ -45,18 +51,16 @@ LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
 
 List<NearbyPerson> _samplePeople() => [
   NearbyPerson(
+    kind: NearbyEntryKind.person,
     intentId: 'p1',
     userId: 'u1',
     firstName: 'Riya M.',
-    mode: IntentMode.ordering,
     platform: DeliveryPlatform.blinkit,
-    samePlatform: true,
-    itemName: 'Milk & bread',
-    amountInr: 95,
+    cartValueInr: 95,
+    freeDeliveryGapInr: 39,
+    closesMyGap: false,
     distanceM: 28,
     ratingUp: 4,
-    ratingDown: 0,
-    freeDeliveryGapInr: 39,
     createdAt: _now,
     expiresAt: _now.add(const Duration(minutes: 30)),
   ),
@@ -194,8 +198,14 @@ void main() {
       expect(find.byType(NbLiveIntentStrip), findsOneWidget);
       expect(find.byType(NbRadar), findsOneWidget);
       expect(find.text('1 neighbour'), findsOneWidget);
+      expect(find.text('Best fit first'), findsOneWidget);
       expect(find.text('~28 m'), findsOneWidget);
-      expect(find.text('₹39 to go'), findsOneWidget);
+      expect(find.text('Cart ₹95'), findsOneWidget);
+      expect(find.text('₹39 to free delivery'), findsOneWidget);
+      final personTile = tester.widget<NbNearbyPersonTile>(
+        find.byType(NbNearbyPersonTile),
+      );
+      expect(personTile.isVerified, isFalse);
 
       final blipSemantics = tester.getSemantics(
         find.bySemanticsLabel('Riya M., ~28 m away'),
@@ -203,7 +213,7 @@ void main() {
       expect(blipSemantics.flagsCollection.isButton, isTrue);
 
       final rowFinder = find.bySemanticsLabel(
-        'Riya M., ~28 m, Milk & bread, ₹95, Ordering on Blinkit',
+        'Riya M., ~28 m, Cart ₹95, ₹39 to free delivery',
       );
       expect(rowFinder, findsOneWidget);
       expect(tester.getSemantics(rowFinder).flagsCollection.isButton, isTrue);
@@ -286,9 +296,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nobody nearby right now'), findsOneWidget);
+    await tester.ensureVisible(find.text('Wait in background'));
     await tester.tap(find.text('Wait in background'));
     expect(waited, isTrue);
 
+    await tester.ensureVisible(find.text('Try again'));
     await tester.tap(find.text('Try again'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
@@ -485,4 +497,231 @@ void main() {
     expect(formatAvatarInitial('  kunal '), 'K');
     expect(formatAvatarInitial('   '), '?');
   });
+
+  testWidgets(
+    'shows NearbyRequestEndedView when showRequestEnded is true and returns '
+    'to results on Back to Nearby',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final requestsRepo = _MockRequestsRepository();
+      final requestUpdated = StreamController<RequestUpdatedEvent>.broadcast();
+      addTearDown(requestUpdated.close);
+
+      when(() => realtime.requestUpdated)
+          .thenAnswer((_) => requestUpdated.stream);
+      when(() => realtime.requestIncoming)
+          .thenAnswer((_) => const Stream<RequestIncomingEvent>.empty());
+      when(() => requestsRepo.listPending(RequestDirection.outgoing))
+          .thenAnswer((_) async => const Ok([]));
+      when(() => requestsRepo.sendRequest('p1')).thenAnswer(
+        (_) async => Ok(
+          JoinRequest(
+            id: 'req-1',
+            from: const RequestUser(
+              id: 'me',
+              name: 'You',
+              ratingUp: 1,
+              ratingDown: 0,
+            ),
+            to: const RequestUser(
+              id: 'u1',
+              name: 'Riya M.',
+              ratingUp: 4,
+              ratingDown: 0,
+            ),
+            platform: DeliveryPlatform.blinkit,
+            fromCartValueInr: 58,
+            fromGapInr: 141,
+            distanceM: 28,
+            status: RequestStatus.pending,
+            expiresAt: _now.add(const Duration(seconds: 60)),
+            createdAt: _now,
+          ),
+        ),
+      );
+      when(
+        () => nearbyRepo.list(
+          radiusM: any(named: 'radiusM'),
+          at: any(named: 'at'),
+        ),
+      ).thenAnswer((_) async => Ok(_samplePeople()));
+
+      final outgoingCubit = OutgoingRequestsCubit.forTesting(
+        requestsRepo,
+        realtime,
+        now: () => _now,
+        periodicTimer: (_, _) => Timer(Duration.zero, () {}),
+      );
+      addTearDown(outgoingCubit.close);
+
+      liveIntentCubit.setIntent(_sampleIntent());
+      nearbyBloc.add(const NearbyEvent.started(intentId: 'intent-1'));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NbTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider<NearbyBloc>.value(value: nearbyBloc),
+              BlocProvider<LiveIntentCubit>.value(value: liveIntentCubit),
+            ],
+            child: NearbyPage(
+              outgoingRequestsCubit: outgoingCubit,
+              onPersonTap: (_) {},
+              onCreateIntent: () {},
+              onEditIntent: (_) {},
+              onPostAgain: (_) {},
+              onWaitInBackground: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      await outgoingCubit.ask('p1');
+      await tester.pump();
+      // Close the request-sent bottom sheet before triggering decline.
+      outgoingCubit.dismissSheet();
+      await tester.pumpAndSettle();
+
+      requestUpdated.add(
+        RequestUpdatedEvent(
+          eventId: 'e-dec',
+          v: api.RtEnvelopeV.field1,
+          sentAt: _now,
+          data: const api.RtRequestUpdated(
+            requestId: api.ObjectId('req-1'),
+            status: api.RtRequestUpdatedStatus.declined,
+            counterpart: api.RtCounterpart(
+              id: api.ObjectId('u1'),
+              name: 'Riya M.',
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NearbyRequestEndedView), findsOneWidget);
+      expect(find.byType(NbRadar), findsNothing);
+      expect(find.byType(NbMapBackdrop), findsOneWidget);
+      expect(find.text('You'), findsOneWidget);
+      expect(find.text('Within 50 m'), findsOneWidget);
+      expect(
+        find.text('Request ended. Still searching nearby…'),
+        findsOneWidget,
+      );
+      expect(find.text('Looking for the next order'), findsOneWidget);
+      expect(find.text('Back to Nearby'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Back to Nearby'));
+      await tester.tap(find.text('Back to Nearby'));
+      await tester.pumpAndSettle();
+
+      expect(outgoingCubit.state.showRequestEnded, isFalse);
+      expect(find.byType(NearbyRequestEndedView), findsNothing);
+    },
+  );
+
+  testWidgets('shows radar card in scanning and nobody-nearby states', (
+    tester,
+  ) async {
+    when(
+      () => nearbyRepo.list(
+        radiusM: any(named: 'radiusM'),
+        at: any(named: 'at'),
+      ),
+    ).thenAnswer((_) async => const Ok([]));
+
+    nearbyBloc.add(
+      const NearbyEvent.started(
+        intentId: 'intent-1',
+        initialRadius: RadiusM.m100,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _wrapPage(nearbyBloc: nearbyBloc, liveIntentCubit: liveIntentCubit),
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(NearbyScanningView), findsOneWidget);
+    expect(find.byType(NbRadar), findsOneWidget);
+
+    nearbyBloc.add(
+      const NearbyEvent.started(
+        intentId: 'intent-1',
+        initialRadius: RadiusM.m500,
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(NearbyNobodyNearbyView), findsOneWidget);
+    expect(find.byType(NbRadar), findsOneWidget);
+  });
+
+  testWidgets(
+    'renders group entry on radar and list with Join and closes-gap badge',
+    (tester) async {
+      final groupEntry = NearbyPerson(
+        kind: NearbyEntryKind.group,
+        intentId: 'g1',
+        platform: DeliveryPlatform.blinkit,
+        cartValueInr: 110,
+        freeDeliveryGapInr: 0,
+        closesMyGap: true,
+        distanceM: 35,
+        groupId: 'grp-1',
+        memberCount: 3,
+        memberFirstNames: const ['Riya', 'Kunal', 'Neha'],
+        createdAt: _now,
+        expiresAt: _now.add(const Duration(minutes: 30)),
+      );
+      when(
+        () => nearbyRepo.list(
+          radiusM: any(named: 'radiusM'),
+          at: any(named: 'at'),
+        ),
+      ).thenAnswer((_) async => Ok([groupEntry]));
+
+      NearbyPerson? tapped;
+      nearbyBloc.add(const NearbyEvent.started(intentId: 'intent-1'));
+      liveIntentCubit.setIntent(_sampleIntent());
+
+      await tester.pumpWidget(
+        _wrapPage(
+          nearbyBloc: nearbyBloc,
+          liveIntentCubit: liveIntentCubit,
+          onPersonTap: (p) => tapped = p,
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Riya + 2'), findsNWidgets(2)); // radar blip + list row
+      expect(find.text('Cart ₹110'), findsOneWidget);
+      expect(find.text('3 people in group · Cart ₹110'), findsOneWidget);
+      expect(find.text('Free delivery reached'), findsOneWidget);
+      expect(find.text('CLOSES YOUR GAP'), findsOneWidget);
+      expect(find.text('Join'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Join'));
+      await tester.tap(find.text('Join'));
+      expect(tapped, groupEntry);
+    },
+  );
 }

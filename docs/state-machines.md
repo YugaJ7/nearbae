@@ -19,7 +19,7 @@ One active intent per user (partial unique index). The location is removed as so
 stateDiagram-v2
     [*] --> active : user posts intent
     active --> active : edit or renew (+30 min)
-    active --> matched : group created or joined
+    active --> matched : group reaches 4 members (or run converted)
     active --> cancelled : user stops searching
     active --> expired : 30 min elapsed (intent.expire job)
     active --> cancelled : account deleted or suspended
@@ -30,16 +30,16 @@ stateDiagram-v2
 
 | From → To | Trigger / actor | Guard (error code) | Side effects |
 |---|---|---|---|
-| — → `active` | `POST /v1/intents` · user | no other `active` intent (`INTENT_ALREADY_ACTIVE`); user `activeGroupId == null` unless `groupId` given by host (`ALREADY_IN_GROUP`); location permission given; `radiusM` ∈ {50, 100, 200, 500} (ADR 0031) | `expiresAt = now + 30 min`; job+ `intent.expiry-notice` (expiresAt − 5 min), job+ `intent.expire` (expiresAt); ws `nearby.changed {op: added}` to every matching viewer's `user:` room; fcm "someone nearby started ordering" if `mode == ordering` (category `nearby_orders`, max 1 per viewer per 15 min) |
+| — → `active` | `POST /v1/intents` · user | no other `active` intent (`INTENT_ALREADY_ACTIVE`); user `activeGroupId == null` unless `groupId` given by host (`ALREADY_IN_GROUP`); location permission given; `radiusM` ∈ {50, 100, 200, 500} (ADR 0031) | `expiresAt = now + 30 min`; job+ `intent.expiry-notice` (expiresAt − 5 min), job+ `intent.expire` (expiresAt); ws `nearby.changed {op: added}` to every matching viewer's `user:` room; fcm "someone nearby is ordering" to same-platform viewers with a live intent, not in a group, in range, and no live socket (category `nearby_orders`, max 1 per viewer per 15 min, max 50 receivers; ADR 0033 #7) |
 | `active` → `active` (edit) | `PATCH /v1/intents/:id` · user | status `active` | ws `nearby.changed {op: updated}`; pending **outgoing** requests keep their snapshot |
 | `active` → `active` (renew) | `POST /v1/intents/:id/renew` · user | status `active` (`INTENT_NOT_ACTIVE`) | `expiresAt = now + 30 min`, `renewCount++`; job− old expiry jobs, job+ new ones |
-| `active` → `matched` | request accepted (§2) or run converted (§5) · system | — | `$unset location`, `expiresAt = now` (TTL removes in ≤ ~60 s); ws `nearby.changed {op: removed}` |
+| `active` → `matched` | group reaches 4 active members (§2) or run converted (§5) · system | status `active` (while a group has < 4 members, member intents stay `active` with `groupId` set; ADR 0033 #4) | `$unset location`, `expiresAt = now` (TTL removes in ≤ ~60 s); ws `nearby.changed {op: removed}` |
 | `active` → `cancelled` | `DELETE /v1/intents/:id` · user; or account deletion / suspension · system | status `active` | `$unset location`, `expiresAt = now`; job− expiry jobs; pending requests **from or to** this intent → `cancelled (intent_ended)`; ws `nearby.changed {op: removed}` |
 | `active` → `expired` | `intent.expire` job · system | status `active` and `expiresAt <= now` (idempotent) | as `cancelled`, plus fcm/inbox "Your search expired — renew?" (no push if app in foreground; ws `intent.updated` on `user:`) |
 
-**Find-more intent** (`POST /v1/groups/:id/find-more`): a normal intent owned by the **host**, with `groupId` set and `mode = ordering`. Same machine. It goes to `cancelled` automatically when the group reaches 4 active members or leaves `open`.
+**Find-more intent** (`POST /v1/groups/:id/find-more`): a normal intent owned by the **host**, with `groupId` set (Phase 6). Same machine. It goes to `cancelled` automatically when the group reaches 4 active members or leaves `open`.
 
-**Visibility rule** (applied in `GET /v1/nearby` and in the `nearby.changed` fan-out, not stored): viewer and author both `active`; `distance <= viewer.radiusM` **and** `distance <= author.radiusM`; no block in either direction; author not in a group with the viewer; author not hidden for this viewer's current intent (a request from the viewer's current intent to the author ended `declined` or `expired`); author not `moderation.hiddenFromNearby`. ADR 0031 removed the circle-only, women-only, `womenOnlyRadar` and `verifiedOnly` clauses (no circles or women-only in v1). The app auto-widens the viewer's `radiusM` 50 → 100 → 200 → 500 m after 20 s with nobody visible. Mode: every mode sees every mode (decision 2026-12-08).
+**Visibility rule** (applied in `GET /v1/nearby` and in the `nearby.changed` fan-out, not stored): viewer and author both `active`; same `platform` (ADR 0033 #2); `distance <= viewer.radiusM` **and** `distance <= author.radiusM`; no block in either direction; author not in a group with the viewer; author not hidden for this viewer's current intent (a request from the viewer's current intent to the author ended `declined` or `expired`); author not `moderation.hiddenFromNearby`. ADR 0031 removed the circle-only, women-only, `womenOnlyRadar` and `verifiedOnly` clauses (no circles or women-only in v1). The app auto-widens the viewer's `radiusM` 50 → 100 → 200 → 500 m after 20 s with nobody visible.
 
 ---
 
@@ -62,15 +62,16 @@ stateDiagram-v2
 
 | From → To | Trigger / actor | Guard (error code) | Side effects |
 |---|---|---|---|
-| — → `pending` | `POST /v1/requests` · sender | sender has `active` intent (`INTENT_REQUIRED`); target intent `active` and visible to sender by the §1 visibility rule (`TARGET_NOT_AVAILABLE`); sender pending outgoing < **3** (`REQUEST_LIMIT_REACHED`); sender requests in last hour < **20** (`REQUEST_RATE_LIMITED`); no other `pending` request between the same pair in either direction (`REQUEST_ALREADY_PENDING`); neither side has `activeGroupId` unless one side's intent is the group's find-more intent and the group has < 4 active members (`ALREADY_IN_GROUP` / `GROUP_FULL`) | `expiresAt = now + 60 s`; job+ `request.expire` (expiresAt); ws `request.incoming` [user:receiver]; fcm high priority (category `requests`) |
-| `pending` → `accepted` | `POST /v1/requests/:id/accept` · receiver | status `pending` **and** `now < expiresAt` (`REQUEST_EXPIRED`); both intents still `active` (`TARGET_NOT_AVAILABLE`); joining user(s) `activeGroupId == null`, set atomically (`ALREADY_IN_GROUP`); if extending a group: group `open` and active members < 4 (`GROUP_FULL`) | job− `request.expire`; **creates the group** (§3) or adds the joiner to the existing group; both non-group intents → `matched`; every other `pending` request **from or to** a user who just joined → `cancelled (group_joined)`; ws `request.updated {status: accepted, groupId}` [user:sender, user:receiver]; fcm "Match found!" to sender |
+| — → `pending` | `POST /v1/requests` · sender | sender has `active` intent (`INTENT_REQUIRED`) and is not moderation-hidden (`TARGET_NOT_AVAILABLE`); target intent `active` and visible to sender by the §1 visibility rule (`TARGET_NOT_AVAILABLE`); sender pending outgoing < **3** (`REQUEST_LIMIT_REACHED`); sender requests in last hour < **20** (`REQUEST_RATE_LIMITED`); no other `pending` request between the same pair in either direction (`REQUEST_ALREADY_PENDING`); if target is not in a group: sender `activeGroupId == null` or hosts an `open` group with < 4 active members (`ALREADY_IN_GROUP`); if target is in a group: sender `activeGroupId == null` (`ALREADY_IN_GROUP`), target group recruiting (`open` or `host_needed`) with < 4 active members (`GROUP_FULL`), and target group **has a host** (requests route to `toUserId = hostId`; hostless groups join immediately via `— → accepted` below). Request snapshots `platform`, `fromCartValueInr` and `fromGapInr` (ADR 0033 #5–#6) | `expiresAt = now + 60 s`; job+ `request.expire` (expiresAt); ws `request.incoming` [user:receiver]; fcm high priority (category `requests`) |
+| — → `accepted` (immediate join) | `POST /v1/requests` · sender (target in a hostless group) | same eligibility, visibility and hourly rate checks as `— → pending` (does not consume a pending outgoing slot); sender `activeGroupId == null` (`ALREADY_IN_GROUP`); target group status ∈ {`open`, `host_needed`}, `hostId == null`, and active members < 4 (`GROUP_FULL`) (ADR 0033 #5) | stored immediately as `accepted` with `joinedImmediately = true` (no `request.expire` job); adds sender to the group; member intents stay `active` with `groupId` while active members < 4, and all member intents → `matched` when the group reaches 4 (pending requests to/from members → `cancelled (group_full)`); sender's other `pending` requests → `cancelled (group_joined)`; ws `request.updated {status: accepted, groupId}` [user:sender, user:target]; fcm "Match found!" |
+| `pending` → `accepted` | `POST /v1/requests/:id/accept` · receiver | status `pending` **and** `now < expiresAt` (`REQUEST_EXPIRED`); the receiver's own intent still `active` (`INTENT_REQUIRED`); the sender's intent still `active`, the sender not suspended or moderation-hidden, and no block either way (all `TARGET_NOT_AVAILABLE`, re-checked inside the transaction); joining user(s) `activeGroupId == null`, set atomically (`ALREADY_IN_GROUP`); if extending a group: receiver is host, group status ∈ {`open`, `host_needed`}, and active members < 4 (`GROUP_FULL`) | job− `request.expire`; **creates a `host_needed` group** (`hostId = null`, §3) or adds the joiner to the host's group; member intents stay `active` with `groupId` while active members < 4, and all member intents → `matched` when the group reaches 4 (pending requests to/from members → `cancelled (group_full)`); every other `pending` request **from or to** a user who just joined → `cancelled (group_joined)`; ws `request.updated {status: accepted, groupId}` [user:sender, user:receiver]; fcm "Match found!" to sender |
 | `pending` → `declined` | `POST /v1/requests/:id/decline` · receiver | status `pending` | job−; ws `request.updated {status: declined}` [user:sender]; fcm "{name} couldn't take it…" (no reason ever shown); receiver is now hidden from sender's nearby for this intent |
 | `pending` → `expired` | `request.expire` job · system | status `pending` and `expiresAt <= now` (idempotent) | ws `request.updated {status: expired}` [both]; fcm to sender; receiver hidden from sender for this intent |
 | `pending` → `cancelled` | `POST /v1/requests/:id/cancel` · sender; or system | status `pending` | job−; ws `request.updated {status: cancelled, cancelReason}` [both]; no fcm for `sender_cancelled` (the incoming screen closes via ws, or on next open) |
 
 Requests are deleted by TTL at `purgeAt = (respondedAt or expiresAt) + 24 h`.
 
-**Default host on group creation** (ADR 0019 #7, amended): if exactly one side's intent is `ordering`, that user is host. If both are `ordering`, the **receiver** is host. If both are `need_item`, `hostId = null` and the group starts in `host_needed` without the 10-minute dropout timer (SPEC §13: "two need-item users can agree one hosts"; someone taps "Become host"). Any member can take over as host while the group is `open` and **no joiner has paid yet** (`POST /v1/groups/:id/host`); after any joiner's payment is `sent`, `confirmed` or `cash_agreed` the host is locked (`HOST_CHANGE_LOCKED`), because that money went to the current host's pinned UPI ID.
+**No host on group creation** (ADR 0033 #3, overriding ADR 0019 #7 / ADR 0032): every new `origin = match` group starts with `hostId = null` in `host_needed` (without the 10-minute dropout timer; someone taps "Become host" in Phase 6). Any member can take over as host while the group is `open` or `host_needed` and **no joiner has paid yet** (`POST /v1/groups/:id/host`); after any joiner's payment is `sent`, `confirmed` or `cash_agreed` the host is locked (`HOST_CHANGE_LOCKED`), because that money went to the current host's pinned UPI ID.
 
 ---
 
@@ -80,8 +81,8 @@ Created on accept (`origin = match`) or at run start (`origin = run`). One activ
 
 ```mermaid
 stateDiagram-v2
-    [*] --> open : request accepted or run converted
-    [*] --> host_needed : match between two need_item users
+    [*] --> open : run converted
+    [*] --> host_needed : request accepted (no host at creation)
     open --> host_needed : host leaves before order placed
     host_needed --> open : a member becomes host
     host_needed --> closed : 10 min without a host, or a member taps Close (host_left)
@@ -114,7 +115,7 @@ stateDiagram-v2
 1. `status = closed`, `closedAt = now`, `purgeAt = closedAt + 48 h`, `version++`; job− any pending `group.host-dropout` and reminders; job+ `group.purge`.
 2. Messages: `updateMany {groupId} {$set: {purgeAt}}`.
 3. Every member: `activeGroupId = null`.
-4. If the order was placed (`completed`, the only close reason after `ordered`): for every **active** member, including the host, increment `stats.ordersPooled` and `stats.feesSavedInr += member.feeSavedInr` (snapshot at join: their intent's `deliveryFeeInr`, else `appConfig.defaultFeeSavedInr`; ADR 0026), and insert one `orderHistory` row.
+4. If the order was placed (`completed`, the only close reason after `ordered`): for every **active** member, including the host, increment `stats.ordersPooled` and `stats.feesSavedInr += member.feeSavedInr` (snapshot at join from `DEFAULT_FEE_SAVED_INR`; ADR 0033), and insert one `orderHistory` row.
 5. ws `group.updated` (read-only); fcm/inbox "Rate your order" when the order was placed.
 6. From this point only **active members at close** can read the snapshot and messages (read-only) until purge; members who `left` get **404** (ADR 0025).
 
@@ -219,7 +220,7 @@ stateDiagram-v2
 
 | Job type | runAt | Idempotency guard | dedupeKey |
 |---|---|---|---|
-| `request.expire` | request.expiresAt | request `pending` | `request.expire:{requestId}` |
+| `request.expire` | request.expiresAt | request `pending` | in-process timer per request plus a 5 s sweeper backstop (idempotent `pending → expired` update); no jobs collection (ADR 0032) |
 | `intent.expiry-notice` | intent.expiresAt − 5 min | intent `active` and expiresAt unchanged | `intent.expiry-notice:{intentId}:{expiresAt}` |
 | `intent.expire` | intent.expiresAt | intent `active` and `expiresAt <= now` | `intent.expire:{intentId}:{expiresAt}` |
 | `group.host-dropout` | hostNeededSince + 10 min | group `host_needed` | `group.host-dropout:{groupId}:{hostNeededSince}` |
@@ -242,4 +243,4 @@ Scheduler behaviour (detail in `architecture.md`):
 
 ## 9. Open questions (for review)
 1. **Intent expiry notice timing.** §6.5 lists `intent.expiry-notice` without a time. Proposed: **5 min before expiry**.
-(Resolved 2026-12-08: an ordered group closes only when everyone has marked received, with no stale or host-close timers (ADR 0023); two `need_item` users start in `host_needed` (ADR 0019 #7, amended); the last joiner leaving closes the group as `not_enough_members`, while the host leaving moves it to `host_needed`.)
+(Resolved 2026-12-08 / 2026-12-17: an ordered group closes only when everyone has marked received, with no stale or host-close timers (ADR 0023); every new match group starts in `host_needed` with no host (ADR 0033 #3); the last joiner leaving closes the group as `not_enough_members`, while the host leaving moves it to `host_needed`.)

@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae_design_system/src/atoms/nb_icon.dart';
+import 'package:nearbae_design_system/src/atoms/nb_icons.dart';
 import 'package:nearbae_design_system/src/atoms/nb_pressable.dart';
 import 'package:nearbae_design_system/src/organisms/nb_radar_painter.dart';
 import 'package:nearbae_design_system/src/tokens/nb_context.dart';
@@ -16,6 +18,8 @@ class NbRadarBlip {
     required this.distanceM,
     required this.maxRangeM,
     required this.seed,
+    this.isGroup = false,
+    this.subtitle,
   });
 
   /// Unique identifier passed back to [NbRadar.onBlipTap].
@@ -33,6 +37,14 @@ class NbRadarBlip {
   /// Deterministic seed hashed to derive approximate bearing.
   final int seed;
 
+  /// Whether this blip represents an open group rather than a single person.
+  final bool isGroup;
+
+  /// Optional secondary line (for example, `'₹110 cart'` on a group blip).
+  ///
+  /// When null, [NbRadar.formatDistance] is used with [distanceM].
+  final String? subtitle;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -41,10 +53,13 @@ class NbRadarBlip {
           other.label == label &&
           other.distanceM == distanceM &&
           other.maxRangeM == maxRangeM &&
-          other.seed == seed;
+          other.seed == seed &&
+          other.isGroup == isGroup &&
+          other.subtitle == subtitle;
 
   @override
-  int get hashCode => Object.hash(id, label, distanceM, maxRangeM, seed);
+  int get hashCode =>
+      Object.hash(id, label, distanceM, maxRangeM, seed, isGroup, subtitle);
 }
 
 /// Nearby radar organism with faded street illustration, concentric rings,
@@ -66,8 +81,11 @@ class NbRadar extends StatefulWidget {
     this.size = defaultSize,
   });
 
-  /// Default square dimension in logical px.
+  /// Default width in logical px (height scales to ~250 at 342 wide).
   static const double defaultSize = 342;
+
+  static const double _defaultHeight = 250;
+  static const double _aspectRatio = defaultSize / _defaultHeight;
 
   /// Fallback maximum range in metres when neither blip nor scan range is > 0.
   static const int maxRangeM = 500;
@@ -127,72 +145,73 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
     final c = context.nbColors;
     final t = context.nbText;
     final reduceMotion = NbMotion.reduceMotion(context);
-    final size = widget.size;
-    final center = size / 2;
 
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: widget.semanticLabel,
-      child: ClipRRect(
-        borderRadius: NbRadius.all(NbRadius.xl),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: widget.size),
+      child: AspectRatio(
+        aspectRatio: NbRadar._aspectRatio,
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: widget.semanticLabel,
+          child: ClipRRect(
             borderRadius: NbRadius.all(NbRadius.xl),
-            border: Border.all(color: c.borderDefault),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              ExcludeSemantics(
-                child: RepaintBoundary(
-                  child: AnimatedBuilder(
-                    animation: _sweepController,
-                    builder: (context, _) => CustomPaint(
-                      size: Size.square(size),
-                      painter: NbRadarPainter(
-                        sweepProgress: _sweepController.value,
-                        reduceMotion: reduceMotion,
-                        baseColor: c.bgRaised,
-                        blockColor: c.bgSelected,
-                        roadColor: c.bgCanvas,
-                        roadBorderColor: c.borderDefault,
-                        ringColor: c.borderAccent,
-                        sweepColor: c.bgAccent,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: NbRadius.all(NbRadius.xl),
+                border: Border.all(color: c.borderDefault),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _sweepController,
+                          builder: (context, _) => CustomPaint(
+                            painter: NbRadarPainter(
+                              sweepProgress: _sweepController.value,
+                              reduceMotion: reduceMotion,
+                              baseColor: c.bgCanvas,
+                              blockColor: c.bgRaised,
+                              roadColor: c.bgSurface,
+                              roadBorderColor: c.borderDefault,
+                              ringColor: c.borderAccent,
+                              sweepColor: c.bgAccent,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: c.bgAccent,
-                  borderRadius: NbRadius.all(NbRadius.xxl),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NbSpacing.lg,
-                    vertical: NbSpacing.sm,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.bgAccent,
+                      borderRadius: NbRadius.all(NbRadius.xxl),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: NbSpacing.xl,
+                        vertical: NbSpacing.md,
+                      ),
+                      child: Text(
+                        widget.youLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyStrong.copyWith(color: c.textOnInverse),
+                      ),
+                    ),
                   ),
-                  child: Text(
-                    widget.youLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.labelDefault.copyWith(color: c.textOnInverse),
-                  ),
-                ),
+                  for (final blip in widget.blips)
+                    _buildBlip(
+                      context: context,
+                      blip: blip,
+                      reduceMotion: reduceMotion,
+                    ),
+                ],
               ),
-              for (final blip in widget.blips)
-                _buildBlip(
-                  context: context,
-                  blip: blip,
-                  center: center,
-                  size: size,
-                  reduceMotion: reduceMotion,
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -202,29 +221,19 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
   Widget _buildBlip({
     required BuildContext context,
     required NbRadarBlip blip,
-    required double center,
-    required double size,
     required bool reduceMotion,
   }) {
     final maxRange = _effectiveMaxRange(blip);
-    final offset = nbRadarBlipOffset(
-      distanceM: blip.distanceM,
-      maxRangeM: maxRange,
-      seed: blip.seed,
-      radarSize: size,
-    );
-    final diameter = nbRadarBlipDiameter(blip.distanceM, maxRange);
-    final formattedDistance = widget.formatDistance(blip.distanceM);
-
-    // Keep the whole tag inside the radar, using its measured size (1.3x safe).
-    final anchor = Offset(
-      center + offset.dx - NbSizes.minTapTarget,
-      center + offset.dy - NbSizes.minTapTarget / 2,
-    );
+    final subtitleLabel =
+        blip.subtitle ?? widget.formatDistance(blip.distanceM);
 
     return Positioned.fill(
       child: CustomSingleChildLayout(
-        delegate: _NbBlipLayoutDelegate(anchor),
+        delegate: _NbBlipLayoutDelegate(
+          distanceM: blip.distanceM,
+          maxRangeM: maxRange,
+          seed: blip.seed,
+        ),
         child: TweenAnimationBuilder<double>(
           key: ValueKey<String>(blip.id),
           tween: Tween<double>(begin: reduceMotion ? 1 : 0.6, end: 1),
@@ -234,8 +243,8 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
               Transform.scale(scale: scale, child: child),
           child: _NbRadarBlipTag(
             label: blip.label,
-            distanceLabel: formattedDistance,
-            diameter: diameter,
+            distanceLabel: subtitleLabel,
+            isGroup: blip.isGroup,
             onTap: () => widget.onBlipTap(blip.id),
           ),
         ),
@@ -244,11 +253,17 @@ class _NbRadarState extends State<NbRadar> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Places a blip tag at [anchor], clamped so the tag never leaves the radar.
+/// Places a blip tag using polar coordinates, clamped inside the radar.
 class _NbBlipLayoutDelegate extends SingleChildLayoutDelegate {
-  const new(this.anchor);
+  const new({
+    required this.distanceM,
+    required this.maxRangeM,
+    required this.seed,
+  });
 
-  final Offset anchor;
+  final int distanceM;
+  final int maxRangeM;
+  final int seed;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -256,6 +271,16 @@ class _NbBlipLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) {
+    final offset = nbRadarBlipOffset(
+      distanceM: distanceM,
+      maxRangeM: maxRangeM,
+      seed: seed,
+      radarSize: size.width,
+    );
+    final anchor = Offset(
+      size.width / 2 + offset.dx - childSize.width / 2,
+      size.height / 2 + offset.dy - childSize.height / 2,
+    );
     final maxLeft = size.width - childSize.width - NbSpacing.xs;
     final maxTop = size.height - childSize.height - NbSpacing.xs;
     return Offset(
@@ -272,27 +297,23 @@ class _NbBlipLayoutDelegate extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_NbBlipLayoutDelegate oldDelegate) =>
-      oldDelegate.anchor != anchor;
+      oldDelegate.distanceM != distanceM ||
+      oldDelegate.maxRangeM != maxRangeM ||
+      oldDelegate.seed != seed;
 }
 
 class _NbRadarBlipTag extends StatelessWidget {
   const new({
     required this.label,
     required this.distanceLabel,
-    required this.diameter,
     required this.onTap,
+    this.isGroup = false,
   });
 
   final String label;
   final String distanceLabel;
-  final double diameter;
+  final bool isGroup;
   final VoidCallback onTap;
-
-  String get _initial {
-    final trimmed = label.trim();
-    if (trimmed.isEmpty) return '?';
-    return String.fromCharCode(trimmed.runes.first).toUpperCase();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -309,62 +330,54 @@ class _NbRadarBlipTag extends StatelessWidget {
           constraints: const BoxConstraints(
             minWidth: NbSizes.minTapTarget,
             minHeight: NbSizes.minTapTarget,
+            maxWidth: NbSizes.mapCardCompactHeight,
           ),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: c.bgCanvas,
+              color: c.bgSurface,
               borderRadius: NbRadius.all(NbRadius.lg),
-              border: Border.all(color: c.borderDefault),
+              border: Border.all(
+                color: isGroup ? c.borderStrong : c.borderDefault,
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: NbSpacing.sm,
-                vertical: NbSpacing.xs,
+                horizontal: NbSpacing.md,
+                vertical: NbSpacing.sm,
               ),
-              child: Row(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox.square(
-                    dimension: diameter,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.bgSelected,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: c.borderAccent),
-                      ),
-                      child: Center(
-                        child: MediaQuery.withNoTextScaling(
-                          child: Text(
-                            _initial,
-                            style: t.labelCompact.copyWith(color: c.textAccent),
-                          ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (isGroup) ...[
+                        NbIcon(
+                          NbIcons.users,
+                          size: NbSizes.iconSm,
+                          color: c.textAccent,
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: NbSpacing.xs),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: NbSizes.iconBadge + NbSpacing.xl,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
+                        const SizedBox(width: NbSpacing.xs),
+                      ],
+                      Flexible(
+                        child: Text(
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: t.labelCompact.copyWith(color: c.textAccent),
+                          textAlign: TextAlign.center,
+                          style: t.bodyStrong.copyWith(color: c.textAccent),
                         ),
-                        Text(
-                          distanceLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.captionSmall.copyWith(color: c.textMuted),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    distanceLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: t.captionSmall.copyWith(color: c.textMuted),
                   ),
                 ],
               ),

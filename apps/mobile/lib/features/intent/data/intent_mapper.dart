@@ -7,13 +7,9 @@ extension ApiIntentMapper on api.Intent {
   LiveIntent toDomain() => LiveIntent(
     id: id.value,
     groupId: groupId?.value,
-    mode: mode.toDomain(),
     platform: platform.toDomain(),
-    itemName: itemName,
-    amountInr: amountInr.value,
     cartValueInr: cartValueInr,
-    freeDeliveryThresholdInr: freeDeliveryThresholdInr,
-    deliveryFeeInr: deliveryFeeInr,
+    freeDeliveryGapInr: freeDeliveryGapInr,
     radiusM: radiusM.toDomain(),
     landmark: landmark,
     status: status.toDomain(),
@@ -21,27 +17,6 @@ extension ApiIntentMapper on api.Intent {
     expiresAt: expiresAt,
     createdAt: createdAt,
   );
-}
-
-/// Maps an API [api.IntentMode] to domain [IntentMode].
-extension ApiIntentModeMapper on api.IntentMode {
-  IntentMode toDomain() => switch (this) {
-    api.IntentModeKnown(:final value) => switch (value) {
-      api.IntentModeValue.needItem => IntentMode.needItem,
-      api.IntentModeValue.ordering => IntentMode.ordering,
-    },
-    api.IntentModeUnknown() => throw FormatException(
-      'Unknown intent mode: ${toJson()}',
-    ),
-  };
-}
-
-/// Maps a domain [IntentMode] to API [api.IntentMode].
-extension IntentModeApiMapper on IntentMode {
-  api.IntentMode toApi() => switch (this) {
-    IntentMode.needItem => api.IntentMode.needItem,
-    IntentMode.ordering => api.IntentMode.ordering,
-  };
 }
 
 /// Maps an API [api.Platform] to domain [DeliveryPlatform].
@@ -116,13 +91,9 @@ extension RadiusMApiMapper on RadiusM {
 /// Maps a domain [IntentDraft] to API [api.IntentCreateRequest].
 extension IntentDraftCreateMapper on IntentDraft {
   api.IntentCreateRequest toCreateApi() => api.IntentCreateRequest(
-    mode: mode.toApi(),
     platform: platform.toApi(),
-    itemName: itemName,
-    amountInr: amountInr,
     cartValueInr: cartValueInr,
-    freeDeliveryThresholdInr: freeDeliveryThresholdInr,
-    deliveryFeeInr: deliveryFeeInr,
+    freeDeliveryGapInr: freeDeliveryGapInr,
     radiusM: radiusM.toApi(),
     location: location.toApi(),
     landmark: landmark,
@@ -134,11 +105,8 @@ extension IntentDraftCreateMapper on IntentDraft {
   api.IntentUpdateRequest toUpdateApi({bool moveLocation = false}) =>
       api.IntentUpdateRequest(
         platform: platform.toApi(),
-        itemName: itemName,
-        amountInr: amountInr,
         cartValueInr: cartValueInr,
-        freeDeliveryThresholdInr: freeDeliveryThresholdInr,
-        deliveryFeeInr: deliveryFeeInr,
+        freeDeliveryGapInr: freeDeliveryGapInr,
         radiusM: radiusM.toApi(),
         location: moveLocation ? location.toApi() : null,
         landmark: landmark,

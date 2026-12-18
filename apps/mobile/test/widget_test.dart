@@ -69,6 +69,8 @@ void main() {
     await getIt.reset();
     storage = _MockStorage();
     when(() => storage.read(any())).thenReturn(null);
+    when(() => storage.read('PushPermissionStatusCubit'))
+        .thenReturn(<String, dynamic>{'push_permission_prompted': true});
     when(() => storage.read('LocationCubit')).thenReturn(<String, dynamic>{
       'savedLocation': <String, dynamic>{
         'point': <String, dynamic>{'lat': 12.9716, 'lng': 77.5946},

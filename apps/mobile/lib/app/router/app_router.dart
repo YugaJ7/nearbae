@@ -12,6 +12,7 @@ import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/core/platform/mail_app_launcher.dart';
+import 'package:nearbae/core/push/push_service.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
@@ -45,12 +46,23 @@ import 'package:nearbae/features/legal/presentation/pages/legal_document_page.da
 import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/location/presentation/pages/set_location_page.dart';
+import 'package:nearbae/features/match/presentation/cubit/match_cubit.dart';
+import 'package:nearbae/features/match/presentation/pages/group_placeholder_page.dart';
+import 'package:nearbae/features/match/presentation/pages/match_page.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
+import 'package:nearbae/features/profile/presentation/pages/profile_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.dart';
+import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
+import 'package:nearbae/features/push_permission/presentation/pages/push_permission_page.dart';
+import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
+import 'package:nearbae/features/requests/presentation/pages/incoming_request_page.dart';
+import 'package:nearbae/features/requests/presentation/widgets/incoming_request_listener.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
@@ -79,6 +91,8 @@ GoRouter createAppRouter({
   CircleOnboardingCubit? circleOnboardingCubit,
   LocationCubit? locationCubit,
   PendingInviteCubit? pendingInviteCubit,
+  PushPermissionStatusCubit? pushPermissionStatusCubit,
+  PushService? pushService,
   Listenable? refreshListenable,
   OpenMailApp openMail = openMailApp,
   String initialLocation = AppRoutes.splash,
@@ -122,6 +136,10 @@ GoRouter createAppRouter({
       final pendingCode =
           pendingInviteCubit?.state ??
           _maybeRead<PendingInviteCubit>(context)?.state;
+      final pushPermissionPrompted =
+          pushPermissionStatusCubit?.state ??
+          _maybeRead<PushPermissionStatusCubit>(context)?.state ??
+          true;
       return resolveOnboardingRedirect(
         location: state.uri.path,
         session: sessionBloc.state,
@@ -131,6 +149,7 @@ GoRouter createAppRouter({
         hasLocation: hasLocation,
         locationSkipped: locationSkipped,
         pendingInviteCode: pendingCode,
+        pushPermissionPrompted: pushPermissionPrompted,
       );
     },
     routes: [
@@ -547,51 +566,134 @@ GoRouter createAppRouter({
           );
         },
       ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            _MainShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) {
+                  Widget buildHome(BuildContext homeContext) => HomePage(
+                    circlesEnabled: isCirclesEnabled,
+                    onOpenDevMenu: isDevToolsEnabled
+                        ? () => unawaited(homeContext.push(AppRoutes.devMenu))
+                        : null,
+                    onOpenNearby: () => _openNearbyFromHome(homeContext),
+                    onStartSearching: () =>
+                        unawaited(_startSearchingFromHome(homeContext)),
+                    onEditIntent: (intent) =>
+                        unawaited(_editIntentFromHome(homeContext, intent)),
+                  );
+
+                  if (!getIt.isRegistered<LiveIntentCubit>()) {
+                    return Builder(builder: buildHome);
+                  }
+
+                  return BlocProvider<LiveIntentCubit>(
+                    create: (_) {
+                      final cubit = getIt<LiveIntentCubit>();
+                      unawaited(cubit.load());
+                      return cubit;
+                    },
+                    child: Builder(builder: buildHome),
+                  );
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.nearby,
+                builder: (context, state) {
+                  final renewOnOpen = state.uri.queryParameters['renew'] == '1';
+                  return MultiBlocProvider(
+                    providers: [
+                      BlocProvider<LiveIntentCubit>(
+                        create: (_) {
+                          final cubit = getIt<LiveIntentCubit>();
+                          unawaited(cubit.load());
+                          return cubit;
+                        },
+                      ),
+                      BlocProvider<NearbyBloc>(
+                        create: (_) => getIt<NearbyBloc>(),
+                      ),
+                      BlocProvider<OutgoingRequestsCubit>(
+                        create: (_) {
+                          final cubit = getIt<OutgoingRequestsCubit>();
+                          unawaited(cubit.loadPending());
+                          return cubit;
+                        },
+                      ),
+                    ],
+                    child: _NearbyRouteScope(renewOnOpen: renewOnOpen),
+                  );
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: AppRoutes.home,
+        path: AppRoutes.incomingRequest,
         builder: (context, state) {
-          Widget buildHome(BuildContext homeContext) => HomePage(
-            circlesEnabled: isCirclesEnabled,
-            onOpenDevMenu: isDevToolsEnabled
-                ? () => unawaited(homeContext.push(AppRoutes.devMenu))
-                : null,
-            onOpenNearby: () => _openNearbyFromHome(homeContext),
-            onStartSearching: () =>
-                unawaited(_startSearchingFromHome(homeContext)),
-            onEditIntent: (intent) =>
-                unawaited(_editIntentFromHome(homeContext, intent)),
-          );
-
-          if (!getIt.isRegistered<LiveIntentCubit>()) {
-            return Builder(builder: buildHome);
-          }
-
-          return BlocProvider<LiveIntentCubit>(
+          final requestId = state.pathParameters['requestId'] ?? '';
+          return BlocProvider<IncomingRequestCubit>(
             create: (_) {
-              final cubit = getIt<LiveIntentCubit>();
-              unawaited(cubit.load());
+              final cubit = getIt<IncomingRequestCubit>();
+              unawaited(cubit.load(requestId));
               return cubit;
             },
-            child: Builder(builder: buildHome),
+            child: IncomingRequestPage(requestId: requestId),
           );
         },
       ),
       GoRoute(
-        path: AppRoutes.nearby,
+        path: AppRoutes.match,
         builder: (context, state) {
-          final renewOnOpen = state.uri.queryParameters['renew'] == '1';
-          return MultiBlocProvider(
-            providers: [
-              BlocProvider<LiveIntentCubit>(
-                create: (_) {
-                  final cubit = getIt<LiveIntentCubit>();
-                  unawaited(cubit.load());
-                  return cubit;
-                },
-              ),
-              BlocProvider<NearbyBloc>(create: (_) => getIt<NearbyBloc>()),
-            ],
-            child: _NearbyRouteScope(renewOnOpen: renewOnOpen),
+          final groupId = state.pathParameters['groupId'] ?? '';
+          return BlocProvider<MatchCubit>(
+            create: (_) {
+              final cubit = getIt<MatchCubit>();
+              unawaited(cubit.load(groupId));
+              return cubit;
+            },
+            child: MatchPage(groupId: groupId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.group,
+        builder: (context, state) => GroupPlaceholderPage(
+          groupId: state.pathParameters['groupId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.pushPermission,
+        builder: (context, state) {
+          final statusCubit =
+              pushPermissionStatusCubit ??
+              _maybeRead<PushPermissionStatusCubit>(context);
+          final resolvedPushService =
+              pushService ??
+              (getIt.isRegistered<PushService>() ? getIt<PushService>() : null);
+          return PushPermissionPage(
+            onAllow: () => unawaited(() async {
+              await resolvedPushService?.requestPermission();
+              statusCubit?.markPrompted();
+            }()),
+            onNotNow: () => statusCubit?.markPrompted(),
           );
         },
       ),
@@ -709,14 +811,39 @@ Future<void> openMailOrExplain(
 }
 
 void _openNearbyFromHome(BuildContext context) {
-  final liveCubit = _maybeRead<LiveIntentCubit>(context);
-  unawaited(
-    context.push(AppRoutes.nearby).then((_) {
-      if (context.mounted && liveCubit != null && !liveCubit.isClosed) {
-        unawaited(liveCubit.load());
-      }
-    }),
-  );
+  context.go(AppRoutes.nearby);
+}
+
+class _MainShell extends StatelessWidget {
+  const new({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.nbColors;
+    final currentIndex = navigationShell.currentIndex;
+
+    return Scaffold(
+      // Mounted once for all tabs: the indexed stack keeps every branch alive,
+      // so a listener per page would push the incoming screen twice.
+      body: IncomingRequestListener(child: navigationShell),
+      bottomNavigationBar: NbBottomNav(
+        currentIndex: currentIndex,
+        activeColor: currentIndex == 0 ? colors.textPrimary : colors.bgAccent,
+        onTap: (index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == currentIndex,
+        ),
+        items: [
+          NbBottomNavItem(icon: NbIcons.home, label: l10n.nav_home),
+          NbBottomNavItem(icon: NbIcons.mapPin, label: l10n.nav_nearby),
+          NbBottomNavItem(icon: NbIcons.user, label: l10n.nav_profile),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> _startSearchingFromHome(BuildContext context) async {
@@ -755,10 +882,10 @@ Future<LiveIntent?> _openIntentSheet(
     cubit.initForEdit(editing, savedLocation: savedLocation);
   } else if (postAgainFrom != null) {
     cubit
-      ..initForCreate(mode: postAgainFrom.mode, savedLocation: savedLocation)
+      ..initForCreate(savedLocation: savedLocation)
       ..setPlatform(postAgainFrom.platform)
-      ..setItemName(postAgainFrom.itemName)
-      ..setAmountInr(postAgainFrom.amountInr)
+      ..setCartValueInr(postAgainFrom.cartValueInr)
+      ..setFreeDeliveryGapInr(postAgainFrom.freeDeliveryGapInr)
       ..setRadiusM(postAgainFrom.radiusM);
   } else {
     cubit.initForCreate(savedLocation: savedLocation);
@@ -885,8 +1012,16 @@ class _NearbyRouteScopeState extends State<_NearbyRouteScope> {
         }
       },
       child: NearbyPage(
-        onPersonTap: (_) =>
-            NbSnackBar.show(context, context.l10n.nearby_requests_phase5_stub),
+        hasOutgoingRequests: true,
+        onPersonTap: (person) => unawaited(
+          showNearbyPersonAskSheet(
+            context,
+            person,
+            onAsk: () => unawaited(
+              context.read<OutgoingRequestsCubit>().ask(person.intentId),
+            ),
+          ),
+        ),
         onCreateIntent: () => unawaited(_openCreateOrPostAgain(context)),
         onEditIntent: (intent) => unawaited(_openEdit(context, intent)),
         onPostAgain: (previous) =>

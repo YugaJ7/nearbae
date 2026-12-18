@@ -150,11 +150,11 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  editing,TResult Function( bool itemNameInvalid,  bool amountInvalid,  bool cartValueInvalid,  bool thresholdInvalid,  bool deliveryFeeInvalid)?  invalid,TResult Function()?  fixingLocation,TResult Function( SavedLocation savedLocation)?  savedLocationFallback,TResult Function( LocationFixFailureReason reason)?  locationFailed,TResult Function()?  submitting,TResult Function( LiveIntent intent)?  submitted,TResult Function( int retryAfterS)?  throttled,TResult Function()?  offline,TResult Function()?  serverWaking,TResult Function( IntentSheetBlockedReason reason)?  blocked,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  editing,TResult Function( bool cartValueInvalid,  bool freeDeliveryGapInvalid,  bool landmarkInvalid)?  invalid,TResult Function()?  fixingLocation,TResult Function( SavedLocation savedLocation)?  savedLocationFallback,TResult Function( LocationFixFailureReason reason)?  locationFailed,TResult Function()?  submitting,TResult Function( LiveIntent intent)?  submitted,TResult Function( int retryAfterS)?  throttled,TResult Function()?  offline,TResult Function()?  serverWaking,TResult Function( IntentSheetBlockedReason reason)?  blocked,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case IntentSheetEditing() when editing != null:
 return editing();case IntentSheetInvalid() when invalid != null:
-return invalid(_that.itemNameInvalid,_that.amountInvalid,_that.cartValueInvalid,_that.thresholdInvalid,_that.deliveryFeeInvalid);case IntentSheetFixingLocation() when fixingLocation != null:
+return invalid(_that.cartValueInvalid,_that.freeDeliveryGapInvalid,_that.landmarkInvalid);case IntentSheetFixingLocation() when fixingLocation != null:
 return fixingLocation();case IntentSheetSavedLocationFallback() when savedLocationFallback != null:
 return savedLocationFallback(_that.savedLocation);case IntentSheetLocationFailed() when locationFailed != null:
 return locationFailed(_that.reason);case IntentSheetSubmitting() when submitting != null:
@@ -182,11 +182,11 @@ return failure(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  editing,required TResult Function( bool itemNameInvalid,  bool amountInvalid,  bool cartValueInvalid,  bool thresholdInvalid,  bool deliveryFeeInvalid)  invalid,required TResult Function()  fixingLocation,required TResult Function( SavedLocation savedLocation)  savedLocationFallback,required TResult Function( LocationFixFailureReason reason)  locationFailed,required TResult Function()  submitting,required TResult Function( LiveIntent intent)  submitted,required TResult Function( int retryAfterS)  throttled,required TResult Function()  offline,required TResult Function()  serverWaking,required TResult Function( IntentSheetBlockedReason reason)  blocked,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  editing,required TResult Function( bool cartValueInvalid,  bool freeDeliveryGapInvalid,  bool landmarkInvalid)  invalid,required TResult Function()  fixingLocation,required TResult Function( SavedLocation savedLocation)  savedLocationFallback,required TResult Function( LocationFixFailureReason reason)  locationFailed,required TResult Function()  submitting,required TResult Function( LiveIntent intent)  submitted,required TResult Function( int retryAfterS)  throttled,required TResult Function()  offline,required TResult Function()  serverWaking,required TResult Function( IntentSheetBlockedReason reason)  blocked,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
 switch (_that) {
 case IntentSheetEditing():
 return editing();case IntentSheetInvalid():
-return invalid(_that.itemNameInvalid,_that.amountInvalid,_that.cartValueInvalid,_that.thresholdInvalid,_that.deliveryFeeInvalid);case IntentSheetFixingLocation():
+return invalid(_that.cartValueInvalid,_that.freeDeliveryGapInvalid,_that.landmarkInvalid);case IntentSheetFixingLocation():
 return fixingLocation();case IntentSheetSavedLocationFallback():
 return savedLocationFallback(_that.savedLocation);case IntentSheetLocationFailed():
 return locationFailed(_that.reason);case IntentSheetSubmitting():
@@ -210,11 +210,11 @@ return failure(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  editing,TResult? Function( bool itemNameInvalid,  bool amountInvalid,  bool cartValueInvalid,  bool thresholdInvalid,  bool deliveryFeeInvalid)?  invalid,TResult? Function()?  fixingLocation,TResult? Function( SavedLocation savedLocation)?  savedLocationFallback,TResult? Function( LocationFixFailureReason reason)?  locationFailed,TResult? Function()?  submitting,TResult? Function( LiveIntent intent)?  submitted,TResult? Function( int retryAfterS)?  throttled,TResult? Function()?  offline,TResult? Function()?  serverWaking,TResult? Function( IntentSheetBlockedReason reason)?  blocked,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  editing,TResult? Function( bool cartValueInvalid,  bool freeDeliveryGapInvalid,  bool landmarkInvalid)?  invalid,TResult? Function()?  fixingLocation,TResult? Function( SavedLocation savedLocation)?  savedLocationFallback,TResult? Function( LocationFixFailureReason reason)?  locationFailed,TResult? Function()?  submitting,TResult? Function( LiveIntent intent)?  submitted,TResult? Function( int retryAfterS)?  throttled,TResult? Function()?  offline,TResult? Function()?  serverWaking,TResult? Function( IntentSheetBlockedReason reason)?  blocked,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
 switch (_that) {
 case IntentSheetEditing() when editing != null:
 return editing();case IntentSheetInvalid() when invalid != null:
-return invalid(_that.itemNameInvalid,_that.amountInvalid,_that.cartValueInvalid,_that.thresholdInvalid,_that.deliveryFeeInvalid);case IntentSheetFixingLocation() when fixingLocation != null:
+return invalid(_that.cartValueInvalid,_that.freeDeliveryGapInvalid,_that.landmarkInvalid);case IntentSheetFixingLocation() when fixingLocation != null:
 return fixingLocation();case IntentSheetSavedLocationFallback() when savedLocationFallback != null:
 return savedLocationFallback(_that.savedLocation);case IntentSheetLocationFailed() when locationFailed != null:
 return locationFailed(_that.reason);case IntentSheetSubmitting() when submitting != null:
@@ -268,14 +268,12 @@ String toString() {
 
 
 class IntentSheetInvalid implements IntentSheetStatus {
-  const IntentSheetInvalid({this.itemNameInvalid = false, this.amountInvalid = false, this.cartValueInvalid = false, this.thresholdInvalid = false, this.deliveryFeeInvalid = false});
+  const IntentSheetInvalid({this.cartValueInvalid = false, this.freeDeliveryGapInvalid = false, this.landmarkInvalid = false});
   
 
-@JsonKey() final  bool itemNameInvalid;
-@JsonKey() final  bool amountInvalid;
 @JsonKey() final  bool cartValueInvalid;
-@JsonKey() final  bool thresholdInvalid;
-@JsonKey() final  bool deliveryFeeInvalid;
+@JsonKey() final  bool freeDeliveryGapInvalid;
+@JsonKey() final  bool landmarkInvalid;
 
 /// Create a copy of IntentSheetStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -287,18 +285,18 @@ $IntentSheetInvalidCopyWith<IntentSheetInvalid> get copyWith => _$IntentSheetInv
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentSheetInvalid&&(identical(other.itemNameInvalid, itemNameInvalid) || other.itemNameInvalid == itemNameInvalid)&&(identical(other.amountInvalid, amountInvalid) || other.amountInvalid == amountInvalid)&&(identical(other.cartValueInvalid, cartValueInvalid) || other.cartValueInvalid == cartValueInvalid)&&(identical(other.thresholdInvalid, thresholdInvalid) || other.thresholdInvalid == thresholdInvalid)&&(identical(other.deliveryFeeInvalid, deliveryFeeInvalid) || other.deliveryFeeInvalid == deliveryFeeInvalid));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentSheetInvalid&&(identical(other.cartValueInvalid, cartValueInvalid) || other.cartValueInvalid == cartValueInvalid)&&(identical(other.freeDeliveryGapInvalid, freeDeliveryGapInvalid) || other.freeDeliveryGapInvalid == freeDeliveryGapInvalid)&&(identical(other.landmarkInvalid, landmarkInvalid) || other.landmarkInvalid == landmarkInvalid));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,itemNameInvalid,amountInvalid,cartValueInvalid,thresholdInvalid,deliveryFeeInvalid);
+    return Object.hash(runtimeType,cartValueInvalid,freeDeliveryGapInvalid,landmarkInvalid);
 }
 
 @override
 String toString() {
-    return 'IntentSheetStatus.invalid(itemNameInvalid: $itemNameInvalid, amountInvalid: $amountInvalid, cartValueInvalid: $cartValueInvalid, thresholdInvalid: $thresholdInvalid, deliveryFeeInvalid: $deliveryFeeInvalid)';
+    return 'IntentSheetStatus.invalid(cartValueInvalid: $cartValueInvalid, freeDeliveryGapInvalid: $freeDeliveryGapInvalid, landmarkInvalid: $landmarkInvalid)';
 }
 
 
@@ -309,7 +307,7 @@ abstract mixin class $IntentSheetInvalidCopyWith<$Res> implements $IntentSheetSt
   factory $IntentSheetInvalidCopyWith(IntentSheetInvalid value, $Res Function(IntentSheetInvalid) _then) = _$IntentSheetInvalidCopyWithImpl;
 @useResult
 $Res call({
- bool itemNameInvalid, bool amountInvalid, bool cartValueInvalid, bool thresholdInvalid, bool deliveryFeeInvalid
+ bool cartValueInvalid, bool freeDeliveryGapInvalid, bool landmarkInvalid
 });
 
 
@@ -326,13 +324,11 @@ class _$IntentSheetInvalidCopyWithImpl<$Res>
 
 /// Create a copy of IntentSheetStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? itemNameInvalid = null,Object? amountInvalid = null,Object? cartValueInvalid = null,Object? thresholdInvalid = null,Object? deliveryFeeInvalid = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? cartValueInvalid = null,Object? freeDeliveryGapInvalid = null,Object? landmarkInvalid = null,}) {
   return _then(IntentSheetInvalid(
-itemNameInvalid: null == itemNameInvalid ? _self.itemNameInvalid : itemNameInvalid // ignore: cast_nullable_to_non_nullable
-as bool,amountInvalid: null == amountInvalid ? _self.amountInvalid : amountInvalid // ignore: cast_nullable_to_non_nullable
-as bool,cartValueInvalid: null == cartValueInvalid ? _self.cartValueInvalid : cartValueInvalid // ignore: cast_nullable_to_non_nullable
-as bool,thresholdInvalid: null == thresholdInvalid ? _self.thresholdInvalid : thresholdInvalid // ignore: cast_nullable_to_non_nullable
-as bool,deliveryFeeInvalid: null == deliveryFeeInvalid ? _self.deliveryFeeInvalid : deliveryFeeInvalid // ignore: cast_nullable_to_non_nullable
+cartValueInvalid: null == cartValueInvalid ? _self.cartValueInvalid : cartValueInvalid // ignore: cast_nullable_to_non_nullable
+as bool,freeDeliveryGapInvalid: null == freeDeliveryGapInvalid ? _self.freeDeliveryGapInvalid : freeDeliveryGapInvalid // ignore: cast_nullable_to_non_nullable
+as bool,landmarkInvalid: null == landmarkInvalid ? _self.landmarkInvalid : landmarkInvalid // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -897,7 +893,7 @@ as AppFailure,
 /// @nodoc
 mixin _$IntentSheetState {
 
- IntentMode get mode; DeliveryPlatform get platform; String get itemName; int? get amountInr; int? get cartValueInr; int? get freeDeliveryThresholdInr; int? get deliveryFeeInr; String get landmark; RadiusM get radiusM; String? get editingIntentId; bool get moveLocation; SavedLocation? get savedLocation; IntentSheetStatus get status;
+ DeliveryPlatform get platform; int? get cartValueInr; int? get freeDeliveryGapInr; String get landmark; RadiusM get radiusM; String? get editingIntentId; bool get moveLocation; SavedLocation? get savedLocation; IntentSheetStatus get status;
 /// Create a copy of IntentSheetState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -909,14 +905,14 @@ $IntentSheetStateCopyWith<IntentSheetState> get copyWith => _$IntentSheetStateCo
 @override
 bool operator ==(Object other) {
   final _this = this as IntentSheetState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentSheetState&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.itemName, _this.itemName) || other.itemName == _this.itemName)&&(identical(other.amountInr, _this.amountInr) || other.amountInr == _this.amountInr)&&(identical(other.cartValueInr, _this.cartValueInr) || other.cartValueInr == _this.cartValueInr)&&(identical(other.freeDeliveryThresholdInr, _this.freeDeliveryThresholdInr) || other.freeDeliveryThresholdInr == _this.freeDeliveryThresholdInr)&&(identical(other.deliveryFeeInr, _this.deliveryFeeInr) || other.deliveryFeeInr == _this.deliveryFeeInr)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.radiusM, _this.radiusM) || other.radiusM == _this.radiusM)&&(identical(other.editingIntentId, _this.editingIntentId) || other.editingIntentId == _this.editingIntentId)&&(identical(other.moveLocation, _this.moveLocation) || other.moveLocation == _this.moveLocation)&&(identical(other.savedLocation, _this.savedLocation) || other.savedLocation == _this.savedLocation)&&(identical(other.status, _this.status) || other.status == _this.status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentSheetState&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.cartValueInr, _this.cartValueInr) || other.cartValueInr == _this.cartValueInr)&&(identical(other.freeDeliveryGapInr, _this.freeDeliveryGapInr) || other.freeDeliveryGapInr == _this.freeDeliveryGapInr)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark)&&(identical(other.radiusM, _this.radiusM) || other.radiusM == _this.radiusM)&&(identical(other.editingIntentId, _this.editingIntentId) || other.editingIntentId == _this.editingIntentId)&&(identical(other.moveLocation, _this.moveLocation) || other.moveLocation == _this.moveLocation)&&(identical(other.savedLocation, _this.savedLocation) || other.savedLocation == _this.savedLocation)&&(identical(other.status, _this.status) || other.status == _this.status));
 }
 
 
 @override
 int get hashCode {
   final _this = this as IntentSheetState;
-  return Object.hash(runtimeType,_this.mode,_this.platform,_this.itemName,_this.amountInr,_this.cartValueInr,_this.freeDeliveryThresholdInr,_this.deliveryFeeInr,_this.landmark,_this.radiusM,_this.editingIntentId,_this.moveLocation,_this.savedLocation,_this.status);
+  return Object.hash(runtimeType,_this.platform,_this.cartValueInr,_this.freeDeliveryGapInr,_this.landmark,_this.radiusM,_this.editingIntentId,_this.moveLocation,_this.savedLocation,_this.status);
 }
 
 
@@ -928,7 +924,7 @@ abstract mixin class $IntentSheetStateCopyWith<$Res>  {
   factory $IntentSheetStateCopyWith(IntentSheetState value, $Res Function(IntentSheetState) _then) = _$IntentSheetStateCopyWithImpl;
 @useResult
 $Res call({
- IntentMode mode, DeliveryPlatform platform, String itemName, int? amountInr, int? cartValueInr, int? freeDeliveryThresholdInr, int? deliveryFeeInr, String landmark, RadiusM radiusM, String? editingIntentId, bool moveLocation, SavedLocation? savedLocation, IntentSheetStatus status
+ DeliveryPlatform platform, int? cartValueInr, int? freeDeliveryGapInr, String landmark, RadiusM radiusM, String? editingIntentId, bool moveLocation, SavedLocation? savedLocation, IntentSheetStatus status
 });
 
 
@@ -945,15 +941,11 @@ class _$IntentSheetStateCopyWithImpl<$Res>
 
 /// Create a copy of IntentSheetState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? platform = null,Object? itemName = null,Object? amountInr = freezed,Object? cartValueInr = freezed,Object? freeDeliveryThresholdInr = freezed,Object? deliveryFeeInr = freezed,Object? landmark = null,Object? radiusM = null,Object? editingIntentId = freezed,Object? moveLocation = null,Object? savedLocation = freezed,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? platform = null,Object? cartValueInr = freezed,Object? freeDeliveryGapInr = freezed,Object? landmark = null,Object? radiusM = null,Object? editingIntentId = freezed,Object? moveLocation = null,Object? savedLocation = freezed,Object? status = null,}) {
   return _then(IntentSheetState(
-mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as IntentMode,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as DeliveryPlatform,itemName: null == itemName ? _self.itemName : itemName // ignore: cast_nullable_to_non_nullable
-as String,amountInr: freezed == amountInr ? _self.amountInr : amountInr // ignore: cast_nullable_to_non_nullable
-as int?,cartValueInr: freezed == cartValueInr ? _self.cartValueInr : cartValueInr // ignore: cast_nullable_to_non_nullable
-as int?,freeDeliveryThresholdInr: freezed == freeDeliveryThresholdInr ? _self.freeDeliveryThresholdInr : freeDeliveryThresholdInr // ignore: cast_nullable_to_non_nullable
-as int?,deliveryFeeInr: freezed == deliveryFeeInr ? _self.deliveryFeeInr : deliveryFeeInr // ignore: cast_nullable_to_non_nullable
+platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as DeliveryPlatform,cartValueInr: freezed == cartValueInr ? _self.cartValueInr : cartValueInr // ignore: cast_nullable_to_non_nullable
+as int?,freeDeliveryGapInr: freezed == freeDeliveryGapInr ? _self.freeDeliveryGapInr : freeDeliveryGapInr // ignore: cast_nullable_to_non_nullable
 as int?,landmark: null == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String,radiusM: null == radiusM ? _self.radiusM : radiusM // ignore: cast_nullable_to_non_nullable
 as RadiusM,editingIntentId: freezed == editingIntentId ? _self.editingIntentId : editingIntentId // ignore: cast_nullable_to_non_nullable
@@ -1066,10 +1058,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( IntentMode mode,  DeliveryPlatform platform,  String itemName,  int? amountInr,  int? cartValueInr,  int? freeDeliveryThresholdInr,  int? deliveryFeeInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DeliveryPlatform platform,  int? cartValueInr,  int? freeDeliveryGapInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IntentSheetState() when $default != null:
-return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.cartValueInr,_that.freeDeliveryThresholdInr,_that.deliveryFeeInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
+return $default(_that.platform,_that.cartValueInr,_that.freeDeliveryGapInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
   return orElse();
 
 }
@@ -1087,10 +1079,10 @@ return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( IntentMode mode,  DeliveryPlatform platform,  String itemName,  int? amountInr,  int? cartValueInr,  int? freeDeliveryThresholdInr,  int? deliveryFeeInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DeliveryPlatform platform,  int? cartValueInr,  int? freeDeliveryGapInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)  $default,) {final _that = this;
 switch (_that) {
 case _IntentSheetState():
-return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.cartValueInr,_that.freeDeliveryThresholdInr,_that.deliveryFeeInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
+return $default(_that.platform,_that.cartValueInr,_that.freeDeliveryGapInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1107,10 +1099,10 @@ return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( IntentMode mode,  DeliveryPlatform platform,  String itemName,  int? amountInr,  int? cartValueInr,  int? freeDeliveryThresholdInr,  int? deliveryFeeInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DeliveryPlatform platform,  int? cartValueInr,  int? freeDeliveryGapInr,  String landmark,  RadiusM radiusM,  String? editingIntentId,  bool moveLocation,  SavedLocation? savedLocation,  IntentSheetStatus status)?  $default,) {final _that = this;
 switch (_that) {
 case _IntentSheetState() when $default != null:
-return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.cartValueInr,_that.freeDeliveryThresholdInr,_that.deliveryFeeInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
+return $default(_that.platform,_that.cartValueInr,_that.freeDeliveryGapInr,_that.landmark,_that.radiusM,_that.editingIntentId,_that.moveLocation,_that.savedLocation,_that.status);case _:
   return null;
 
 }
@@ -1122,16 +1114,12 @@ return $default(_that.mode,_that.platform,_that.itemName,_that.amountInr,_that.c
 
 
 class _IntentSheetState extends IntentSheetState {
-  const _IntentSheetState({this.mode = IntentMode.needItem, this.platform = DeliveryPlatform.blinkit, this.itemName = '', this.amountInr, this.cartValueInr, this.freeDeliveryThresholdInr, this.deliveryFeeInr, this.landmark = '', this.radiusM = RadiusM.m50, this.editingIntentId, this.moveLocation = false, this.savedLocation, this.status = const IntentSheetStatus.editing()}): super._();
+  const _IntentSheetState({this.platform = DeliveryPlatform.blinkit, this.cartValueInr, this.freeDeliveryGapInr, this.landmark = '', this.radiusM = RadiusM.m50, this.editingIntentId, this.moveLocation = false, this.savedLocation, this.status = const IntentSheetStatus.editing()}): super._();
   
 
-@override@JsonKey() final  IntentMode mode;
 @override@JsonKey() final  DeliveryPlatform platform;
-@override@JsonKey() final  String itemName;
-@override final  int? amountInr;
 @override final  int? cartValueInr;
-@override final  int? freeDeliveryThresholdInr;
-@override final  int? deliveryFeeInr;
+@override final  int? freeDeliveryGapInr;
 @override@JsonKey() final  String landmark;
 @override@JsonKey() final  RadiusM radiusM;
 @override final  String? editingIntentId;
@@ -1149,13 +1137,13 @@ _$IntentSheetStateCopyWith<_IntentSheetState> get copyWith => __$IntentSheetStat
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IntentSheetState&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.itemName, itemName) || other.itemName == itemName)&&(identical(other.amountInr, amountInr) || other.amountInr == amountInr)&&(identical(other.cartValueInr, cartValueInr) || other.cartValueInr == cartValueInr)&&(identical(other.freeDeliveryThresholdInr, freeDeliveryThresholdInr) || other.freeDeliveryThresholdInr == freeDeliveryThresholdInr)&&(identical(other.deliveryFeeInr, deliveryFeeInr) || other.deliveryFeeInr == deliveryFeeInr)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.radiusM, radiusM) || other.radiusM == radiusM)&&(identical(other.editingIntentId, editingIntentId) || other.editingIntentId == editingIntentId)&&(identical(other.moveLocation, moveLocation) || other.moveLocation == moveLocation)&&(identical(other.savedLocation, savedLocation) || other.savedLocation == savedLocation)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IntentSheetState&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.cartValueInr, cartValueInr) || other.cartValueInr == cartValueInr)&&(identical(other.freeDeliveryGapInr, freeDeliveryGapInr) || other.freeDeliveryGapInr == freeDeliveryGapInr)&&(identical(other.landmark, landmark) || other.landmark == landmark)&&(identical(other.radiusM, radiusM) || other.radiusM == radiusM)&&(identical(other.editingIntentId, editingIntentId) || other.editingIntentId == editingIntentId)&&(identical(other.moveLocation, moveLocation) || other.moveLocation == moveLocation)&&(identical(other.savedLocation, savedLocation) || other.savedLocation == savedLocation)&&(identical(other.status, status) || other.status == status));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,mode,platform,itemName,amountInr,cartValueInr,freeDeliveryThresholdInr,deliveryFeeInr,landmark,radiusM,editingIntentId,moveLocation,savedLocation,status);
+    return Object.hash(runtimeType,platform,cartValueInr,freeDeliveryGapInr,landmark,radiusM,editingIntentId,moveLocation,savedLocation,status);
 }
 
 
@@ -1167,7 +1155,7 @@ abstract mixin class _$IntentSheetStateCopyWith<$Res> implements $IntentSheetSta
   factory _$IntentSheetStateCopyWith(_IntentSheetState value, $Res Function(_IntentSheetState) _then) = __$IntentSheetStateCopyWithImpl;
 @override @useResult
 $Res call({
- IntentMode mode, DeliveryPlatform platform, String itemName, int? amountInr, int? cartValueInr, int? freeDeliveryThresholdInr, int? deliveryFeeInr, String landmark, RadiusM radiusM, String? editingIntentId, bool moveLocation, SavedLocation? savedLocation, IntentSheetStatus status
+ DeliveryPlatform platform, int? cartValueInr, int? freeDeliveryGapInr, String landmark, RadiusM radiusM, String? editingIntentId, bool moveLocation, SavedLocation? savedLocation, IntentSheetStatus status
 });
 
 
@@ -1184,15 +1172,11 @@ class __$IntentSheetStateCopyWithImpl<$Res>
 
 /// Create a copy of IntentSheetState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mode = null,Object? platform = null,Object? itemName = null,Object? amountInr = freezed,Object? cartValueInr = freezed,Object? freeDeliveryThresholdInr = freezed,Object? deliveryFeeInr = freezed,Object? landmark = null,Object? radiusM = null,Object? editingIntentId = freezed,Object? moveLocation = null,Object? savedLocation = freezed,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? platform = null,Object? cartValueInr = freezed,Object? freeDeliveryGapInr = freezed,Object? landmark = null,Object? radiusM = null,Object? editingIntentId = freezed,Object? moveLocation = null,Object? savedLocation = freezed,Object? status = null,}) {
   return _then(_IntentSheetState(
-mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as IntentMode,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as DeliveryPlatform,itemName: null == itemName ? _self.itemName : itemName // ignore: cast_nullable_to_non_nullable
-as String,amountInr: freezed == amountInr ? _self.amountInr : amountInr // ignore: cast_nullable_to_non_nullable
-as int?,cartValueInr: freezed == cartValueInr ? _self.cartValueInr : cartValueInr // ignore: cast_nullable_to_non_nullable
-as int?,freeDeliveryThresholdInr: freezed == freeDeliveryThresholdInr ? _self.freeDeliveryThresholdInr : freeDeliveryThresholdInr // ignore: cast_nullable_to_non_nullable
-as int?,deliveryFeeInr: freezed == deliveryFeeInr ? _self.deliveryFeeInr : deliveryFeeInr // ignore: cast_nullable_to_non_nullable
+platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
+as DeliveryPlatform,cartValueInr: freezed == cartValueInr ? _self.cartValueInr : cartValueInr // ignore: cast_nullable_to_non_nullable
+as int?,freeDeliveryGapInr: freezed == freeDeliveryGapInr ? _self.freeDeliveryGapInr : freeDeliveryGapInr // ignore: cast_nullable_to_non_nullable
 as int?,landmark: null == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String,radiusM: null == radiusM ? _self.radiusM : radiusM // ignore: cast_nullable_to_non_nullable
 as RadiusM,editingIntentId: freezed == editingIntentId ? _self.editingIntentId : editingIntentId // ignore: cast_nullable_to_non_nullable

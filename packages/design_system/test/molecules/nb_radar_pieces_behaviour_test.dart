@@ -69,6 +69,30 @@ void main() {
     }
   });
 
+  testWidgets('NbChoiceChipGroup expand stretches chips across Row', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      nbTestApp(
+        SizedBox(
+          width: 300,
+          child: NbChoiceChipGroup<String>(
+            options: const [('a', 'Need an item'), ('b', 'I’m ordering')],
+            selected: 'a',
+            expand: true,
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    final chipA = tester.getSize(find.byType(NbChip).at(0));
+    final chipB = tester.getSize(find.byType(NbChip).at(1));
+    expect(chipA.width, closeTo(chipB.width, 0.5));
+    expect(chipA.width, closeTo((300 - NbSpacing.sm) / 2, 0.5));
+    expect(chipA.height, greaterThanOrEqualTo(NbSizes.chipHeight));
+  });
+
   testWidgets('NbRangeIndicator renders only allowed steps and semantics', (
     tester,
   ) async {

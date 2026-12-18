@@ -87,7 +87,7 @@ class const Group({
 
   @JsonKey(required: true) required final MeetingPoint? meetingPoint,
 
-  /// Copied from the receiving (host-side) intent when the group forms; null if not set (ADR 0026).
+  /// Highest member threshold (cart + gap at join time); raised as members join (ADR 0033 #4).
   @JsonKey(
     includeIfNull: false,
     fromJson: Group._read_freeDeliveryThresholdInr,
@@ -133,11 +133,11 @@ class const Group({
 
   /// = purgeAt (closedAt + 48 h). Chat and group are deleted at this time; read-only while non-null.
   @JsonKey(
-    required: true,
+    includeIfNull: false,
     fromJson: Group._read_readOnlyUntil,
     toJson: Group._write_readOnlyUntil,
   )
-  required final DateTime? readOnlyUntil,
+  final DateTime? readOnlyUntil,
 
   @JsonKey(
     disallowNullValue: true,

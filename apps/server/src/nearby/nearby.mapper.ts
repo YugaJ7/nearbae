@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 import { PLATFORMS, type Platform } from '../app-config/app-config.dto';
-import { INTENT_MODES, type IntentMode } from '../intents/intent.schema';
+import type { Intent } from '../intents/intent.schema';
 import { IntentDto } from '../intents/intents.dto';
 import { AvatarDto } from '../users/me.dto';
 import type { User } from '../users/user.schema';
@@ -31,43 +31,57 @@ export class PublicUserDto {
   readonly verifiedCircleName!: string | null;
 }
 
-/** OpenAPI `NearbyPerson`: one visible live intent. Never includes coordinates or `rawDistanceM`. */
+export const NEARBY_KINDS = ['person', 'group'] as const;
+export type NearbyKind = (typeof NEARBY_KINDS)[number];
+/** First names shown on a group blip ("Riya + 2"). */
+export const GROUP_FIRST_NAMES_MAX = 3;
+
+/**
+ * OpenAPI `NearbyPerson`: one Nearby entry, a person's live intent or an open group (ADR 0033 #4).
+ * Never includes coordinates or `rawDistanceM`.
+ */
 export class NearbyPersonDto {
+  @ApiProperty({ enum: NEARBY_KINDS, enumName: 'NearbyPersonKind', example: 'person' })
+  readonly kind!: NearbyKind;
+
   @ApiProperty({ example: '65a1f0c2e4b0a1b2c3d4e5f9' })
   readonly intentId!: string;
-
-  @ApiProperty({ type: PublicUserDto })
-  readonly user!: PublicUserDto;
-
-  @ApiProperty({ enum: INTENT_MODES, enumName: 'IntentMode', example: 'ordering' })
-  readonly mode!: IntentMode;
 
   @ApiProperty({ enum: PLATFORMS, enumName: 'Platform', example: 'blinkit' })
   readonly platform!: Platform;
 
-  @ApiProperty({ example: true })
-  readonly samePlatform!: boolean;
+  @ApiProperty({ minimum: 0, example: 60 })
+  readonly cartValueInr!: number;
 
-  @ApiProperty({ example: 'Order at ₹140' })
-  readonly itemName!: string;
+  @ApiProperty({ minimum: 0, example: 139 })
+  readonly freeDeliveryGapInr!: number;
 
-  @ApiProperty({ example: 140 })
-  readonly amountInr!: number;
-
-  @ApiProperty({ type: Number, nullable: true, example: 140 })
-  readonly cartValueInr!: number | null;
-
-  @ApiProperty({ type: Number, nullable: true, example: 59 })
-  readonly freeDeliveryGapInr!: number | null;
+  @ApiProperty({ example: false })
+  readonly closesMyGap!: boolean;
 
   @ApiProperty({ minimum: 5, example: 35 })
   readonly distanceM!: number;
+
+  @ApiProperty({ type: PublicUserDto, nullable: true })
+  readonly user!: PublicUserDto | null;
 
   @ApiProperty({ type: String, nullable: true, example: 'Block C lobby' })
   readonly landmark!: string | null;
 
   @ApiProperty({ type: String, nullable: true, example: null })
   readonly circleName!: string | null;
+
+  @ApiProperty({ type: String, nullable: true, example: null })
+  readonly groupId!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 1, maximum: 3, example: null })
+  readonly memberCount!: number | null;
+
+  @ApiProperty({ type: [String], maxItems: GROUP_FIRST_NAMES_MAX, example: [] })
+  readonly memberFirstNames!: string[];
+
+  @ApiProperty({ example: false })
+  readonly hasHost!: boolean;
 
   @ApiProperty({ format: 'date-time', example: '2026-12-08T21:00:00.000Z' })
   readonly postedAt!: string;
@@ -88,26 +102,6 @@ export class NearbyResponseDto {
   readonly pendingOutgoing!: number;
 }
 
-/**
- * Computes `freeDeliveryThresholdInr - cartValueInr` when both are set and the gap is > 0;
- * otherwise `null` (ADR 0026).
- */
-export function computeFreeDeliveryGapInr(
-  thresholdInr: number | null | undefined,
-  cartValueInr: number | null | undefined,
-): number | null {
-  if (
-    thresholdInr === undefined ||
-    thresholdInr === null ||
-    cartValueInr === undefined ||
-    cartValueInr === null
-  ) {
-    return null;
-  }
-  const gap = thresholdInr - cartValueInr;
-  return gap > 0 ? gap : null;
-}
-
 /** Maps a user document to the public user shape (`verifiedCircleName` is always `null` in v1). */
 export function toPublicUserDto(author: NearbyAuthor): PublicUserDto {
   return {
@@ -123,29 +117,77 @@ export function toPublicUserDto(author: NearbyAuthor): PublicUserDto {
   };
 }
 
+/** First word of a display name, for group blips. */
+export function firstNameOf(name: string | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] || 'Someone';
+}
+
 /**
- * Maps a visible intent and its author to `NearbyPersonDto`.
- * Never exposes `rawDistanceM`, `location`, or `coordinates`.
+ * Maps a visible intent and its author to a `kind: person` entry. `viewerGapInr` is the viewer's
+ * own gap (for `closesMyGap`). Never exposes `rawDistanceM`, `location`, or `coordinates`.
  */
-export function toNearbyPersonDto(visible: VisibleIntent, author: NearbyAuthor): NearbyPersonDto {
-  const { intent, distanceM, samePlatform } = visible;
+export function toNearbyPersonDto(
+  visible: Pick<VisibleIntent, 'intent' | 'distanceM'>,
+  author: NearbyAuthor,
+  viewerGapInr: number,
+): NearbyPersonDto {
+  const { intent, distanceM } = visible;
   return {
+    kind: 'person',
     intentId: intent._id.toString(),
-    user: toPublicUserDto(author),
-    mode: intent.mode,
     platform: intent.platform,
-    samePlatform,
-    itemName: intent.itemName,
-    amountInr: intent.amountInr,
-    cartValueInr: intent.cartValueInr ?? null,
-    freeDeliveryGapInr: computeFreeDeliveryGapInr(
-      intent.freeDeliveryThresholdInr,
-      intent.cartValueInr,
-    ),
+    cartValueInr: intent.cartValueInr,
+    freeDeliveryGapInr: intent.freeDeliveryGapInr,
+    closesMyGap: intent.cartValueInr >= viewerGapInr,
     distanceM,
+    user: toPublicUserDto(author),
     landmark: intent.landmark ?? null,
     circleName: null,
+    groupId: null,
+    memberCount: null,
+    memberFirstNames: [],
+    hasHost: false,
     postedAt: intent.createdAt.toISOString(),
     expiresAt: intent.expiresAt.toISOString(),
+  };
+}
+
+/** What a group blip shows, before the viewer-specific fields (ADR 0033 #4). */
+export interface NearbyGroupSummary {
+  readonly groupId: string;
+  readonly memberCount: number;
+  readonly memberFirstNames: readonly string[];
+  readonly combinedCartInr: number;
+  readonly remainingGapInr: number;
+  readonly hasHost: boolean;
+}
+
+/**
+ * Maps an open group to a `kind: group` entry. `anchor` is the member intent a request targets;
+ * `distanceM` is the closest visible member.
+ */
+export function toNearbyGroupDto(
+  summary: NearbyGroupSummary,
+  anchor: Pick<Intent, '_id' | 'platform' | 'createdAt' | 'expiresAt'>,
+  distanceM: number,
+  viewerGapInr: number,
+): NearbyPersonDto {
+  return {
+    kind: 'group',
+    intentId: anchor._id.toString(),
+    platform: anchor.platform,
+    cartValueInr: summary.combinedCartInr,
+    freeDeliveryGapInr: summary.remainingGapInr,
+    closesMyGap: summary.combinedCartInr >= viewerGapInr,
+    distanceM,
+    user: null,
+    landmark: null,
+    circleName: null,
+    groupId: summary.groupId,
+    memberCount: summary.memberCount,
+    memberFirstNames: summary.memberFirstNames.slice(0, GROUP_FIRST_NAMES_MAX),
+    hasHost: summary.hasHost,
+    postedAt: anchor.createdAt.toISOString(),
+    expiresAt: anchor.expiresAt.toISOString(),
   };
 }

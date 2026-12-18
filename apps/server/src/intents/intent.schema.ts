@@ -4,9 +4,6 @@ import { PLATFORMS, type Platform } from '../app-config/app-config.dto';
 
 export const INTENT_MODEL = 'Intent';
 
-export const INTENT_MODES = ['need_item', 'ordering'] as const;
-export type IntentMode = (typeof INTENT_MODES)[number];
-
 export const INTENT_STATUSES = ['active', 'matched', 'cancelled', 'expired'] as const;
 export type IntentStatus = (typeof INTENT_STATUSES)[number];
 
@@ -16,14 +13,13 @@ export type RadiusM = (typeof RADIUS_STEPS_M)[number];
 export const MAX_RADIUS_M: RadiusM = 500;
 
 export const INTENT_LIFETIME_MS = 30 * 60 * 1000;
-export const INTENT_ITEM_NAME_MAX_LENGTH = 60;
 export const INTENT_LANDMARK_MAX_LENGTH = 80;
-export const INTENT_AMOUNT_MIN_INR = 1;
-export const INTENT_AMOUNT_MAX_INR = 5000;
+/** Cart value in the delivery app (ADR 0033 #1). */
+export const INTENT_CART_MIN_INR = 1;
 export const INTENT_CART_MAX_INR = 20000;
-export const INTENT_THRESHOLD_MIN_INR = 1;
-export const INTENT_THRESHOLD_MAX_INR = 2000;
-export const INTENT_FEE_MAX_INR = 200;
+/** Amount still needed for free delivery, "the gap" (ADR 0033 #1). */
+export const INTENT_GAP_MIN_INR = 0;
+export const INTENT_GAP_MAX_INR = 2000;
 /** Coordinates are stored rounded to 4 decimals (~10 m, SPEC §13). */
 export const INTENT_COORDINATE_DECIMALS = 4;
 
@@ -40,15 +36,11 @@ export interface IntentPoint {
 export interface Intent {
   readonly _id: Types.ObjectId;
   readonly userId: Types.ObjectId;
-  /** Set for a host's find-more intent (Phase 6). */
+  /** Set while the intent is in an open group (ADR 0033 #4), or on a find-more intent (Phase 6). */
   readonly groupId?: Types.ObjectId | null;
-  readonly mode: IntentMode;
   readonly platform: Platform;
-  readonly itemName: string;
-  readonly amountInr: number;
-  readonly cartValueInr?: number | null;
-  readonly freeDeliveryThresholdInr?: number | null;
-  readonly deliveryFeeInr?: number | null;
+  readonly cartValueInr: number;
+  readonly freeDeliveryGapInr: number;
   readonly radiusM: RadiusM;
   /** Present only while `status == active`; `$unset` on every terminal transition. */
   readonly location?: IntentPoint;
@@ -62,6 +54,11 @@ export interface Intent {
 }
 
 /** Rounds one coordinate to the stored precision (~10 m). */
+/** The intent's free-delivery threshold: cart + gap (ADR 0033 #4). */
+export function thresholdOf(intent: Pick<Intent, 'cartValueInr' | 'freeDeliveryGapInr'>): number {
+  return intent.cartValueInr + intent.freeDeliveryGapInr;
+}
+
 export function roundCoordinate(value: number): number {
   const factor = 10 ** INTENT_COORDINATE_DECIMALS;
   return Math.round(value * factor) / factor;
@@ -107,30 +104,21 @@ export const IntentSchema = new Schema<Intent>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     groupId: { type: Schema.Types.ObjectId, ref: 'Group', default: null },
-    mode: { type: String, enum: INTENT_MODES, required: true },
     platform: { type: String, enum: PLATFORMS, required: true },
-    itemName: {
-      type: String,
-      required: true,
-      trim: true,
-      minlength: 1,
-      maxlength: INTENT_ITEM_NAME_MAX_LENGTH,
-    },
-    amountInr: {
+    cartValueInr: {
       type: Number,
       required: true,
-      min: INTENT_AMOUNT_MIN_INR,
-      max: INTENT_AMOUNT_MAX_INR,
+      min: INTENT_CART_MIN_INR,
+      max: INTENT_CART_MAX_INR,
       validate: isInteger,
     },
-    cartValueInr: { type: Number, min: 0, max: INTENT_CART_MAX_INR, default: null },
-    freeDeliveryThresholdInr: {
+    freeDeliveryGapInr: {
       type: Number,
-      min: INTENT_THRESHOLD_MIN_INR,
-      max: INTENT_THRESHOLD_MAX_INR,
-      default: null,
+      required: true,
+      min: INTENT_GAP_MIN_INR,
+      max: INTENT_GAP_MAX_INR,
+      validate: isInteger,
     },
-    deliveryFeeInr: { type: Number, min: 0, max: INTENT_FEE_MAX_INR, default: null },
     radiusM: { type: Number, enum: RADIUS_STEPS_M, required: true, default: 50 },
     location: { type: IntentPointSchema, required: false },
     landmark: { type: String, trim: true, maxlength: INTENT_LANDMARK_MAX_LENGTH, default: null },

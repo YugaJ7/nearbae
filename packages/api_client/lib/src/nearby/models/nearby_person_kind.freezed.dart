@@ -3,7 +3,7 @@
 // ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-part of 'intent_mode.dart';
+part of 'nearby_person_kind.dart';
 
 // **************************************************************************
 // FreezedGenerator
@@ -13,45 +13,45 @@ part of 'intent_mode.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$IntentModeKnown {
+mixin _$NearbyPersonKindKnown {
 
 
-/// Create a copy of IntentModeKnown
+/// Create a copy of NearbyPersonKindKnown
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$IntentModeKnownCopyWith<IntentModeKnown> get copyWith => _$IntentModeKnownCopyWithImpl<IntentModeKnown>(this as IntentModeKnown, _$identity);
+$NearbyPersonKindKnownCopyWith<NearbyPersonKindKnown> get copyWith => _$NearbyPersonKindKnownCopyWithImpl<NearbyPersonKindKnown>(this as NearbyPersonKindKnown, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as IntentModeKnown;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentModeKnown&&(identical(other.value, _this.value) || other.value == _this.value));
+  final _this = this as NearbyPersonKindKnown;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyPersonKindKnown&&(identical(other.value, _this.value) || other.value == _this.value));
 }
 
 
 @override
 int get hashCode {
-  final _this = this as IntentModeKnown;
+  final _this = this as NearbyPersonKindKnown;
   return Object.hash(runtimeType,_this.value);
 }
 
 @override
 String toString() {
-  final _this = this as IntentModeKnown;
-  return 'IntentModeKnown(value: ${_this.value})';
+  final _this = this as NearbyPersonKindKnown;
+  return 'NearbyPersonKindKnown(value: ${_this.value})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $IntentModeKnownCopyWith<$Res>  {
-  factory $IntentModeKnownCopyWith(IntentModeKnown value, $Res Function(IntentModeKnown) _then) = _$IntentModeKnownCopyWithImpl;
+abstract mixin class $NearbyPersonKindKnownCopyWith<$Res>  {
+  factory $NearbyPersonKindKnownCopyWith(NearbyPersonKindKnown value, $Res Function(NearbyPersonKindKnown) _then) = _$NearbyPersonKindKnownCopyWithImpl;
 @useResult
 $Res call({
- IntentModeValue value
+ NearbyPersonKindValue value
 });
 
 
@@ -59,27 +59,27 @@ $Res call({
 
 }
 /// @nodoc
-class _$IntentModeKnownCopyWithImpl<$Res>
-    implements $IntentModeKnownCopyWith<$Res> {
-  _$IntentModeKnownCopyWithImpl(this._self, this._then);
+class _$NearbyPersonKindKnownCopyWithImpl<$Res>
+    implements $NearbyPersonKindKnownCopyWith<$Res> {
+  _$NearbyPersonKindKnownCopyWithImpl(this._self, this._then);
 
-  final IntentModeKnown _self;
-  final $Res Function(IntentModeKnown) _then;
+  final NearbyPersonKindKnown _self;
+  final $Res Function(NearbyPersonKindKnown) _then;
 
-/// Create a copy of IntentModeKnown
+/// Create a copy of NearbyPersonKindKnown
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? value = null,}) {
-  return _then(IntentModeKnown(
+  return _then(NearbyPersonKindKnown(
 null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
-as IntentModeValue,
+as NearbyPersonKindValue,
   ));
 }
 
 }
 
 
-/// Adds pattern-matching-related methods to [IntentModeKnown].
-extension IntentModeKnownPatterns on IntentModeKnown {
+/// Adds pattern-matching-related methods to [NearbyPersonKindKnown].
+extension NearbyPersonKindKnownPatterns on NearbyPersonKindKnown {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
@@ -203,42 +203,42 @@ case _:
 }
 
 /// @nodoc
-mixin _$IntentModeUnknown {
+mixin _$NearbyPersonKindUnknown {
 
 
-/// Create a copy of IntentModeUnknown
+/// Create a copy of NearbyPersonKindUnknown
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$IntentModeUnknownCopyWith<IntentModeUnknown> get copyWith => _$IntentModeUnknownCopyWithImpl<IntentModeUnknown>(this as IntentModeUnknown, _$identity);
+$NearbyPersonKindUnknownCopyWith<NearbyPersonKindUnknown> get copyWith => _$NearbyPersonKindUnknownCopyWithImpl<NearbyPersonKindUnknown>(this as NearbyPersonKindUnknown, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as IntentModeUnknown;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IntentModeUnknown&&(identical(other.rawValue, _this.rawValue) || other.rawValue == _this.rawValue));
+  final _this = this as NearbyPersonKindUnknown;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NearbyPersonKindUnknown&&(identical(other.rawValue, _this.rawValue) || other.rawValue == _this.rawValue));
 }
 
 
 @override
 int get hashCode {
-  final _this = this as IntentModeUnknown;
+  final _this = this as NearbyPersonKindUnknown;
   return Object.hash(runtimeType,_this.rawValue);
 }
 
 @override
 String toString() {
-  final _this = this as IntentModeUnknown;
-  return 'IntentModeUnknown(rawValue: ${_this.rawValue})';
+  final _this = this as NearbyPersonKindUnknown;
+  return 'NearbyPersonKindUnknown(rawValue: ${_this.rawValue})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $IntentModeUnknownCopyWith<$Res>  {
-  factory $IntentModeUnknownCopyWith(IntentModeUnknown value, $Res Function(IntentModeUnknown) _then) = _$IntentModeUnknownCopyWithImpl;
+abstract mixin class $NearbyPersonKindUnknownCopyWith<$Res>  {
+  factory $NearbyPersonKindUnknownCopyWith(NearbyPersonKindUnknown value, $Res Function(NearbyPersonKindUnknown) _then) = _$NearbyPersonKindUnknownCopyWithImpl;
 @useResult
 $Res call({
  String rawValue
@@ -249,17 +249,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$IntentModeUnknownCopyWithImpl<$Res>
-    implements $IntentModeUnknownCopyWith<$Res> {
-  _$IntentModeUnknownCopyWithImpl(this._self, this._then);
+class _$NearbyPersonKindUnknownCopyWithImpl<$Res>
+    implements $NearbyPersonKindUnknownCopyWith<$Res> {
+  _$NearbyPersonKindUnknownCopyWithImpl(this._self, this._then);
 
-  final IntentModeUnknown _self;
-  final $Res Function(IntentModeUnknown) _then;
+  final NearbyPersonKindUnknown _self;
+  final $Res Function(NearbyPersonKindUnknown) _then;
 
-/// Create a copy of IntentModeUnknown
+/// Create a copy of NearbyPersonKindUnknown
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? rawValue = null,}) {
-  return _then(IntentModeUnknown(
+  return _then(NearbyPersonKindUnknown(
 null == rawValue ? _self.rawValue : rawValue // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -268,8 +268,8 @@ as String,
 }
 
 
-/// Adds pattern-matching-related methods to [IntentModeUnknown].
-extension IntentModeUnknownPatterns on IntentModeUnknown {
+/// Adds pattern-matching-related methods to [NearbyPersonKindUnknown].
+extension NearbyPersonKindUnknownPatterns on NearbyPersonKindUnknown {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

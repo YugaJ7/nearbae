@@ -14,13 +14,9 @@ describe('toIntentDto', () => {
       _id: id,
       userId,
       groupId: null,
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Amul milk 500 ml',
-      amountInr: 34,
-      cartValueInr: null,
-      freeDeliveryThresholdInr: null,
-      deliveryFeeInr: null,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       location: { type: 'Point', coordinates: [77.4465, 28.6331] },
       landmark: 'Block C lobby',
@@ -35,13 +31,9 @@ describe('toIntentDto', () => {
     expect(dto).toEqual({
       id: id.toString(),
       groupId: null,
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Amul milk 500 ml',
-      amountInr: 34,
-      cartValueInr: null,
-      freeDeliveryThresholdInr: null,
-      deliveryFeeInr: null,
+      cartValueInr: 34,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       landmark: 'Block C lobby',
       status: 'active',
@@ -62,10 +54,9 @@ describe('toIntentDto', () => {
       _id: id,
       userId: new Types.ObjectId(),
       groupId,
-      mode: 'ordering',
       platform: 'zepto',
-      itemName: 'Bread',
-      amountInr: 45,
+      cartValueInr: 45,
+      freeDeliveryGapInr: 50,
       radiusM: 200,
       status: 'active',
       renewCount: 2,
@@ -76,9 +67,8 @@ describe('toIntentDto', () => {
 
     const dto = toIntentDto(intent);
     expect(dto.groupId).toBe(groupId.toString());
-    expect(dto.cartValueInr).toBeNull();
-    expect(dto.freeDeliveryThresholdInr).toBeNull();
-    expect(dto.deliveryFeeInr).toBeNull();
+    expect(dto.cartValueInr).toBe(45);
+    expect(dto.freeDeliveryGapInr).toBe(50);
     expect(dto.landmark).toBeNull();
   });
 });

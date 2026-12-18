@@ -19,7 +19,7 @@ import { RADIUS_STEPS_M, type RadiusM } from '../intents/intent.schema';
 export const SEED_COUNT_MIN = 1;
 export const SEED_COUNT_MAX = 30;
 
-/** OpenAPI `DevSeedRequest.autoRespond`: validated now, acted on from Phase 5. */
+/** OpenAPI `DevSeedRequest.autoRespond`: configures delayed auto-accept/decline for seed users. */
 export class DevAutoRespondDto {
   @ApiPropertyOptional({ default: true })
   @IsOptional()

@@ -72,6 +72,16 @@ python apps/mobile/tool/gen_launcher_icons.py  # Launcher + notification icons f
 4. Use the dev menu to inspect every Nearby state, set a location override, check the API URL and socket status, or tap the seed button.
 5. `POST /v1/dev/seed` creates fake users and live intents around a point, and `DELETE /v1/dev/seed` removes all seed data. Both endpoints require a staff admin (`admin` claim and UID in `ADMIN_UIDS`).
 
+Passing `autoRespond` to `POST /v1/dev/seed` makes seeded users automatically accept or decline incoming requests after a random delay between `minDelayS` and `maxDelayS` according to `acceptRatio`. The `autoRespond` configuration is held in memory and cleared by `DELETE /v1/dev/seed`. While testing before Phase 6 Leave exists, use the dev-only `POST /v1/dev/groups/{groupId}/close` route (same guard as `/v1/dev/seed`) to close a group so matched users can post again.
+
+## Push notifications (local)
+
+1. Set `FIREBASE_SERVICE_ACCOUNT_BASE64` in your git-ignored `apps/server/.env` (base64-encoded Firebase service account JSON; never commit or paste secret values).
+2. In the Firebase console for `nearbae-in`, ensure the **Cloud Messaging API (V1)** is enabled.
+3. Run your local MongoDB instance as a replica set because accepting a request uses a multi-document transaction (MongoDB Atlas already is; locally, e.g. `mongod --replSet rs0` then `rs.initiate()`).
+4. On Android 13+, the app requests notification permission right after onboarding completes (and once on next launch for users who already finished onboarding).
+5. On physical test phones, disable battery optimisation for Nearbae so background FCM pushes are not delayed or suppressed.
+
 ## Releasing
 
 Releases are made by hand from GitHub (ADR 0027):

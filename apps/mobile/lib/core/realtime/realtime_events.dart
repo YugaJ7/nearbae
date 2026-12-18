@@ -7,6 +7,7 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         IntentStatusUnknown,
         IntentStatusValue,
         NearbyPerson,
+        RtCounterpart,
         RtEnvelopeV,
         RtEnvelopeVKnown,
         RtEnvelopeVUnknown,
@@ -27,6 +28,14 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         RtNearbyOpKnown,
         RtNearbyOpUnknown,
         RtNearbyOpValue,
+        RtRequestIncoming,
+        RtRequestIncomingEvent,
+        RtRequestUpdated,
+        RtRequestUpdatedEvent,
+        RtRequestUpdatedStatus,
+        RtRequestUpdatedStatusKnown,
+        RtRequestUpdatedStatusUnknown,
+        RtRequestUpdatedStatusValue,
         RtSessionRevoked,
         RtSessionRevokedEvent,
         RtSessionRevokedReason,
@@ -54,3 +63,9 @@ typedef IntentUpdatedEvent = RtIntentUpdatedEvent;
 
 /// Typed `session.revoked` event (envelope + payload).
 typedef SessionRevokedEvent = RtSessionRevokedEvent;
+
+/// Typed `request.incoming` event (envelope + payload).
+typedef RequestIncomingEvent = RtRequestIncomingEvent;
+
+/// Typed `request.updated` event (envelope + payload).
+typedef RequestUpdatedEvent = RtRequestUpdatedEvent;

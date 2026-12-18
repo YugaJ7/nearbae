@@ -27,20 +27,20 @@ $RtRequestIncomingCopyWith<RtRequestIncoming> get copyWith => _$RtRequestIncomin
 @override
 bool operator ==(Object other) {
   final _this = this as RtRequestIncoming;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RtRequestIncoming&&(identical(other.requestId, _this.requestId) || other.requestId == _this.requestId)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.distanceM, _this.distanceM) || other.distanceM == _this.distanceM)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.item, _this.item) || other.item == _this.item)&&(identical(other.cartBeforeInr, _this.cartBeforeInr) || other.cartBeforeInr == _this.cartBeforeInr)&&(identical(other.cartAfterInr, _this.cartAfterInr) || other.cartAfterInr == _this.cartAfterInr)&&(identical(other.overFreeDeliveryInr, _this.overFreeDeliveryInr) || other.overFreeDeliveryInr == _this.overFreeDeliveryInr)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RtRequestIncoming&&(identical(other.requestId, _this.requestId) || other.requestId == _this.requestId)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.distanceM, _this.distanceM) || other.distanceM == _this.distanceM)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.fromCartValueInr, _this.fromCartValueInr) || other.fromCartValueInr == _this.fromCartValueInr)&&(identical(other.fromGapInr, _this.fromGapInr) || other.fromGapInr == _this.fromGapInr)&&(identical(other.groupId, _this.groupId) || other.groupId == _this.groupId)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as RtRequestIncoming;
-  return Object.hash(runtimeType,_this.requestId,_this.expiresAt,_this.from,_this.distanceM,_this.platform,_this.item,_this.cartBeforeInr,_this.cartAfterInr,_this.overFreeDeliveryInr,_this.groupId,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.requestId,_this.expiresAt,_this.from,_this.distanceM,_this.platform,_this.fromCartValueInr,_this.fromGapInr,_this.groupId,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as RtRequestIncoming;
-  return 'RtRequestIncoming(requestId: ${_this.requestId}, expiresAt: ${_this.expiresAt}, from: ${_this.from}, distanceM: ${_this.distanceM}, platform: ${_this.platform}, item: ${_this.item}, cartBeforeInr: ${_this.cartBeforeInr}, cartAfterInr: ${_this.cartAfterInr}, overFreeDeliveryInr: ${_this.overFreeDeliveryInr}, groupId: ${_this.groupId}, additionalProperties: ${_this.additionalProperties})';
+  return 'RtRequestIncoming(requestId: ${_this.requestId}, expiresAt: ${_this.expiresAt}, from: ${_this.from}, distanceM: ${_this.distanceM}, platform: ${_this.platform}, fromCartValueInr: ${_this.fromCartValueInr}, fromGapInr: ${_this.fromGapInr}, groupId: ${_this.groupId}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $RtRequestIncomingCopyWith<$Res>  {
   factory $RtRequestIncomingCopyWith(RtRequestIncoming value, $Res Function(RtRequestIncoming) _then) = _$RtRequestIncomingCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, fromJson: RtRequestIncoming._read_requestId, toJson: RtRequestIncoming._write_requestId) ObjectId requestId,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_expiresAt, toJson: RtRequestIncoming._write_expiresAt) DateTime expiresAt,@JsonKey(required: true, disallowNullValue: true) PublicUser from,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_distanceM, toJson: RtRequestIncoming._write_distanceM) int distanceM,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_platform, toJson: RtRequestIncoming._write_platform) Platform platform,@JsonKey(required: true, disallowNullValue: true) ItemSnapshot item,@JsonKey(required: true, fromJson: RtRequestIncoming._read_cartBeforeInr, toJson: RtRequestIncoming._write_cartBeforeInr) int? cartBeforeInr,@JsonKey(required: true, fromJson: RtRequestIncoming._read_cartAfterInr, toJson: RtRequestIncoming._write_cartAfterInr) int? cartAfterInr,@JsonKey(required: true, fromJson: RtRequestIncoming._read_overFreeDeliveryInr, toJson: RtRequestIncoming._write_overFreeDeliveryInr) int? overFreeDeliveryInr,@JsonKey(required: true, fromJson: RtRequestIncoming._read_groupId, toJson: RtRequestIncoming._write_groupId) ObjectId? groupId,@JsonKey(readValue: RtRequestIncoming._extras, fromJson: RtRequestIncoming._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, fromJson: RtRequestIncoming._read_requestId, toJson: RtRequestIncoming._write_requestId) ObjectId requestId,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_expiresAt, toJson: RtRequestIncoming._write_expiresAt) DateTime expiresAt,@JsonKey(required: true, disallowNullValue: true) PublicUser from,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_distanceM, toJson: RtRequestIncoming._write_distanceM) int distanceM,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_platform, toJson: RtRequestIncoming._write_platform) Platform platform,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_fromCartValueInr, toJson: RtRequestIncoming._write_fromCartValueInr) int fromCartValueInr,@JsonKey(required: true, disallowNullValue: true, fromJson: RtRequestIncoming._read_fromGapInr, toJson: RtRequestIncoming._write_fromGapInr) int fromGapInr,@JsonKey(required: true, fromJson: RtRequestIncoming._read_groupId, toJson: RtRequestIncoming._write_groupId) ObjectId? groupId,@JsonKey(readValue: RtRequestIncoming._extras, fromJson: RtRequestIncoming._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$ObjectIdCopyWith<$Res> get requestId;$PublicUserCopyWith<$Res> get from;$ItemSnapshotCopyWith<$Res> get item;$ObjectIdCopyWith<$Res>? get groupId;
+$ObjectIdCopyWith<$Res> get requestId;$PublicUserCopyWith<$Res> get from;$ObjectIdCopyWith<$Res>? get groupId;
 
 }
 /// @nodoc
@@ -68,18 +68,16 @@ class _$RtRequestIncomingCopyWithImpl<$Res>
 
 /// Create a copy of RtRequestIncoming
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? requestId = null,Object? expiresAt = null,Object? from = null,Object? distanceM = null,Object? platform = null,Object? item = null,Object? cartBeforeInr = freezed,Object? cartAfterInr = freezed,Object? overFreeDeliveryInr = freezed,Object? groupId = freezed,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? requestId = null,Object? expiresAt = null,Object? from = null,Object? distanceM = null,Object? platform = null,Object? fromCartValueInr = null,Object? fromGapInr = null,Object? groupId = freezed,Object? additionalProperties = null,}) {
   return _then(RtRequestIncoming(
 requestId: null == requestId ? _self.requestId : requestId // ignore: cast_nullable_to_non_nullable
 as ObjectId,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as PublicUser,distanceM: null == distanceM ? _self.distanceM : distanceM // ignore: cast_nullable_to_non_nullable
 as int,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as Platform,item: null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
-as ItemSnapshot,cartBeforeInr: freezed == cartBeforeInr ? _self.cartBeforeInr : cartBeforeInr // ignore: cast_nullable_to_non_nullable
-as int?,cartAfterInr: freezed == cartAfterInr ? _self.cartAfterInr : cartAfterInr // ignore: cast_nullable_to_non_nullable
-as int?,overFreeDeliveryInr: freezed == overFreeDeliveryInr ? _self.overFreeDeliveryInr : overFreeDeliveryInr // ignore: cast_nullable_to_non_nullable
-as int?,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
+as Platform,fromCartValueInr: null == fromCartValueInr ? _self.fromCartValueInr : fromCartValueInr // ignore: cast_nullable_to_non_nullable
+as int,fromGapInr: null == fromGapInr ? _self.fromGapInr : fromGapInr // ignore: cast_nullable_to_non_nullable
+as int,groupId: freezed == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
 as ObjectId?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
@@ -101,15 +99,6 @@ $PublicUserCopyWith<$Res> get from {
   
   return $PublicUserCopyWith<$Res>(_self.from, (value) {
     return _then(_self.copyWith(from: value));
-  });
-}/// Create a copy of RtRequestIncoming
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ItemSnapshotCopyWith<$Res> get item {
-  
-  return $ItemSnapshotCopyWith<$Res>(_self.item, (value) {
-    return _then(_self.copyWith(item: value));
   });
 }/// Create a copy of RtRequestIncoming
 /// with the given fields replaced by the non-null parameter values.

@@ -126,6 +126,10 @@ class SocketIoRealtimeClient implements RealtimeClient {
       StreamController<NearbyChangedEvent>.broadcast();
   final StreamController<IntentUpdatedEvent> _intentUpdatedController =
       StreamController<IntentUpdatedEvent>.broadcast();
+  final StreamController<RequestIncomingEvent> _requestIncomingController =
+      StreamController<RequestIncomingEvent>.broadcast();
+  final StreamController<RequestUpdatedEvent> _requestUpdatedController =
+      StreamController<RequestUpdatedEvent>.broadcast();
   final StreamController<SessionRevokedEvent> _sessionRevokedController =
       StreamController<SessionRevokedEvent>.broadcast();
   final StreamController<void> _onConnectedController =
@@ -165,6 +169,14 @@ class SocketIoRealtimeClient implements RealtimeClient {
   @override
   Stream<IntentUpdatedEvent> get intentUpdated =>
       _intentUpdatedController.stream;
+
+  @override
+  Stream<RequestIncomingEvent> get requestIncoming =>
+      _requestIncomingController.stream;
+
+  @override
+  Stream<RequestUpdatedEvent> get requestUpdated =>
+      _requestUpdatedController.stream;
 
   @override
   Stream<SessionRevokedEvent> get sessionRevoked =>
@@ -223,6 +235,8 @@ class SocketIoRealtimeClient implements RealtimeClient {
       _connectionStateController.close(),
       _nearbyChangedController.close(),
       _intentUpdatedController.close(),
+      _requestIncomingController.close(),
+      _requestUpdatedController.close(),
       _sessionRevokedController.close(),
       _onConnectedController.close(),
       _unauthenticatedController.close(),
@@ -265,6 +279,22 @@ class SocketIoRealtimeClient implements RealtimeClient {
           IntentUpdatedEvent.fromJson,
           (e) => e.eventId,
           _intentUpdatedController,
+        );
+      })
+      ..on(RtEventNameValue.requestIncoming.value, (raw) {
+        _dispatchEvent(
+          raw,
+          RequestIncomingEvent.fromJson,
+          (e) => e.eventId,
+          _requestIncomingController,
+        );
+      })
+      ..on(RtEventNameValue.requestUpdated.value, (raw) {
+        _dispatchEvent(
+          raw,
+          RequestUpdatedEvent.fromJson,
+          (e) => e.eventId,
+          _requestUpdatedController,
         );
       })
       ..on(RtEventNameValue.sessionRevoked.value, (raw) {

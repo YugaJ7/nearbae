@@ -186,8 +186,18 @@ abstract class RequestsClient {
 
   /// Send a 60-second request to a nearby intent
   ///
-  /// Item and share are snapshotted from my active intent. Max 3 pending outgoing, max 20 per hour.
-  /// If my intent is a group's find-more intent, acceptance adds the receiver to that group.
+  /// Platform, cart value and gap are snapshotted from my active intent; items are shared inside the group
+  /// (ADR 0033). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`, including
+  /// blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 20 sends per rolling hour
+  /// (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`).
+  ///
+  /// - **Person:** a normal 60 s `pending` request (max 3 pending outgoing). On accept a `host_needed` group is created.
+  /// - **Group with no host** (target intent has a `groupId`, group has no host): I join **immediately**. The response
+  ///   is still 201, with `status: accepted`, `groupId` set and `joinedImmediately: true`. It does not use a pending
+  ///   slot. The requester and the targeted member each get `request.updated` (accepted).
+  /// - **Group with a host:** the request is routed to the host as a normal 60 s `pending` request; only the host
+  ///   can accept it.
+  /// - Group already has 4 members → 409 `GROUP_FULL`; I am already in another group → 409 `ALREADY_IN_GROUP`.
   @POST('/v1/requests')
   @Headers({'Content-Type': 'application/json'})
   Future<Request> sendRequest({
@@ -323,7 +333,12 @@ abstract class RequestsClient {
 
   /// Accept (receiver)
   ///
-  /// Creates the group (or extends the find-more group), ends both intents, cancels other pending requests of everyone who joined.
+  /// Atomic. Both people must still have a live intent. If neither is in a group, creates one (origin `match`) as
+  /// `host_needed`; the members pick a host in Phase 6 (ADR 0033 #3). If the receiver is the host of an open group
+  /// with room, the sender joins it (max 4). Every member's intent stays `active` with `groupId` set while the group
+  /// has room; when it reaches 4, all member intents become `matched` (ADR 0033 #4). The joiner's other pending
+  /// requests (both directions) are cancelled with `group_joined`; when the group becomes full, every pending
+  /// request from or to any member is cancelled with `group_full`.
   Future<models.RequestAccepted> acceptRequest({
     Map<String, Object?> extra = const {
       "openapi.servers": [

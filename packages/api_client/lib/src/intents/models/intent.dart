@@ -3,9 +3,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../auth/models/object_id.dart';
-import '../../system/models/inr.dart';
 import '../../system/models/platform.dart';
-import 'intent_mode.dart';
 import 'intent_status.dart';
 import 'radius_m.dart';
 
@@ -23,21 +21,13 @@ class const Intent({
   @JsonKey(required: true, fromJson: Intent._read_id, toJson: Intent._write_id)
   required final ObjectId id,
 
-  /// Set on a find-more intent.
+  /// Set while my intent is in an open group (it stays `active` until the group has 4 members, ADR 0033 #4), or on a find-more intent.
   @JsonKey(
-    explicitJsonNullWhenNonNullField: true,
+    required: true,
     fromJson: Intent._read_groupId,
     toJson: Intent._write_groupId,
   )
-  final ObjectId? groupId,
-
-  @JsonKey(
-    required: true,
-    disallowNullValue: true,
-    fromJson: Intent._read_mode,
-    toJson: Intent._write_mode,
-  )
-  required final IntentMode mode,
+  required final ObjectId? groupId,
 
   @JsonKey(
     required: true,
@@ -47,37 +37,21 @@ class const Intent({
   )
   required final Platform platform,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final String itemName,
-
-  /// Whole rupees.
   @JsonKey(
     required: true,
-    fromJson: Intent._read_amountInr,
-    toJson: Intent._write_amountInr,
-  )
-  required final Inr amountInr,
-
-  @JsonKey(
-    includeIfNull: false,
+    disallowNullValue: true,
     fromJson: Intent._read_cartValueInr,
     toJson: Intent._write_cartValueInr,
   )
-  final int? cartValueInr,
+  required final int cartValueInr,
 
   @JsonKey(
-    includeIfNull: false,
-    fromJson: Intent._read_freeDeliveryThresholdInr,
-    toJson: Intent._write_freeDeliveryThresholdInr,
+    required: true,
+    disallowNullValue: true,
+    fromJson: Intent._read_freeDeliveryGapInr,
+    toJson: Intent._write_freeDeliveryGapInr,
   )
-  final int? freeDeliveryThresholdInr,
-
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: Intent._read_deliveryFeeInr,
-    toJson: Intent._write_deliveryFeeInr,
-  )
-  final int? deliveryFeeInr,
+  required final int freeDeliveryGapInr,
 
   /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
   @JsonKey(
@@ -132,13 +106,9 @@ class const Intent({
   static const _knownKeys = <String>{
     "id",
     "groupId",
-    "mode",
     "platform",
-    "itemName",
-    "amountInr",
     "cartValueInr",
-    "freeDeliveryThresholdInr",
-    "deliveryFeeInr",
+    "freeDeliveryGapInr",
     "radiusM",
     "landmark",
     "status",
@@ -154,18 +124,12 @@ class const Intent({
   static ObjectId? _read_groupId(Object? value) =>
       value == null ? null : ObjectId.fromJson(value);
   static Object? _write_groupId(ObjectId? value) => value?.toJson();
-  static IntentMode _read_mode(Object? value) => IntentMode.fromJson(value);
-  static Object? _write_mode(IntentMode value) => value.toJson();
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
-  static Inr _read_amountInr(Object? value) => Inr.fromJson(value);
-  static Object? _write_amountInr(Inr value) => value.toJson();
-  static int? _read_cartValueInr(Object? value) => value as int?;
-  static Object? _write_cartValueInr(int? value) => value;
-  static int? _read_freeDeliveryThresholdInr(Object? value) => value as int?;
-  static Object? _write_freeDeliveryThresholdInr(int? value) => value;
-  static int? _read_deliveryFeeInr(Object? value) => value as int?;
-  static Object? _write_deliveryFeeInr(int? value) => value;
+  static int _read_cartValueInr(Object? value) => value as int;
+  static Object? _write_cartValueInr(int value) => value;
+  static int _read_freeDeliveryGapInr(Object? value) => value as int;
+  static Object? _write_freeDeliveryGapInr(int value) => value;
   static RadiusM _read_radiusM(Object? value) => RadiusM.fromJson(value);
   static Object? _write_radiusM(RadiusM value) => value.toJson();
   static IntentStatus _read_status(Object? value) =>

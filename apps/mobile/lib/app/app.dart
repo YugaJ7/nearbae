@@ -12,12 +12,17 @@ import 'package:nearbae/app/widgets/connecting_banner.dart';
 import 'package:nearbae/core/config/app_contact.dart';
 import 'package:nearbae/core/config/app_env.dart';
 import 'package:nearbae/core/di/injection.dart';
+import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
+import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/push/push_route_guard.dart';
+import 'package:nearbae/core/push/push_service.dart';
 import 'package:nearbae/core/realtime/realtime_client.dart';
 import 'package:nearbae/core/realtime/realtime_lifecycle_controller.dart';
 import 'package:nearbae/core/realtime/realtime_scope.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
+import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
@@ -26,6 +31,7 @@ import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cu
 import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
+import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
@@ -47,7 +53,15 @@ class NearbaeApp extends StatefulWidget {
 }
 
 class _NearbaeAppState extends State<NearbaeApp> {
-  late final AuthRepository _authRepository = getIt<AuthRepository>();
+  late final PushService? _pushService = getIt.isRegistered<PushService>()
+      ? getIt<PushService>()
+      : null;
+  late final AuthRepository _authRepository = _PushSignOutAuthRepository(
+    inner: getIt<AuthRepository>(),
+    onBeforeSignOut: () async {
+      await _pushService?.unregisterToken();
+    },
+  );
   late final AppEnv? _env = getIt.isRegistered<AppEnv>()
       ? getIt<AppEnv>()
       : null;
@@ -63,6 +77,8 @@ class _NearbaeAppState extends State<NearbaeApp> {
   )..add(const SessionStarted());
   late final OnboardingStatusCubit _onboardingStatusCubit =
       OnboardingStatusCubit();
+  late final PushPermissionStatusCubit _pushPermissionStatusCubit =
+      PushPermissionStatusCubit();
   late final CircleOnboardingCubit _circleOnboardingCubit =
       getIt.isRegistered<CircleOnboardingCubit>()
       ? getIt<CircleOnboardingCubit>()
@@ -84,12 +100,17 @@ class _NearbaeAppState extends State<NearbaeApp> {
   late final GoRouterRefreshStream? _locationRefresh = widget.router == null
       ? GoRouterRefreshStream(_locationCubit.stream)
       : null;
+  late final GoRouterRefreshStream? _pushPermissionRefresh =
+      widget.router == null
+      ? GoRouterRefreshStream(_pushPermissionStatusCubit.stream)
+      : null;
   late final Listenable? _refreshListenable = widget.router == null
       ? Listenable.merge([
           _sessionRefresh,
           _circleRefresh,
           _inviteRefresh,
           _locationRefresh,
+          _pushPermissionRefresh,
         ])
       : null;
   late final GoRouter _router =
@@ -100,10 +121,34 @@ class _NearbaeAppState extends State<NearbaeApp> {
         onboardingStatusCubit: _onboardingStatusCubit,
         circleOnboardingCubit: _circleOnboardingCubit,
         pendingInviteCubit: _pendingInviteCubit,
+        pushPermissionStatusCubit: _pushPermissionStatusCubit,
+        pushService: _pushService,
         refreshListenable: _refreshListenable,
         circlesEnabled: _env?.circlesEnabled ?? false,
         enableDevTools: _env?.enableDevTools ?? false,
       );
+  bool _pushInitialized = false;
+
+  void _ensurePushInitialized(BuildContext context) {
+    if (_pushInitialized || _pushService == null) return;
+    final l10n = AppLocalizations.of(context);
+    _pushInitialized = true;
+    unawaited(_pushService.init(l10n: l10n, onNavigate: _handlePushNavigation));
+  }
+
+  void _handlePushNavigation(PushTapDestination destination) {
+    if (!mounted) return;
+    _router.go(destination.route);
+    if (destination.expiredIncomingRequest) {
+      final navContext = _router.routerDelegate.navigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        NbSnackBar.show(
+          navContext,
+          navContext.l10n.requests_incoming_expired_toast,
+        );
+      }
+    }
+  }
 
   Future<void> _clearOnSignOut() async {
     await _pendingEmailCubit.clear();
@@ -119,10 +164,12 @@ class _NearbaeAppState extends State<NearbaeApp> {
       _router.dispose();
     }
     _locationRefresh?.dispose();
+    _pushPermissionRefresh?.dispose();
     _sessionRefresh?.dispose();
     _circleRefresh?.dispose();
     _inviteRefresh?.dispose();
     unawaited(_locationCubit.close());
+    unawaited(_pushPermissionStatusCubit.close());
     unawaited(_pendingInviteCubit.close());
     unawaited(_circleOnboardingCubit.close());
     unawaited(_emailLinkCubit.close());
@@ -155,6 +202,9 @@ class _NearbaeAppState extends State<NearbaeApp> {
         BlocProvider<OnboardingStatusCubit>.value(
           value: _onboardingStatusCubit,
         ),
+        BlocProvider<PushPermissionStatusCubit>.value(
+          value: _pushPermissionStatusCubit,
+        ),
         BlocProvider<CircleOnboardingCubit>.value(
           value: _circleOnboardingCubit,
         ),
@@ -186,12 +236,18 @@ class _NearbaeAppState extends State<NearbaeApp> {
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: _router,
               builder: (context, child) {
+                _ensurePushInitialized(context);
                 return MultiBlocListener(
                   listeners: [
                     BlocListener<SessionBloc, SessionState>(
+                      listenWhen: (_, current) => current is SessionReady,
+                      listener: (_, _) =>
+                          unawaited(_pushService?.onSessionReady()),
+                    ),
+                    BlocListener<SessionBloc, SessionState>(
                       // Clear only on actual sign-out so a cold-start email
                       // link can still read the persisted pending email.
-                      // Keep theme and onboarding-seen.
+                      // Keep theme, onboarding-seen, and push-permission flag.
                       listenWhen: clearsPendingEmail,
                       listener: (_, _) => unawaited(_clearOnSignOut()),
                     ),
@@ -254,3 +310,48 @@ bool clearsPendingEmail(SessionState previous, SessionState current) =>
     current is SessionSignedOut &&
     previous is! SessionUnknown &&
     previous is! SessionSignedOut;
+
+final class _PushSignOutAuthRepository implements AuthRepository {
+  const new({required this._inner, required this.onBeforeSignOut});
+
+  final AuthRepository _inner;
+  final Future<void> Function() onBeforeSignOut;
+
+  @override
+  Stream<AuthAccount?> accountChanges() => _inner.accountChanges();
+
+  @override
+  AuthAccount? get currentAccount => _inner.currentAccount;
+
+  @override
+  Future<Result<void, AppFailure>> signInWithGoogle() =>
+      _inner.signInWithGoogle();
+
+  @override
+  Future<Result<void, AppFailure>> sendEmailLink(String email) =>
+      _inner.sendEmailLink(email);
+
+  @override
+  bool isEmailSignInLink(Uri link) => _inner.isEmailSignInLink(link);
+
+  @override
+  Future<Result<void, AppFailure>> signInWithEmailLink({
+    required String email,
+    required Uri link,
+  }) => _inner.signInWithEmailLink(email: email, link: link);
+
+  @override
+  Future<void> signOut() async {
+    // Unregistering the device token is best effort: offline or while the
+    // server is waking up it must not hold the user on the logout screen.
+    try {
+      await onBeforeSignOut().timeout(_unregisterTimeout);
+    } on Object {
+      // Ignored: the 60-day token TTL cleans up a token that stays behind.
+    }
+    await _inner.signOut();
+  }
+}
+
+/// Longest wait for the device-token unregister before signing out anyway.
+const Duration _unregisterTimeout = Duration(seconds: 3);
