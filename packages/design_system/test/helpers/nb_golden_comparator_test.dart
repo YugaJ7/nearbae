@@ -86,6 +86,27 @@ void main() {
       expect(diff.isNoiseOnly, isFalse);
     });
 
+    test('a few whole-pixel edge shifts in a large image are noise', () async {
+      // 200 × 100 = 20 000 pixels → edge-shift budget is 2 pixels.
+      final diff = await measureGoldenDiff(
+        await _png(width: 200, height: 100, paint: _darken(2, 200)),
+        await _png(width: 200, height: 100),
+      );
+
+      expect(diff!.visiblePixels, 2);
+      expect(diff.isNoiseOnly, isTrue);
+    });
+
+    test('edge shifts beyond the budget are a visible change', () async {
+      final diff = await measureGoldenDiff(
+        await _png(width: 200, height: 100, paint: _darken(3, 200)),
+        await _png(width: 200, height: 100),
+      );
+
+      expect(diff!.visiblePixels, 3);
+      expect(diff.isNoiseOnly, isFalse);
+    });
+
     test('images of different sizes cannot be compared', () async {
       final diff = await measureGoldenDiff(
         await _png(width: _side + 1),
