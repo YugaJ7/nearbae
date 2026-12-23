@@ -14,6 +14,7 @@ import 'package:nearbae/features/group/domain/group.dart';
 import 'package:nearbae/features/group/domain/group_change.dart';
 import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart';
 import 'package:nearbae/features/group/presentation/chat/chat_bloc.dart';
+import 'package:nearbae/l10n/gen/app_localizations_en.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 import '../../group_fixtures.dart';
@@ -611,6 +612,21 @@ void main() {
       expect(find.text('home'), findsOneWidget);
     });
 
+    testWidgets('a leaving host is reminded to refund whoever paid', (
+      tester,
+    ) async {
+      await _pump(tester, userId: hostId, initial: Ok(_hostToConfirm()));
+
+      await tester.tap(find.bySemanticsLabel('More group options'));
+      await _settle(tester);
+      await _tapText(tester, 'Leave group');
+
+      expect(
+        find.text('If anyone already paid you, refund them outside the app.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a closed group shows the ended screen and goes home', (
       tester,
     ) async {
@@ -631,6 +647,27 @@ void main() {
       expect(find.text('home'), findsOneWidget);
     });
   });
+
+  for (final (name, group) in [
+    ('an open group', _joinerPending()),
+    ('a group without a host', _hostNeeded()),
+  ]) {
+    testWidgets('a joiner can set the meeting point in $name', (tester) async {
+      await _pump(tester, userId: joinerId, initial: Ok(group));
+
+      final button = find.widgetWithText(
+        NbButton,
+        AppLocalizationsEn().group_meeting_point_set,
+        skipOffstage: false,
+      );
+      await tester.scrollUntilVisible(
+        button,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<NbButton>(button).onPressed, isNotNull);
+    });
+  }
 
   group('host needed', () {
     testWidgets('the "closes in N min" countdown follows the clock', (

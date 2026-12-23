@@ -34,6 +34,11 @@ void main() {
         _system('order_placed', {'name': 'Riya'}): 'Riya placed the order',
         _system('refund_reminder', {'name': 'Riya'}): l10n
             .group_system_refund_reminder('Riya'),
+        _system('refund_due', {'name': 'Riya'}): l10n.group_system_refund_due(
+          'Riya',
+        ),
+        _system('refund_item_unavailable', {'name': 'Riya'}): l10n
+            .group_system_refund_item_unavailable('Riya'),
       };
       for (final MapEntry(key: message, value: text) in cases.entries) {
         expect(

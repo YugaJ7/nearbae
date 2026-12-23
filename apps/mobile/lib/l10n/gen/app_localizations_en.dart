@@ -1537,6 +1537,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'If you already paid, ask the host to refund you outside the app.';
 
   @override
+  String get group_leave_confirm_host_body =>
+      'If anyone already paid you, refund them outside the app.';
+
+  @override
   String get group_leave_ordered_blocked =>
       'You can\'t leave after the order is placed.';
 
@@ -1743,8 +1747,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get group_item_unavailable_replace => 'Choose a replacement';
 
   @override
-  String group_refund_reminder(String name) {
-    return 'Refund $name outside the app';
+  String group_system_refund_due(String name) {
+    return '$name left after paying. Host, please refund them outside the app.';
   }
 
   @override
@@ -1829,7 +1833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String group_system_share_changed(String name) {
-    return '$name changed their share. Please settle again.';
+    return '$name changed their share. Check the split and settle any difference.';
   }
 
   @override
@@ -1850,6 +1854,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String group_system_refund_reminder(String name) {
     return '$name left after being paid. Ask them to refund you outside the app.';
+  }
+
+  @override
+  String group_system_refund_item_unavailable(String name) {
+    return '$name already paid. If they swap or drop the item, settle the difference outside the app.';
   }
 
   @override

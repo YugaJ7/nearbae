@@ -2638,6 +2638,12 @@ abstract class AppLocalizations {
   /// **'If you already paid, ask the host to refund you outside the app.'**
   String get group_leave_confirm_body;
 
+  /// Confirm dialog body when the host leaves; refunds happen outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'If anyone already paid you, refund them outside the app.'**
+  String get group_leave_confirm_host_body;
+
   /// Shown when leaving is not allowed after ordering.
   ///
   /// In en, this message translates to:
@@ -2986,11 +2992,11 @@ abstract class AppLocalizations {
   /// **'Choose a replacement'**
   String get group_item_unavailable_replace;
 
-  /// Reminder to the host to refund someone.
+  /// Chat system message when a joiner who already paid the host leaves; name is the joiner's first name.
   ///
   /// In en, this message translates to:
-  /// **'Refund {name} outside the app'**
-  String group_refund_reminder(String name);
+  /// **'{name} left after paying. Host, please refund them outside the app.'**
+  String group_system_refund_due(String name);
 
   /// Status title after the host placed the order.
   ///
@@ -3121,7 +3127,7 @@ abstract class AppLocalizations {
   /// System message: share changed.
   ///
   /// In en, this message translates to:
-  /// **'{name} changed their share. Please settle again.'**
+  /// **'{name} changed their share. Check the split and settle any difference.'**
   String group_system_share_changed(String name);
 
   /// System message: item unavailable.
@@ -3147,6 +3153,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} left after being paid. Ask them to refund you outside the app.'**
   String group_system_refund_reminder(String name);
+
+  /// Chat system message after the host marks a paid joiner's item out of stock; name is the joiner's first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already paid. If they swap or drop the item, settle the difference outside the app.'**
+  String group_system_refund_item_unavailable(String name);
 
   /// Fallback for an unknown system message.
   ///

@@ -309,23 +309,15 @@ class GroupHandoverCard extends StatelessWidget {
   }
 }
 
-/// Meeting point card; the host can tap it (or the button) to edit.
+/// Meeting point card; any member can tap it (or the button) to edit.
 class GroupMeetingPointSection extends StatelessWidget {
   /// Creates a [GroupMeetingPointSection].
-  const new({
-    required this.group,
-    required this.isHost,
-    required this.onEdit,
-    super.key,
-  });
+  const new({required this.group, required this.onEdit, super.key});
 
   /// Current group snapshot.
   final Group group;
 
-  /// Whether the signed-in member is the host.
-  final bool isHost;
-
-  /// Opens the meeting point editor (host only).
+  /// Opens the meeting point editor.
   final VoidCallback onEdit;
 
   @override
@@ -333,7 +325,7 @@ class GroupMeetingPointSection extends StatelessWidget {
     final l10n = context.l10n;
     final point = group.meetingPoint;
     if (point == null) {
-      if (!isHost || !canEditMeetingPoint(group)) {
+      if (!canEditMeetingPoint(group)) {
         return const SizedBox.shrink();
       }
       return NbButton(
@@ -349,7 +341,7 @@ class GroupMeetingPointSection extends StatelessWidget {
       place: note == null || note.isEmpty
           ? point.label
           : '${point.label} · $note',
-      onTap: isHost && canEditMeetingPoint(group) ? onEdit : null,
+      onTap: canEditMeetingPoint(group) ? onEdit : null,
     );
   }
 }

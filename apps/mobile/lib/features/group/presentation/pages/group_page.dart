@@ -302,7 +302,9 @@ class _GroupPageState extends State<GroupPage> with WidgetsBindingObserver {
         final ok = await NbConfirmDialog.show(
           context,
           title: l10n.group_leave_confirm_title,
-          message: l10n.group_leave_confirm_body,
+          message: me != null && group.isHost(me.userId)
+              ? l10n.group_leave_confirm_host_body
+              : l10n.group_leave_confirm_body,
           confirmLabel: l10n.group_leave,
           cancelLabel: l10n.common_cancel,
           destructive: true,
@@ -632,7 +634,6 @@ class _ReadyBody extends StatelessWidget {
       if (me != null && isOrdered) GroupHandoverCard(group: group, me: me),
       GroupMeetingPointSection(
         group: group,
-        isHost: isHost,
         onEdit: () => unawaited(onEditMeetingPoint(group)),
       ),
       GroupChatSection(group: group, meId: meId),

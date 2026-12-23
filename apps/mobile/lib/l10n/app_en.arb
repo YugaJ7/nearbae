@@ -2157,6 +2157,10 @@
   "@group_leave_confirm_body": {
     "description": "Confirm dialog body for leaving; refunds happen outside the app."
   },
+  "group_leave_confirm_host_body": "If anyone already paid you, refund them outside the app.",
+  "@group_leave_confirm_host_body": {
+    "description": "Confirm dialog body when the host leaves; refunds happen outside the app."
+  },
   "group_leave_ordered_blocked": "You can't leave after the order is placed.",
   "@group_leave_ordered_blocked": {
     "description": "Shown when leaving is not allowed after ordering."
@@ -2455,9 +2459,9 @@
   "@group_item_unavailable_replace": {
     "description": "Button to edit items after an unavailable item."
   },
-  "group_refund_reminder": "Refund {name} outside the app",
-  "@group_refund_reminder": {
-    "description": "Reminder to the host to refund someone.",
+  "group_system_refund_due": "{name} left after paying. Host, please refund them outside the app.",
+  "@group_system_refund_due": {
+    "description": "Chat system message when a joiner who already paid the host leaves; name is the joiner's first name.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -2579,7 +2583,7 @@
       }
     }
   },
-  "group_system_share_changed": "{name} changed their share. Please settle again.",
+  "group_system_share_changed": "{name} changed their share. Check the split and settle any difference.",
   "@group_system_share_changed": {
     "description": "System message: share changed.",
     "placeholders": {
@@ -2612,6 +2616,11 @@
   "group_system_refund_reminder": "{name} left after being paid. Ask them to refund you outside the app.",
   "@group_system_refund_reminder": {
     "description": "Chat system message when a host who already received payments leaves; name is the departed host's first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "group_system_refund_item_unavailable": "{name} already paid. If they swap or drop the item, settle the difference outside the app.",
+  "@group_system_refund_item_unavailable": {
+    "description": "Chat system message after the host marks a paid joiner's item out of stock; name is the joiner's first name.",
     "placeholders": {"name": {"type": "String"}}
   },
   "group_system_unknown": "Group updated",

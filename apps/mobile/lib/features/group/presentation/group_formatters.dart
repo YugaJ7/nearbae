@@ -75,6 +75,10 @@ String systemMessageText(AppLocalizations l10n, ChatMessage message) {
     'meeting_point_set' => l10n.group_system_meeting_point_set(label),
     'payment_confirmed' => l10n.group_system_payment_confirmed(name),
     'refund_reminder' => l10n.group_system_refund_reminder(name),
+    'refund_due' => l10n.group_system_refund_due(name),
+    'refund_item_unavailable' => l10n.group_system_refund_item_unavailable(
+      name,
+    ),
     _ => l10n.group_system_unknown,
   };
 }
