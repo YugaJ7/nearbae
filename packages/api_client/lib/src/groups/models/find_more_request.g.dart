@@ -9,13 +9,12 @@ part of 'find_more_request.dart';
 FindMoreRequest _$FindMoreRequestFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    allowedKeys: const ['location', 'radiusM', 'landmark'],
+    allowedKeys: const ['location', 'landmark'],
     requiredKeys: const ['location'],
-    disallowNullValues: const ['location', 'radiusM', 'landmark'],
+    disallowNullValues: const ['location', 'landmark'],
   );
   return FindMoreRequest(
     location: GeoPointInput.fromJson(json['location'] as Map<String, dynamic>),
-    radiusM: FindMoreRequest._read_radiusM(json['radiusM']),
     landmark: json['landmark'] as String?,
   );
 }
@@ -23,6 +22,5 @@ FindMoreRequest _$FindMoreRequestFromJson(Map<String, dynamic> json) {
 Map<String, dynamic> _$FindMoreRequestToJson(FindMoreRequest instance) =>
     <String, dynamic>{
       'location': instance.location.toJson(),
-      'radiusM': ?FindMoreRequest._write_radiusM(instance.radiusM),
       'landmark': ?instance.landmark,
     };

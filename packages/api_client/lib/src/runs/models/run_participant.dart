@@ -2,9 +2,9 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../me/models/item_snapshot.dart';
 import '../../nearby/models/public_user.dart';
 import '../../system/models/inr.dart';
+import 'item_snapshot.dart';
 
 part 'run_participant.freezed.dart';
 part 'run_participant.g.dart';

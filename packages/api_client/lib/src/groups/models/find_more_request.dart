@@ -3,7 +3,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../circles/models/geo_point_input.dart';
-import '../../intents/models/radius_m.dart';
 
 part 'find_more_request.freezed.dart';
 part 'find_more_request.g.dart';
@@ -19,23 +18,11 @@ class const FindMoreRequest({
   @JsonKey(required: true, disallowNullValue: true)
   required final GeoPointInput location,
 
-  /// Scan range in metres. The app auto-widens 50 → 100 → 200 → 500 (ADR 0031
-  @JsonKey(
-    disallowNullValue: true,
-    includeIfNull: false,
-    fromJson: FindMoreRequest._read_radiusM,
-    toJson: FindMoreRequest._write_radiusM,
-  )
-  final RadiusM? radiusM,
-
   @JsonKey(disallowNullValue: true, includeIfNull: false)
   final String? landmark,
 }) with _$FindMoreRequest {
   factory FindMoreRequest.fromJson(Map<String, Object?> json) =>
       _$FindMoreRequestFromJson(json);
 
-  static RadiusM? _read_radiusM(Object? value) =>
-      value == null ? null : RadiusM.fromJson(value);
-  static Object? _write_radiusM(RadiusM? value) => value?.toJson();
   Map<String, Object?> toJson() => _$FindMoreRequestToJson(this);
 }

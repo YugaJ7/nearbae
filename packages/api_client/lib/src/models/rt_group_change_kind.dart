@@ -12,6 +12,7 @@ enum RtGroupChangeKindValue {
   hostNeeded("host_needed"),
   meetingPointSet("meeting_point_set"),
   itemUpdated("item_updated"),
+  itemsChanged("items_changed"),
   itemUnavailable("item_unavailable"),
   paymentUpdated("payment_updated"),
   orderPlaced("order_placed"),
@@ -42,6 +43,9 @@ sealed class RtGroupChangeKind {
   );
   static const itemUpdated = RtGroupChangeKindKnown(
     RtGroupChangeKindValue.itemUpdated,
+  );
+  static const itemsChanged = RtGroupChangeKindKnown(
+    RtGroupChangeKindValue.itemsChanged,
   );
   static const itemUnavailable = RtGroupChangeKindKnown(
     RtGroupChangeKindValue.itemUnavailable,

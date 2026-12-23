@@ -3,7 +3,7 @@
 // ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-part of 'member_item_request.dart';
+part of 'list_rating_prompts_response200.dart';
 
 // **************************************************************************
 // FreezedGenerator
@@ -13,83 +13,74 @@ part of 'member_item_request.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$MemberItemRequest {
+mixin _$ListRatingPromptsResponse200 {
 
 
-/// Create a copy of MemberItemRequest
+/// Create a copy of ListRatingPromptsResponse200
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$MemberItemRequestCopyWith<MemberItemRequest> get copyWith => _$MemberItemRequestCopyWithImpl<MemberItemRequest>(this as MemberItemRequest, _$identity);
+$ListRatingPromptsResponse200CopyWith<ListRatingPromptsResponse200> get copyWith => _$ListRatingPromptsResponse200CopyWithImpl<ListRatingPromptsResponse200>(this as ListRatingPromptsResponse200, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as MemberItemRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MemberItemRequest&&(identical(other.item, _this.item) || other.item == _this.item)&&(identical(other.shareInr, _this.shareInr) || other.shareInr == _this.shareInr));
+  final _this = this as ListRatingPromptsResponse200;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ListRatingPromptsResponse200&&const DeepCollectionEquality().equals(other.items, _this.items)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
-  final _this = this as MemberItemRequest;
-  return Object.hash(runtimeType,_this.item,_this.shareInr);
+  final _this = this as ListRatingPromptsResponse200;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.items),const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
-  final _this = this as MemberItemRequest;
-  return 'MemberItemRequest(item: ${_this.item}, shareInr: ${_this.shareInr})';
+  final _this = this as ListRatingPromptsResponse200;
+  return 'ListRatingPromptsResponse200(items: ${_this.items}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $MemberItemRequestCopyWith<$Res>  {
-  factory $MemberItemRequestCopyWith(MemberItemRequest value, $Res Function(MemberItemRequest) _then) = _$MemberItemRequestCopyWithImpl;
+abstract mixin class $ListRatingPromptsResponse200CopyWith<$Res>  {
+  factory $ListRatingPromptsResponse200CopyWith(ListRatingPromptsResponse200 value, $Res Function(ListRatingPromptsResponse200) _then) = _$ListRatingPromptsResponse200CopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) ItemSnapshot item,@JsonKey(required: true, disallowNullValue: true, fromJson: MemberItemRequest._read_shareInr, toJson: MemberItemRequest._write_shareInr) int shareInr
+@JsonKey(required: true, disallowNullValue: true) List<RatingPrompt> items,@JsonKey(readValue: ListRatingPromptsResponse200._extras, fromJson: ListRatingPromptsResponse200._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-$ItemSnapshotCopyWith<$Res> get item;
+
 
 }
 /// @nodoc
-class _$MemberItemRequestCopyWithImpl<$Res>
-    implements $MemberItemRequestCopyWith<$Res> {
-  _$MemberItemRequestCopyWithImpl(this._self, this._then);
+class _$ListRatingPromptsResponse200CopyWithImpl<$Res>
+    implements $ListRatingPromptsResponse200CopyWith<$Res> {
+  _$ListRatingPromptsResponse200CopyWithImpl(this._self, this._then);
 
-  final MemberItemRequest _self;
-  final $Res Function(MemberItemRequest) _then;
+  final ListRatingPromptsResponse200 _self;
+  final $Res Function(ListRatingPromptsResponse200) _then;
 
-/// Create a copy of MemberItemRequest
+/// Create a copy of ListRatingPromptsResponse200
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? item = null,Object? shareInr = null,}) {
-  return _then(MemberItemRequest(
-item: null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
-as ItemSnapshot,shareInr: null == shareInr ? _self.shareInr : shareInr // ignore: cast_nullable_to_non_nullable
-as int,
+@pragma('vm:prefer-inline') @override $Res call({Object? items = null,Object? additionalProperties = null,}) {
+  return _then(ListRatingPromptsResponse200(
+items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<RatingPrompt>,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
-/// Create a copy of MemberItemRequest
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ItemSnapshotCopyWith<$Res> get item {
-  
-  return $ItemSnapshotCopyWith<$Res>(_self.item, (value) {
-    return _then(_self.copyWith(item: value));
-  });
-}
+
 }
 
 
-/// Adds pattern-matching-related methods to [MemberItemRequest].
-extension MemberItemRequestPatterns on MemberItemRequest {
+/// Adds pattern-matching-related methods to [ListRatingPromptsResponse200].
+extension ListRatingPromptsResponse200Patterns on ListRatingPromptsResponse200 {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:

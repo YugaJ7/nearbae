@@ -79,7 +79,7 @@ class const Group({
   )
   required final ObjectId? hostId,
 
-  /// The host's UPI ID, pinned when the host is set (later profile edits do not change it). Present only for current active members; `null` for read-only viewers after close.
+  /// The host's UPI ID, pinned when the host is set (later profile edits do not change it). Present only for current active members.
   @JsonKey(required: true) required final String? hostUpiId,
 
   @JsonKey(required: true, disallowNullValue: true)
@@ -94,6 +94,22 @@ class const Group({
     toJson: Group._write_freeDeliveryThresholdInr,
   )
   final int? freeDeliveryThresholdInr,
+
+  /// Combined cart value of active members.
+  @JsonKey(
+    required: true,
+    fromJson: Group._read_cartValueInr,
+    toJson: Group._write_cartValueInr,
+  )
+  required final Inr cartValueInr,
+
+  /// `max(0, freeDeliveryThresholdInr - cartValueInr)`.
+  @JsonKey(
+    required: true,
+    fromJson: Group._read_remainingGapInr,
+    toJson: Group._write_remainingGapInr,
+  )
+  required final Inr remainingGapInr,
 
   /// Whole rupees.
   @JsonKey(
@@ -118,26 +134,11 @@ class const Group({
   required final DateTime? orderPlacedAt,
 
   @JsonKey(
-    explicitJsonNullWhenNonNullField: true,
-    fromJson: Group._read_findMoreIntentId,
-    toJson: Group._write_findMoreIntentId,
-  )
-  final ObjectId? findMoreIntentId,
-
-  @JsonKey(
     required: true,
     fromJson: Group._read_closedAt,
     toJson: Group._write_closedAt,
   )
   required final DateTime? closedAt,
-
-  /// = purgeAt (closedAt + 48 h). Chat and group are deleted at this time; read-only while non-null.
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: Group._read_readOnlyUntil,
-    toJson: Group._write_readOnlyUntil,
-  )
-  final DateTime? readOnlyUntil,
 
   @JsonKey(
     disallowNullValue: true,
@@ -167,12 +168,12 @@ class const Group({
     "members",
     "meetingPoint",
     "freeDeliveryThresholdInr",
+    "cartValueInr",
+    "remainingGapInr",
     "totalInr",
     "hostNeededSince",
     "orderPlacedAt",
-    "findMoreIntentId",
     "closedAt",
-    "readOnlyUntil",
     "createdAt",
   };
 
@@ -199,6 +200,10 @@ class const Group({
   static Object? _write_hostId(ObjectId? value) => value?.toJson();
   static int? _read_freeDeliveryThresholdInr(Object? value) => value as int?;
   static Object? _write_freeDeliveryThresholdInr(int? value) => value;
+  static Inr _read_cartValueInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_cartValueInr(Inr value) => value.toJson();
+  static Inr _read_remainingGapInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_remainingGapInr(Inr value) => value.toJson();
   static Inr? _read_totalInr(Object? value) => Inr.fromJson(value);
   static Object? _write_totalInr(Inr? value) => value?.toJson();
   static DateTime? _read_hostNeededSince(Object? value) =>
@@ -209,16 +214,9 @@ class const Group({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_orderPlacedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  static ObjectId? _read_findMoreIntentId(Object? value) =>
-      value == null ? null : ObjectId.fromJson(value);
-  static Object? _write_findMoreIntentId(ObjectId? value) => value?.toJson();
   static DateTime? _read_closedAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_closedAt(DateTime? value) =>
-      value?.toUtc().toIso8601String();
-  static DateTime? _read_readOnlyUntil(Object? value) =>
-      value == null ? null : DateTime.parse(value as String).toUtc();
-  static Object? _write_readOnlyUntil(DateTime? value) =>
       value?.toUtc().toIso8601String();
   static DateTime? _read_createdAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();

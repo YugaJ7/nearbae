@@ -16,8 +16,10 @@ OrderHistoryItem _$OrderHistoryItemFromJson(Map<String, dynamic> json) {
       'origin',
       'groupSize',
       'role',
-      'myItem',
+      'cartValueInr',
+      'shareInr',
       'feeSavedInr',
+      'coMembers',
     ],
     disallowNullValues: const [
       'closedAt',
@@ -25,7 +27,7 @@ OrderHistoryItem _$OrderHistoryItemFromJson(Map<String, dynamic> json) {
       'origin',
       'groupSize',
       'role',
-      'myItem',
+      'coMembers',
     ],
   );
   return OrderHistoryItem(
@@ -35,8 +37,12 @@ OrderHistoryItem _$OrderHistoryItemFromJson(Map<String, dynamic> json) {
     origin: OrderHistoryItem._read_origin(json['origin']),
     groupSize: OrderHistoryItem._read_groupSize(json['groupSize']),
     role: OrderHistoryItem._read_role(json['role']),
-    myItem: ItemSnapshot.fromJson(json['myItem'] as Map<String, dynamic>),
+    cartValueInr: OrderHistoryItem._read_cartValueInr(json['cartValueInr']),
+    shareInr: OrderHistoryItem._read_shareInr(json['shareInr']),
     feeSavedInr: OrderHistoryItem._read_feeSavedInr(json['feeSavedInr']),
+    coMembers: (json['coMembers'] as List<dynamic>)
+        .map((e) => e as String)
+        .toList(),
     additionalProperties:
         OrderHistoryItem._extras(json, 'additionalProperties') == null
         ? const {}
@@ -46,14 +52,17 @@ OrderHistoryItem _$OrderHistoryItemFromJson(Map<String, dynamic> json) {
   );
 }
 
-Map<String, dynamic> _$OrderHistoryItemToJson(OrderHistoryItem instance) =>
-    <String, dynamic>{
-      'id': OrderHistoryItem._write_id(instance.id),
-      'closedAt': ?OrderHistoryItem._write_closedAt(instance.closedAt),
-      'platform': ?OrderHistoryItem._write_platform(instance.platform),
-      'origin': ?OrderHistoryItem._write_origin(instance.origin),
-      'groupSize': ?OrderHistoryItem._write_groupSize(instance.groupSize),
-      'role': ?OrderHistoryItem._write_role(instance.role),
-      'myItem': instance.myItem.toJson(),
-      'feeSavedInr': OrderHistoryItem._write_feeSavedInr(instance.feeSavedInr),
-    };
+Map<String, dynamic> _$OrderHistoryItemToJson(
+  OrderHistoryItem instance,
+) => <String, dynamic>{
+  'id': OrderHistoryItem._write_id(instance.id),
+  'closedAt': ?OrderHistoryItem._write_closedAt(instance.closedAt),
+  'platform': ?OrderHistoryItem._write_platform(instance.platform),
+  'origin': ?OrderHistoryItem._write_origin(instance.origin),
+  'groupSize': ?OrderHistoryItem._write_groupSize(instance.groupSize),
+  'role': ?OrderHistoryItem._write_role(instance.role),
+  'cartValueInr': OrderHistoryItem._write_cartValueInr(instance.cartValueInr),
+  'shareInr': OrderHistoryItem._write_shareInr(instance.shareInr),
+  'feeSavedInr': OrderHistoryItem._write_feeSavedInr(instance.feeSavedInr),
+  'coMembers': instance.coMembers,
+};
