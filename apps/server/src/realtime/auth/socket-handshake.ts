@@ -1,8 +1,12 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import type { Model } from 'mongoose';
 
 import { APP_CHECK_ENFORCE } from '../../auth/app-check.guard';
 import { AppException } from '../../common/errors/app-exception';
 import { IDENTITY_VERIFIER, type IdentityVerifier } from '../../firebase/identity-verifier';
+import { GROUP_MODEL, type Group } from '../../groups/group.schema';
+import type { User } from '../../users/user.schema';
 import { UsersRepository } from '../../users/users.repository';
 
 /** `connect_error` codes the client acts on (realtime-events §2.2). */
@@ -35,6 +39,11 @@ export interface AuthenticatedSocketUser {
   readonly userId: string;
   /** When the ID token expires; the gateway emits `session.revoked {token_expired}` then. */
   readonly tokenExpiresAt: Date | undefined;
+  /**
+   * The user's active group, joined as `group:{id}` at connect (ADR 0034 #14); `null` when
+   * `users.activeGroupId` is stale (the group is gone or the user is no longer an active member).
+   */
+  readonly activeGroupId: string | null;
 }
 
 /** 60 handshakes per minute per IP, before any token work (ADR 0025 #5, campus NAT sized). */
@@ -66,11 +75,13 @@ export function clientIpFrom(
 /**
  * Socket.IO handshake checks, in the order of realtime-events §2.2:
  * 0. per-IP limit (before any token work); 1. ID token with `checkRevoked = true` (ADR 0025 #2);
- * 2. App Check when enforced; 3. the user exists and is `active`.
- * The per-user limit of 3 sockets lives in {@link SocketConnectionRegistry}.
+ * 2. App Check when enforced; 3. the user exists and is `active`. A stale `activeGroupId` is
+ * dropped, so the socket never joins a dead group room. The per-user limit of 3 sockets lives in
+ * {@link SocketConnectionRegistry}.
  */
 @Injectable()
 export class SocketHandshakeAuthenticator {
+  private readonly logger = new Logger(SocketHandshakeAuthenticator.name);
   private readonly attempts = new Map<string, { windowStart: number; count: number }>();
 
   constructor(
@@ -78,6 +89,7 @@ export class SocketHandshakeAuthenticator {
     @Inject(APP_CHECK_ENFORCE) private readonly enforceAppCheck: boolean,
     private readonly users: UsersRepository,
     @Inject(HANDSHAKE_CLOCK) private readonly now: Clock,
+    @InjectModel(GROUP_MODEL) private readonly groups: Model<Group>,
   ) {}
 
   async authenticate(input: HandshakeInput): Promise<AuthenticatedSocketUser> {
@@ -108,7 +120,26 @@ export class SocketHandshakeAuthenticator {
     if (user.status !== 'active') {
       throw new SocketAuthError('ACCOUNT_DELETED');
     }
-    return { userId: user._id.toHexString(), tokenExpiresAt: identity.expiresAt };
+    return {
+      userId: user._id.toHexString(),
+      tokenExpiresAt: identity.expiresAt,
+      activeGroupId: await this.liveGroupIdOf(user),
+    };
+  }
+
+  /** `users.activeGroupId` only while that group exists with the user as an active member. */
+  private async liveGroupIdOf(user: User): Promise<string | null> {
+    const groupId = user.activeGroupId ?? null;
+    if (groupId === null) return null;
+    const live = await this.groups
+      .exists({ _id: groupId, members: { $elemMatch: { userId: user._id, state: 'active' } } })
+      .exec();
+    if (live !== null) return groupId.toHexString();
+    this.logger.warn(
+      { userId: user._id.toHexString(), groupId: groupId.toHexString() },
+      'Stale activeGroupId ignored at handshake',
+    );
+    return null;
   }
 
   private consumeIpAttempt(ip: string): void {

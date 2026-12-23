@@ -6,6 +6,7 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 - **ref:** a reference PNG exists; match it at 390×844.
 - **variant:** an extra state or example of the same screen.
 - **awaiting:** awaiting design reference; build from the §9 tokens and components and list it in the phase report.
+- **implemented:** built in the app; the screen class (and golden name, if any) follows.
 - **outdated:** do not use (spec §12: sign-in is Google + email link, not phone).
 
 | Feature | Screen / state (spec §12) | Reference file | Status |
@@ -41,21 +42,21 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | requests | Incoming request | `Incoming request.png` | ref |
 | match | Match found | `Match found.png` | ref |
 | match | Match found: entrance animation start | `Match found · Entrance.png` | variant (motion keyframe) |
-| group_order | Chat (new group) | — | awaiting (derive from the group chat frames) |
-| group_order | Pay (UPI / Pay in cash) | `Group chat · Pay.png` | ref |
-| group_order | Did your payment go through? | `Group chat · Did you pay_.png` | ref |
-| group_order | Host: confirm payment | `Host · Confirm payment.png` | ref |
-| group_order | Payment pending (remind) | — | awaiting |
-| group_order | Paid | `Group chat · Paid.png` | ref |
-| group_order | Host: place the order (items to add, Open app, Mark order placed) | `Host · Place the order.png` | ref |
-| group_order | Item unavailable | `Group chat · Item unavailable.png` | ref |
-| group_order | Ordered | `Group chat · Ordered.png` | ref |
-| group_order | Handover (meeting point, quick replies) | `Group chat · Handover.png` | ref |
-| group_order | Received | `Group chat · Received.png` | ref |
-| group_order | Read-only (48 h) | `Group chat · Read-only.png` | **removed** (ADR 0031) |
-| group_order | Leave group | `Group chat · Leave group.png` | ref |
-| group_order | Host dropped out, Group full, Find another person | — | awaiting |
-| ratings | Rate the order | `Rate the order.png` | ref |
+| group_order | Chat (new group) | — | awaiting; implemented: `GroupPage` (chat card) |
+| group_order | Pay (UPI / Pay in cash) | `Group chat · Pay.png` | ref; implemented: `GroupPage`, golden `group_order_pay_default` |
+| group_order | Did your payment go through? | `Group chat · Did you pay_.png` | ref; implemented: `GroupPage` |
+| group_order | Host: confirm payment | `Host · Confirm payment.png` | ref; implemented: `GroupPage` (host payment cards) |
+| group_order | Payment pending (remind) | — | awaiting; implemented: `GroupPage` |
+| group_order | Paid | `Group chat · Paid.png` | ref; implemented: `GroupPage` |
+| group_order | Host: place the order (items to add, Open app, Mark order placed) | `Host · Place the order.png` | ref; implemented: `GroupPage`, golden `group_order_place_order_ready` |
+| group_order | Item unavailable | `Group chat · Item unavailable.png` | ref; implemented: `GroupPage` (item editor sheet) |
+| group_order | Ordered | `Group chat · Ordered.png` | ref; implemented: `GroupPage` |
+| group_order | Handover (meeting point, quick replies) | `Group chat · Handover.png` | ref; implemented: `GroupPage`, golden `group_order_handover_ordered` |
+| group_order | Received | `Group chat · Received.png` | ref; implemented: `GroupPage` |
+| group_order | Read-only (48 h) | `Group chat · Read-only.png` | **removed** (ADR 0031, ADR 0034) |
+| group_order | Leave group | `Group chat · Leave group.png` | ref; implemented: `GroupPage` (overflow menu) |
+| group_order | Host dropped out, Group full, Find another person | — | awaiting; implemented: `GroupPage` (overflow menu) |
+| ratings | Rate the order | `Rate the order.png` | ref; implemented: `RatingPage` (`/ratings/:promptId`) |
 | runs | Order runs list | `Order runs.png` | ref |
 | runs | Create an order run | `Create an order run.png` | ref |
 | runs | Add your item to a run | `Order run · Add your item.png` | ref |
@@ -67,7 +68,7 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | safety | Blocked users | `Blocked users.png` | ref |
 | settings | Profile & settings (stats) | `Profile & settings.png` | ref |
 | settings | Edit profile | `Edit profile.png` | ref |
-| settings | Order history | `Order history.png` | ref |
+| settings | Order history | `Order history.png` | ref; implemented: `OrderHistoryPage` (`/orders`), golden `orders_history_loaded` |
 | settings | Notification settings | `Notification settings.png` | ref |
 | settings | Privacy settings | `Privacy settings.png` | ref |
 | settings | Open-source project | `Open-source project.png` | ref |

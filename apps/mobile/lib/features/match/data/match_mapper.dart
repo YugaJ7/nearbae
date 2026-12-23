@@ -6,7 +6,9 @@ import 'package:nearbae_api_client/nearbae_api_client.dart' as api;
 /// Maps [api.GroupMember] to domain [MatchMember].
 extension ApiGroupMemberToMatchMapper on api.GroupMember {
   MatchMember toMatchMember() {
-    final amount = shareInr.value > 0 ? shareInr.value : (item?.amountInr ?? 0);
+    // The match screen shows what each member brought: their cart at join
+    // (ADR 0034).
+    final amount = cartValueInr.value;
     final active = switch (state) {
       api.MemberStateKnown(:final value) =>
         value == api.MemberStateValue.active,

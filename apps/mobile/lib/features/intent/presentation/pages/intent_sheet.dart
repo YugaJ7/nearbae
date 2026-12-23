@@ -20,6 +20,7 @@ class IntentSheet extends StatelessWidget {
     this.onSubmitted,
     this.onOpenAppSettings,
     this.onOpenLocationSettings,
+    this.onOpenGroup,
     this.supportEmail = AppContact.supportEmail,
     super.key,
   });
@@ -35,6 +36,9 @@ class IntentSheet extends StatelessWidget {
 
   /// Called when the user taps "Open settings" while location services are off.
   final VoidCallback? onOpenLocationSettings;
+
+  /// Opens the user's current group when posting is blocked by it.
+  final VoidCallback? onOpenGroup;
 
   /// Support contact email used when formatting account-level failures.
   final String supportEmail;
@@ -161,6 +165,12 @@ class IntentSheet extends StatelessWidget {
         label: l10n.common_retry,
         onPressed: () => cubit.submit(),
       );
+    }
+
+    if (state.status
+        case IntentSheetBlocked(reason: IntentSheetBlockedReason.alreadyInGroup)
+        when onOpenGroup != null) {
+      return NbButton(label: l10n.group_open_active, onPressed: onOpenGroup);
     }
 
     final submitLabel = state.isEditing

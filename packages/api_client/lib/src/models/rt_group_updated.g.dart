@@ -10,7 +10,7 @@ RtGroupUpdated _$RtGroupUpdatedFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
     requiredKeys: const ['groupId', 'version', 'change', 'group'],
-    disallowNullValues: const ['version', 'change', 'group'],
+    disallowNullValues: const ['version', 'change', 'group', 'deleted'],
   );
   return RtGroupUpdated(
     groupId: RtGroupUpdated._read_groupId(json['groupId']),
@@ -19,6 +19,10 @@ RtGroupUpdated _$RtGroupUpdatedFromJson(Map<String, dynamic> json) {
       json['change'] as Map<String, dynamic>,
     ),
     group: Group.fromJson(json['group'] as Map<String, dynamic>),
+    deleted: json['deleted'] as bool?,
+    ratingPromptId: !json.containsKey('ratingPromptId')
+        ? null
+        : RtGroupUpdated._read_ratingPromptId(json['ratingPromptId']),
     additionalProperties:
         RtGroupUpdated._extras(json, 'additionalProperties') == null
         ? const {}
@@ -34,4 +38,7 @@ Map<String, dynamic> _$RtGroupUpdatedToJson(RtGroupUpdated instance) =>
       'version': ?RtGroupUpdated._write_version(instance.version),
       'change': instance.change.toJson(),
       'group': instance.group.toJson(),
+      'deleted': ?instance.deleted,
+      if (instance.ratingPromptId case final $value?)
+        'ratingPromptId': RtGroupUpdated._write_ratingPromptId($value),
     };

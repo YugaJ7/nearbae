@@ -2,10 +2,10 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../me/models/item_snapshot.dart';
 import '../../me/models/member_role.dart';
 import '../../nearby/models/public_user.dart';
 import '../../system/models/inr.dart';
+import 'group_item.dart';
 import 'member_payment.dart';
 import 'member_state.dart';
 
@@ -40,7 +40,24 @@ class const GroupMember({
   )
   required final MemberState state,
 
-  @JsonKey(required: true) required final ItemSnapshot? item,
+  @JsonKey(required: true, disallowNullValue: true)
+  required final List<GroupItem> items,
+
+  /// Join-time cart value snapshot.
+  @JsonKey(
+    required: true,
+    fromJson: GroupMember._read_cartValueInr,
+    toJson: GroupMember._write_cartValueInr,
+  )
+  required final Inr cartValueInr,
+
+  /// Join-time free-delivery gap snapshot.
+  @JsonKey(
+    required: true,
+    fromJson: GroupMember._read_gapInr,
+    toJson: GroupMember._write_gapInr,
+  )
+  required final Inr gapInr,
 
   /// Whole rupees.
   @JsonKey(
@@ -89,7 +106,9 @@ class const GroupMember({
     "user",
     "role",
     "state",
-    "item",
+    "items",
+    "cartValueInr",
+    "gapInr",
     "shareInr",
     "payment",
     "itemUnavailable",
@@ -105,6 +124,10 @@ class const GroupMember({
   static Object? _write_role(MemberRole value) => value.toJson();
   static MemberState _read_state(Object? value) => MemberState.fromJson(value);
   static Object? _write_state(MemberState value) => value.toJson();
+  static Inr _read_cartValueInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_cartValueInr(Inr value) => value.toJson();
+  static Inr _read_gapInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_gapInr(Inr value) => value.toJson();
   static Inr _read_shareInr(Object? value) => Inr.fromJson(value);
   static Object? _write_shareInr(Inr value) => value.toJson();
   static DateTime? _read_receivedAt(Object? value) =>

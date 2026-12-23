@@ -15,6 +15,7 @@ final class SessionUser {
     this.upiId,
     this.feesSavedInr = 0,
     this.ordersPooled = 0,
+    this.activeGroupId,
   });
 
   final String id;
@@ -26,6 +27,9 @@ final class SessionUser {
   final bool verified;
   final int feesSavedInr;
   final int ordersPooled;
+
+  /// The group this user is currently in, if any.
+  final String? activeGroupId;
 
   @override
   bool operator ==(Object other) =>
@@ -39,7 +43,8 @@ final class SessionUser {
           upiId == other.upiId &&
           verified == other.verified &&
           feesSavedInr == other.feesSavedInr &&
-          ordersPooled == other.ordersPooled);
+          ordersPooled == other.ordersPooled &&
+          activeGroupId == other.activeGroupId);
 
   @override
   int get hashCode => Object.hash(
@@ -52,6 +57,7 @@ final class SessionUser {
     verified,
     feesSavedInr,
     ordersPooled,
+    activeGroupId,
   );
 }
 

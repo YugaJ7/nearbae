@@ -744,6 +744,10 @@
   "@common_loading_label": {
     "description": "Screen-reader label announced for loading placeholder views."
   },
+  "common_server_waking_title": "Nearbae is waking up",
+  "@common_server_waking_title": {
+    "description": "Title of a full-screen state shown while the free-tier server starts up (any screen)."
+  },
   "error_unauthenticated": "Your session ended. Please sign in again.",
   "@error_unauthenticated": {
     "description": "Error message when the user's authentication session has expired or is missing."
@@ -910,6 +914,7 @@
     "placeholders": {
       "amount": {
         "type": "int",
+        "format": "decimalPattern",
         "example": "58"
       }
     }
@@ -920,6 +925,7 @@
     "placeholders": {
       "amount": {
         "type": "int",
+        "format": "decimalPattern",
         "example": "39"
       }
     }
@@ -1982,14 +1988,6 @@
       }
     }
   },
-  "group_placeholder_title": "Your group",
-  "@group_placeholder_title": {
-    "description": "Title on the Phase 5 group placeholder screen."
-  },
-  "group_placeholder_body": "Chat, payments and order tracking arrive in the next update.",
-  "@group_placeholder_body": {
-    "description": "Body text on the Phase 5 group placeholder screen."
-  },
   "nav_home": "Home",
   "@nav_home": {
     "description": "Bottom navigation tab: Home"
@@ -2094,5 +2092,964 @@
   "intent_sheet_share_aside": "Estimated amount",
   "@intent_sheet_share_aside": {
     "description": "Muted aside next to the share amount in the intent sheet"
+  },
+  "group_title": "{platform} group",
+  "@group_title": {
+    "description": "Group chat app bar title.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "group_members_count": "{count, plural, =1{1 person} other{{count} people}}",
+  "@group_members_count": {
+    "description": "Member count under the group title.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "group_status_host_needed": "Pick a host to start",
+  "@group_status_host_needed": {
+    "description": "Status line while the group has no host."
+  },
+  "group_status_open": "Settle payments, then the host orders",
+  "@group_status_open": {
+    "description": "Status line while the group is open."
+  },
+  "group_status_ordered": "Ordered · waiting for delivery",
+  "@group_status_ordered": {
+    "description": "Status line after the order is placed."
+  },
+  "group_become_host": "I'll order",
+  "@group_become_host": {
+    "description": "Button to become the host of the group."
+  },
+  "group_become_host_semantic": "Become the host and place the order",
+  "@group_become_host_semantic": {
+    "description": "Accessibility label for the become-host button."
+  },
+  "group_close": "Close group",
+  "@group_close": {
+    "description": "Button to close a group that has no host."
+  },
+  "group_close_confirm_title": "Close this group?",
+  "@group_close_confirm_title": {
+    "description": "Confirm dialog title for closing a hostless group."
+  },
+  "group_close_confirm_body": "Everyone leaves and the chat is deleted.",
+  "@group_close_confirm_body": {
+    "description": "Confirm dialog body for closing a hostless group."
+  },
+  "group_leave": "Leave group",
+  "@group_leave": {
+    "description": "Menu action and button to leave the group."
+  },
+  "group_leave_confirm_title": "Leave this group?",
+  "@group_leave_confirm_title": {
+    "description": "Confirm dialog title for leaving the group."
+  },
+  "group_leave_confirm_body": "If you already paid, ask the host to refund you outside the app.",
+  "@group_leave_confirm_body": {
+    "description": "Confirm dialog body for leaving; refunds happen outside the app."
+  },
+  "group_leave_confirm_host_body": "If anyone already paid you, refund them outside the app.",
+  "@group_leave_confirm_host_body": {
+    "description": "Confirm dialog body when the host leaves; refunds happen outside the app."
+  },
+  "group_leave_ordered_blocked": "You can't leave after the order is placed.",
+  "@group_leave_ordered_blocked": {
+    "description": "Shown when leaving is not allowed after ordering."
+  },
+  "group_find_more": "Find more people",
+  "@group_find_more": {
+    "description": "Button to post the intent again so more people can join."
+  },
+  "group_full": "Group is full (4 people)",
+  "@group_full": {
+    "description": "Label shown when the group has 4 members."
+  },
+  "group_host_label": "Host",
+  "@group_host_label": {
+    "description": "Badge next to the host's name."
+  },
+  "group_you_label": "You",
+  "@group_you_label": {
+    "description": "Badge next to the current user's name."
+  },
+  "group_host_needed_title": "No host yet",
+  "@group_host_needed_title": {
+    "description": "Banner title when the group has no host."
+  },
+  "group_host_needed_body": "Someone needs to place the order. The group closes in {minutes} min without a host.",
+  "@group_host_needed_body": {
+    "description": "Banner body when the group has no host.",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "group_host_left_title": "The host left",
+  "@group_host_left_title": {
+    "description": "Banner title when the host dropped out."
+  },
+  "group_deleted": "This group has ended",
+  "@group_deleted": {
+    "description": "Shown when the group no longer exists (404)."
+  },
+  "group_items_title": "Your items",
+  "@group_items_title": {
+    "description": "Section title for the user's own items."
+  },
+  "group_items_add": "Add item",
+  "@group_items_add": {
+    "description": "Button to add an item."
+  },
+  "group_items_name_label": "Item name",
+  "@group_items_name_label": {
+    "description": "Field label for the item name."
+  },
+  "group_items_quantity_label": "Qty",
+  "@group_items_quantity_label": {
+    "description": "Field label for the item quantity."
+  },
+  "group_items_amount_label": "Price (optional)",
+  "@group_items_amount_label": {
+    "description": "Field label for the optional item price."
+  },
+  "group_items_remove": "Remove {item}",
+  "@group_items_remove": {
+    "description": "Accessibility label for removing an item.",
+    "placeholders": {
+      "item": {
+        "type": "String",
+        "example": "Milk"
+      }
+    }
+  },
+  "group_items_empty": "Add what you want from {platform}",
+  "@group_items_empty": {
+    "description": "Empty state for the user's item list.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "group_items_save": "Save items",
+  "@group_items_save": {
+    "description": "Button to save the item list."
+  },
+  "group_share_label": "Your share",
+  "@group_share_label": {
+    "description": "Label for the amount the joiner pays the host."
+  },
+  "group_share_edit": "Edit share",
+  "@group_share_edit": {
+    "description": "Button to override the share amount."
+  },
+  "group_share_hint": "What you'll pay the host for your items",
+  "@group_share_hint": {
+    "description": "Helper text under the share field."
+  },
+  "group_quantity_times": "×{quantity}",
+  "@group_quantity_times": {
+    "description": "Quantity suffix on an item row.",
+    "placeholders": {
+      "quantity": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "group_pay_title": "Pay {host}",
+  "@group_pay_title": {
+    "description": "Pay sheet title.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "group_pay_amount": "₹{amount}",
+  "@group_pay_amount": {
+    "description": "Amount to pay, in rupees.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "120"
+      }
+    }
+  },
+  "group_pay_upi": "Pay with UPI",
+  "@group_pay_upi": {
+    "description": "Button to pay the host with a UPI app."
+  },
+  "group_pay_cash": "Pay in cash",
+  "@group_pay_cash": {
+    "description": "Button to choose cash on handover."
+  },
+  "group_pay_no_upi": "{host} has no UPI ID. Pay in cash at handover.",
+  "@group_pay_no_upi": {
+    "description": "Shown when the host has no UPI ID.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "group_pay_share_required": "Add your items and share first",
+  "@group_pay_share_required": {
+    "description": "Shown when the share is 0 and payment is not possible."
+  },
+  "group_pay_did_it_go_through": "Did your payment go through?",
+  "@group_pay_did_it_go_through": {
+    "description": "Sheet title after returning from the UPI app."
+  },
+  "group_pay_yes_paid": "Yes, I paid",
+  "@group_pay_yes_paid": {
+    "description": "Confirms the UPI payment was sent."
+  },
+  "group_pay_not_yet": "Not yet",
+  "@group_pay_not_yet": {
+    "description": "Payment did not go through."
+  },
+  "group_pay_fallback_title": "Pay manually",
+  "@group_pay_fallback_title": {
+    "description": "Fallback title when no UPI app opened."
+  },
+  "group_pay_fallback_body": "Copy the UPI ID and amount into any UPI app.",
+  "@group_pay_fallback_body": {
+    "description": "Fallback body when no UPI app handles the link."
+  },
+  "group_pay_copy_upi": "Copy UPI ID",
+  "@group_pay_copy_upi": {
+    "description": "Button to copy the host's UPI ID."
+  },
+  "group_pay_copy_amount": "Copy amount",
+  "@group_pay_copy_amount": {
+    "description": "Button to copy the amount."
+  },
+  "group_pay_copied": "Copied",
+  "@group_pay_copied": {
+    "description": "Toast after copying."
+  },
+  "group_payment_pending": "Payment pending",
+  "@group_payment_pending": {
+    "description": "Payment status: not paid yet."
+  },
+  "group_payment_sent": "Sent · waiting for host",
+  "@group_payment_sent": {
+    "description": "Payment status: joiner said they paid."
+  },
+  "group_payment_confirmed": "Paid",
+  "@group_payment_confirmed": {
+    "description": "Payment status: host confirmed."
+  },
+  "group_payment_cash_proposed": "Cash · waiting for host",
+  "@group_payment_cash_proposed": {
+    "description": "Payment status: joiner chose cash."
+  },
+  "group_payment_cash_agreed": "Cash agreed",
+  "@group_payment_cash_agreed": {
+    "description": "Payment status: host agreed to cash."
+  },
+  "group_payment_never_claim": "Only the host can confirm a payment.",
+  "@group_payment_never_claim": {
+    "description": "Note that the app never claims a payment succeeded."
+  },
+  "group_host_confirm_title": "Did you receive ₹{amount} from {name}?",
+  "@group_host_confirm_title": {
+    "description": "Host confirm-payment prompt.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "120"
+      },
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_host_confirm_yes": "Yes, received",
+  "@group_host_confirm_yes": {
+    "description": "Host confirms the payment."
+  },
+  "group_host_confirm_no": "Not received",
+  "@group_host_confirm_no": {
+    "description": "Host says the payment did not arrive."
+  },
+  "group_host_agree_cash": "Agree to cash",
+  "@group_host_agree_cash": {
+    "description": "Host agrees to cash on handover."
+  },
+  "group_host_reject_cash": "Ask for UPI",
+  "@group_host_reject_cash": {
+    "description": "Host rejects cash."
+  },
+  "group_host_remind": "Remind",
+  "@group_host_remind": {
+    "description": "Host reminds a joiner to pay."
+  },
+  "group_host_reminded": "Reminder sent",
+  "@group_host_reminded": {
+    "description": "Toast after a payment reminder."
+  },
+  "group_host_remind_too_soon": "You reminded them a moment ago",
+  "@group_host_remind_too_soon": {
+    "description": "Shown when reminding again within 5 minutes."
+  },
+  "group_place_title": "Place the order",
+  "@group_place_title": {
+    "description": "Host screen title for placing the order."
+  },
+  "group_place_items_to_add": "Items to add",
+  "@group_place_items_to_add": {
+    "description": "Section title listing everyone's items."
+  },
+  "group_place_open_app": "Open {platform}",
+  "@group_place_open_app": {
+    "description": "Button that opens the platform app.",
+    "placeholders": {
+      "platform": {
+        "type": "String",
+        "example": "Blinkit"
+      }
+    }
+  },
+  "group_place_mark_placed": "Mark order placed",
+  "@group_place_mark_placed": {
+    "description": "Host button after ordering in the platform app."
+  },
+  "group_place_not_ready": "Waiting for payments and items",
+  "@group_place_not_ready": {
+    "description": "Shown when the order can't be placed yet."
+  },
+  "group_place_out_of_stock": "Out of stock",
+  "@group_place_out_of_stock": {
+    "description": "Host action and badge for an unavailable item."
+  },
+  "group_item_unavailable_title": "{item} is out of stock",
+  "@group_item_unavailable_title": {
+    "description": "Joiner banner when the host marked their item unavailable.",
+    "placeholders": {
+      "item": {
+        "type": "String",
+        "example": "Milk"
+      }
+    }
+  },
+  "group_item_unavailable_body": "Pick a replacement or leave. The host refunds you outside the app.",
+  "@group_item_unavailable_body": {
+    "description": "Joiner guidance for an unavailable item."
+  },
+  "group_item_unavailable_replace": "Choose a replacement",
+  "@group_item_unavailable_replace": {
+    "description": "Button to edit items after an unavailable item."
+  },
+  "group_system_refund_due": "{name} left after paying. Host, please refund them outside the app.",
+  "@group_system_refund_due": {
+    "description": "Chat system message when a joiner who already paid the host leaves; name is the joiner's first name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_ordered_title": "Order placed",
+  "@group_ordered_title": {
+    "description": "Status title after the host placed the order."
+  },
+  "group_meeting_point_label": "Meeting point",
+  "@group_meeting_point_label": {
+    "description": "Label for the public meeting point."
+  },
+  "group_meeting_point_hint": "A public place, e.g. hostel gate",
+  "@group_meeting_point_hint": {
+    "description": "Hint for the meeting point field."
+  },
+  "group_meeting_point_set": "Set meeting point",
+  "@group_meeting_point_set": {
+    "description": "Button to set the meeting point."
+  },
+  "group_quick_on_my_way": "On my way",
+  "@group_quick_on_my_way": {
+    "description": "Quick reply chip."
+  },
+  "group_quick_at_gate": "I'm at the gate",
+  "@group_quick_at_gate": {
+    "description": "Quick reply chip."
+  },
+  "group_quick_arrived": "Order arrived",
+  "@group_quick_arrived": {
+    "description": "Quick reply chip."
+  },
+  "group_mark_received": "I got my items",
+  "@group_mark_received": {
+    "description": "Button to mark items received."
+  },
+  "group_received_waiting": "Waiting for {count, plural, =1{1 person} other{{count} people}} to mark received",
+  "@group_received_waiting": {
+    "description": "Shown after marking received.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "group_received_done": "Received",
+  "@group_received_done": {
+    "description": "Badge for a member who marked received."
+  },
+  "group_chat_hint": "Message the group…",
+  "@group_chat_hint": {
+    "description": "Chat composer hint."
+  },
+  "group_chat_send": "Send",
+  "@group_chat_send": {
+    "description": "Accessibility label of the send button."
+  },
+  "group_chat_failed": "Not sent. Tap to retry",
+  "@group_chat_failed": {
+    "description": "Shown under a message that failed to send."
+  },
+  "group_chat_pending": "Sending…",
+  "@group_chat_pending": {
+    "description": "Shown under a message waiting in the outbox."
+  },
+  "group_chat_empty": "Say hi and agree who orders",
+  "@group_chat_empty": {
+    "description": "Empty chat hint."
+  },
+  "group_chat_too_fast": "Slow down a little",
+  "@group_chat_too_fast": {
+    "description": "Shown when the chat rate limit is hit."
+  },
+  "group_system_group_created": "Group created. Pick a host and add your items.",
+  "@group_system_group_created": {
+    "description": "System message: group created."
+  },
+  "group_system_host_changed": "{name} is the host now",
+  "@group_system_host_changed": {
+    "description": "System message: host changed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "group_system_member_joined": "{name} joined",
+  "@group_system_member_joined": {
+    "description": "System message: member joined.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_system_member_left": "{name} left",
+  "@group_system_member_left": {
+    "description": "System message: member left.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_system_order_placed": "{name} placed the order",
+  "@group_system_order_placed": {
+    "description": "System message: order placed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "group_system_share_changed": "{name} changed their share. Check the split and settle any difference.",
+  "@group_system_share_changed": {
+    "description": "System message: share changed.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_system_item_unavailable": "An item of {name}'s is out of stock",
+  "@group_system_item_unavailable": {
+    "description": "System message: item unavailable.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "group_system_meeting_point_set": "Meeting point: {label}",
+  "@group_system_meeting_point_set": {
+    "description": "Chat system message when the host sets the meeting point; label is the place name the host typed.",
+    "placeholders": {"label": {"type": "String"}}
+  },
+  "group_system_payment_confirmed": "{name}'s payment is confirmed",
+  "@group_system_payment_confirmed": {
+    "description": "Chat system message when the host confirms a member's UPI or cash payment; name is that member's first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "group_system_refund_reminder": "{name} left after being paid. Ask them to refund you outside the app.",
+  "@group_system_refund_reminder": {
+    "description": "Chat system message when a host who already received payments leaves; name is the departed host's first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "group_system_refund_item_unavailable": "{name} already paid. If they swap or drop the item, settle the difference outside the app.",
+  "@group_system_refund_item_unavailable": {
+    "description": "Chat system message after the host marks a paid joiner's item out of stock; name is the joiner's first name.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "group_system_unknown": "Group updated",
+  "@group_system_unknown": {
+    "description": "Fallback for an unknown system message."
+  },
+  "group_error_not_settled": "Every payment must be confirmed first",
+  "@group_error_not_settled": {
+    "description": "Error: payments not settled."
+  },
+  "group_error_items_missing": "Everyone needs to add their items",
+  "@group_error_items_missing": {
+    "description": "Error: a joiner has no items."
+  },
+  "group_error_host_locked": "Someone already paid this host, so the host can't change",
+  "@group_error_host_locked": {
+    "description": "Error: host change locked."
+  },
+  "group_error_generic": "Something went wrong. Try again.",
+  "@group_error_generic": {
+    "description": "Generic group action error."
+  },
+  "group_page_title": "Order group",
+  "@group_page_title": {
+    "description": "Top bar title of the group screen"
+  },
+  "group_menu_semantic": "More group options",
+  "@group_menu_semantic": {
+    "description": "Screen reader label for the group overflow menu button"
+  },
+  "group_step_host": "Host",
+  "@group_step_host": {
+    "description": "Status stepper step: a host is picked"
+  },
+  "group_step_paid": "Paid",
+  "@group_step_paid": {
+    "description": "Status stepper step: everyone paid"
+  },
+  "group_step_ordered": "Ordered",
+  "@group_step_ordered": {
+    "description": "Status stepper step: order placed"
+  },
+  "group_step_received": "Received",
+  "@group_step_received": {
+    "description": "Status stepper step: items received"
+  },
+  "group_subtitle_hosting": "You're hosting · {count} of {max} people",
+  "@group_subtitle_hosting": {
+    "description": "Group subtitle for the host",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "group_split_overline": "Order split",
+  "@group_split_overline": {
+    "description": "Overline of the per-member split card"
+  },
+  "group_split_count": "{count} of {max}",
+  "@group_split_count": {
+    "description": "Member count badge on the split card, e.g. 2 of 4",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "group_role_joiner": "Joiner",
+  "@group_role_joiner": {
+    "description": "Role label of a member who is not the host"
+  },
+  "group_member_detail": "{role} · {items}",
+  "@group_member_detail": {
+    "description": "Split row subtitle: role and the member's item names",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "group_badge_unpaid": "Unpaid",
+  "@group_badge_unpaid": {
+    "description": "Payment badge: not paid yet"
+  },
+  "group_badge_sent": "Sent",
+  "@group_badge_sent": {
+    "description": "Payment badge: joiner says they paid, host has not confirmed"
+  },
+  "group_badge_paid": "Paid",
+  "@group_badge_paid": {
+    "description": "Payment badge: host confirmed"
+  },
+  "group_badge_cash": "Cash",
+  "@group_badge_cash": {
+    "description": "Payment badge: paying in cash"
+  },
+  "group_cart_overline": "Add to your {platform} cart",
+  "@group_cart_overline": {
+    "description": "Overline of the host's items-to-add card",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "group_cart_for": "for {name}",
+  "@group_cart_for": {
+    "description": "Who an item block in the host's cart list belongs to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "group_items_edit": "Edit items",
+  "@group_items_edit": {
+    "description": "Button opening the item editor"
+  },
+  "group_items_use_total": "Use item total",
+  "@group_items_use_total": {
+    "description": "Button in the items sheet that drops the typed share override and goes back to the automatic sum of item prices."
+  },
+  "group_items_name_invalid": "Enter 1–60 characters",
+  "@group_items_name_invalid": {
+    "description": "Item name validation error"
+  },
+  "group_items_quantity_invalid": "1–99",
+  "@group_items_quantity_invalid": {
+    "description": "Item quantity validation error"
+  },
+  "group_items_amount_invalid": "Whole rupees, up to 20000",
+  "@group_items_amount_invalid": {
+    "description": "Item price validation error"
+  },
+  "group_items_limit": "You can add up to 50 items",
+  "@group_items_limit": {
+    "description": "Shown when the item limit is reached"
+  },
+  "group_share_invalid": "Enter ₹1 to ₹20,000",
+  "@group_share_invalid": {
+    "description": "Share override validation error"
+  },
+  "group_share_auto": "Total of your item prices: ₹{amount}",
+  "@group_share_auto": {
+    "description": "Explains the default share",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "group_meeting_point_none": "No meeting point yet",
+  "@group_meeting_point_none": {
+    "description": "Shown when the host has not set a meeting point"
+  },
+  "group_meeting_point_note_label": "Note (optional)",
+  "@group_meeting_point_note_label": {
+    "description": "Label of the optional meeting point note field"
+  },
+  "group_meeting_point_invalid": "Enter 1–60 characters",
+  "@group_meeting_point_invalid": {
+    "description": "Meeting point validation error"
+  },
+  "group_save": "Save",
+  "@group_save": {
+    "description": "Generic save button in group sheets"
+  },
+  "group_pay_upi_cta": "Pay {host} ₹{amount} via UPI",
+  "@group_pay_upi_cta": {
+    "description": "Primary pay button for a joiner",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "group_upi_note": "Nearbae order",
+  "@group_upi_note": {
+    "description": "Transaction note sent to the UPI app with a group payment (shown to payer and payee in their UPI history)."
+  },
+  "group_place_ready": "Everyone has paid. Place the order in {platform} first.",
+  "@group_place_ready": {
+    "description": "Hint above the host's order buttons when ready",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "group_place_open_failed": "Couldn't open {platform}",
+  "@group_place_open_failed": {
+    "description": "Shown when the delivery app cannot be opened",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "group_find_more_posted": "Looking for more people nearby",
+  "@group_find_more_posted": {
+    "description": "Confirmation after Find more people"
+  },
+  "group_location_required": "Turn on location to find more people",
+  "@group_location_required": {
+    "description": "Shown when Find more needs location"
+  },
+  "group_offline": "You're offline. Try again when you're back online.",
+  "@group_offline": {
+    "description": "Group action failed because the device is offline"
+  },
+  "group_server_waking": "The server is waking up. Try again in a moment.",
+  "@group_server_waking": {
+    "description": "Group action failed because the server is starting"
+  },
+  "group_handover_title": "Your items",
+  "@group_handover_title": {
+    "description": "Overline of the handover card after ordering"
+  },
+  "group_handover_body": "Pick them up from {host} at {place}. Mark them received after the handover.",
+  "@group_handover_body": {
+    "description": "Handover instructions with a meeting point",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "group_handover_body_no_place": "Pick them up from {host}. Mark them received after the handover.",
+  "@group_handover_body_no_place": {
+    "description": "Handover instructions without a meeting point",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "group_ended_completed": "Order complete. Thanks for pooling!",
+  "@group_ended_completed": {
+    "description": "Group ended because everyone received"
+  },
+  "group_ended_not_enough": "Everyone else left, so the group closed.",
+  "@group_ended_not_enough": {
+    "description": "Group ended because too few members remained"
+  },
+  "group_ended_left": "You left the group.",
+  "@group_ended_left": {
+    "description": "Shown after the user leaves"
+  },
+  "group_ended_home": "Back to home",
+  "@group_ended_home": {
+    "description": "Button on the group-ended screen"
+  },
+  "group_chat_load_older": "Show earlier messages",
+  "@group_chat_load_older": {
+    "description": "Loads older chat messages"
+  },
+  "group_chat_sender_time": "{name} · {time}",
+  "@group_chat_sender_time": {
+    "description": "Chat bubble header: sender and time",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "group_member_actions_semantic": "Actions for {name}",
+  "@group_member_actions_semantic": {
+    "description": "Screen reader label for a member row the host can act on",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "group_mark_out_of_stock": "Mark item out of stock",
+  "@group_mark_out_of_stock": {
+    "description": "Host action for a member's item"
+  },
+  "rating_title": "Rate your order",
+  "@rating_title": {
+    "description": "Rating screen title."
+  },
+  "rating_subtitle": "How was ordering with them?",
+  "@rating_subtitle": {
+    "description": "Rating screen subtitle."
+  },
+  "rating_thumbs_up": "Good",
+  "@rating_thumbs_up": {
+    "description": "Thumbs up label."
+  },
+  "rating_thumbs_down": "Not good",
+  "@rating_thumbs_down": {
+    "description": "Thumbs down label."
+  },
+  "rating_tag_paid_on_time": "Paid on time",
+  "@rating_tag_paid_on_time": {
+    "description": "Rating tag."
+  },
+  "rating_tag_easy_handover": "Easy handover",
+  "@rating_tag_easy_handover": {
+    "description": "Rating tag."
+  },
+  "rating_tag_friendly": "Friendly",
+  "@rating_tag_friendly": {
+    "description": "Rating tag."
+  },
+  "rating_submit": "Submit",
+  "@rating_submit": {
+    "description": "Submit ratings button."
+  },
+  "rating_skip": "Skip",
+  "@rating_skip": {
+    "description": "Skip rating button."
+  },
+  "rating_thanks": "Thanks for rating",
+  "@rating_thanks": {
+    "description": "Toast after submitting ratings."
+  },
+  "rating_expired": "This rating has expired",
+  "@rating_expired": {
+    "description": "Shown when the prompt no longer exists."
+  },
+  "rating_semantic_member": "Rate {name}",
+  "@rating_semantic_member": {
+    "description": "Accessibility label for a member rating row.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Riya"
+      }
+    }
+  },
+  "orders_title": "Order history",
+  "@orders_title": {
+    "description": "Order history screen title."
+  },
+  "orders_empty": "Your pooled orders will show up here",
+  "@orders_empty": {
+    "description": "Empty order history."
+  },
+  "orders_saved": "Saved ₹{amount}",
+  "@orders_saved": {
+    "description": "Fee saved on an order.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "30"
+      }
+    }
+  },
+  "orders_with": "With {names}",
+  "@orders_with": {
+    "description": "Co-members on a past order.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Riya, Aman"
+      }
+    }
+  },
+  "orders_role_host": "You ordered",
+  "@orders_role_host": {
+    "description": "Role label: host."
+  },
+  "orders_role_joiner": "You joined",
+  "@orders_role_joiner": {
+    "description": "Role label: joiner."
+  },
+  "orders_share": "Your share ₹{amount}",
+  "@orders_share": {
+    "description": "The user's share on a past order.",
+    "placeholders": {
+      "amount": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "120"
+      }
+    }
+  },
+  "orders_group_size": "{count} people",
+  "@orders_group_size": {
+    "description": "Group size on a past order.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "group_open_active": "Open your group",
+  "@group_open_active": {
+    "description": "Button on Home and on 'already in a group' states that opens the user's current group."
+  },
+  "group_pay_already_paid": "I've already paid",
+  "@group_pay_already_paid": {
+    "description": "Text button for a joiner who paid by UPI earlier but has not marked it yet."
+  },
+  "group_pay_changed": "The host or your share changed. Check who and how much to pay.",
+  "@group_pay_changed": {
+    "description": "Snack when a UPI payment cannot be marked because the host or the amount changed meanwhile."
+  },
+  "group_member_gone": "That person has left the group",
+  "@group_member_gone": {
+    "description": "Snack when a host action targets a member who just left."
+  },
+  "group_share_total_invalid": "Your total can't be more than ₹20,000",
+  "@group_share_total_invalid": {
+    "description": "Error when the item prices add up to more than the allowed share."
   }
 }

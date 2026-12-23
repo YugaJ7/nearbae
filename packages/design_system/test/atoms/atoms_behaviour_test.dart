@@ -150,6 +150,25 @@ void main() {
     expect(text, 'a@b.co');
   });
 
+  testWidgets('NbInput applies inputFormatters', (tester) async {
+    String? text;
+    await tester.pumpWidget(
+      nbTestApp(
+        NbInput(
+          hint: 'Amount',
+          onChanged: (v) => text = v,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '12ab3');
+    expect(text, '123');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).inputFormatters,
+      hasLength(1),
+    );
+  });
+
   test('NbAvatar initial handles empty and lower-case names', () {
     expect(const NbAvatar(name: 'riya').initial, 'R');
     expect(const NbAvatar(name: '  ').initial, '?');

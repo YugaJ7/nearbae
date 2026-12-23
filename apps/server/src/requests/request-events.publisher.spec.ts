@@ -1,14 +1,20 @@
 import { type Model, Types } from 'mongoose';
 
+import type { GroupEventsPort } from '../groups/events/group-events.port';
 import type { Group } from '../groups/group.schema';
+import { groupFixture, memberFixture } from '../groups/testing/group.fixtures';
 import type { Intent } from '../intents/intent.schema';
+import type { SystemMessages } from '../messages/system-messages';
 import type { NearbyAuthor } from '../nearby/nearby.mapper';
 import type { PushMessage } from '../notifications/push.types';
 import type { NearbyFanout } from '../realtime/nearby-fanout';
 import type { RealtimeEmitter } from '../realtime/realtime-emitter';
 import type { User } from '../users/user.schema';
 import type { Request } from './request.schema';
+import type { AcceptMembership } from './request-events.port';
 import { RequestEventsPublisher } from './request-events.publisher';
+
+const CREATED: AcceptMembership = { kind: 'created' };
 
 function makeAuthor(id: Types.ObjectId, name: string): NearbyAuthor {
   return {
@@ -64,14 +70,29 @@ describe('RequestEventsPublisher', () => {
         }),
       })),
     };
+    const joinGroupRoom = jest.fn();
+    const groupChanged = jest.fn().mockResolvedValue(undefined);
+    const postSystem = jest.fn().mockResolvedValue({});
     const publisher = new RequestEventsPublisher(
-      { emitToUser } as unknown as RealtimeEmitter,
+      { emitToUser, joinGroupRoom } as unknown as RealtimeEmitter,
       { removePersonFor, onIntentMatched, onGroupChanged } as unknown as NearbyFanout,
       { send: pushSend },
       usersModel as unknown as Model<User>,
+      { groupChanged } as unknown as GroupEventsPort,
+      { post: postSystem } as unknown as SystemMessages,
     );
 
-    return { publisher, emitToUser, removePersonFor, onIntentMatched, onGroupChanged, pushSend };
+    return {
+      publisher,
+      emitToUser,
+      removePersonFor,
+      onIntentMatched,
+      onGroupChanged,
+      pushSend,
+      joinGroupRoom,
+      groupChanged,
+      postSystem,
+    };
   }
 
   describe('onRequestCreated', () => {
@@ -249,7 +270,8 @@ describe('RequestEventsPublisher', () => {
 
       await publisher.onRequestAccepted({
         request,
-        group: { _id: groupId } as unknown as Group,
+        group: { _id: groupId, members: [] } as unknown as Group,
+        membership: CREATED,
         endedIntents: [endedIntent],
         cancelled: [cancelledReq],
       });
@@ -302,7 +324,8 @@ describe('RequestEventsPublisher', () => {
 
       await publisher.onRequestAccepted({
         request,
-        group: { _id: groupId } as unknown as Group,
+        group: { _id: groupId, members: [] } as unknown as Group,
+        membership: { kind: 'joined', joinerId: request.fromUserId },
         endedIntents: [],
         cancelled: [],
       });
@@ -326,7 +349,8 @@ describe('RequestEventsPublisher', () => {
 
       await publisher.onRequestAccepted({
         request,
-        group: { _id: groupId } as unknown as Group,
+        group: { _id: groupId, members: [] } as unknown as Group,
+        membership: { kind: 'joined', joinerId: request.fromUserId },
         endedIntents: [],
         cancelled: [],
       });
@@ -356,11 +380,145 @@ describe('RequestEventsPublisher', () => {
       await expect(
         publisher.onRequestAccepted({
           request,
-          group: { _id: groupId } as unknown as Group,
+          group: { _id: groupId, members: [] } as unknown as Group,
+          membership: CREATED,
           endedIntents: [{ _id: new Types.ObjectId() } as unknown as Intent],
           cancelled: [],
         }),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('onRequestAccepted: group side', () => {
+    function acceptedInto(group: Group, overrides: Partial<Request> = {}) {
+      const request = makeRequest({ status: 'accepted', groupId: group._id, ...overrides });
+      const ctx = setup({
+        authors: {
+          [request.fromUserId.toHexString()]: makeAuthor(request.fromUserId, 'Asha Sharma'),
+          [request.toUserId.toHexString()]: makeAuthor(request.toUserId, 'Vikram Rao'),
+        },
+      });
+      return { request, ...ctx };
+    }
+
+    it('a new group: group.updated created via the port, then group_created is posted once', async () => {
+      const a = memberFixture();
+      const b = memberFixture();
+      const gone = memberFixture({ state: 'left' });
+      const group = groupFixture({ members: [a, b, gone] });
+      const { publisher, request, joinGroupRoom, groupChanged, postSystem } = acceptedInto(group);
+
+      await publisher.onRequestAccepted({
+        request,
+        group,
+        membership: CREATED,
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      // The port joins the members' sockets to the room before it emits group.updated.
+      expect(groupChanged).toHaveBeenCalledTimes(1);
+      expect(groupChanged).toHaveBeenCalledWith(group, {
+        kind: 'created',
+        actorId: request.toUserId,
+      });
+      expect(joinGroupRoom).not.toHaveBeenCalled();
+      expect(postSystem).toHaveBeenCalledTimes(1);
+      expect(postSystem).toHaveBeenCalledWith(group._id, 'group_created', undefined);
+    });
+
+    it('the host accepts a sender into an existing group: member_joined event and system message', async () => {
+      const group = groupFixture({ status: 'open', version: 3 });
+      const { publisher, request, joinGroupRoom, groupChanged, postSystem, emitToUser } =
+        acceptedInto(group);
+
+      await publisher.onRequestAccepted({
+        request,
+        group,
+        membership: { kind: 'joined', joinerId: request.fromUserId },
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      // The port joins every active member's sockets (the newcomer once) and emits group.updated.
+      expect(groupChanged).toHaveBeenCalledTimes(1);
+      expect(groupChanged).toHaveBeenCalledWith(group, {
+        kind: 'member_joined',
+        actorId: request.toUserId,
+        targetId: request.fromUserId,
+      });
+      expect(joinGroupRoom).not.toHaveBeenCalled();
+      expect(postSystem).toHaveBeenCalledTimes(1);
+      expect(postSystem).toHaveBeenCalledWith(group._id, 'member_joined', { name: 'Asha' });
+      expect(emitToUser).toHaveBeenCalledWith(
+        request.fromUserId.toHexString(),
+        'request.updated',
+        expect.objectContaining({ status: 'accepted' }),
+      );
+    });
+
+    it('the receiver joins the sender-hosted group: the receiver is named', async () => {
+      const group = groupFixture({ status: 'open' });
+      const { publisher, request, groupChanged, postSystem } = acceptedInto(group);
+
+      await publisher.onRequestAccepted({
+        request,
+        group,
+        membership: { kind: 'joined', joinerId: request.toUserId },
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      expect(groupChanged).toHaveBeenCalledWith(group, {
+        kind: 'member_joined',
+        actorId: request.toUserId,
+        targetId: request.toUserId,
+      });
+      expect(postSystem).toHaveBeenCalledWith(group._id, 'member_joined', { name: 'Vikram' });
+    });
+
+    it('an immediate join: the requester is the actor and the joiner', async () => {
+      const group = groupFixture();
+      const { publisher, request, groupChanged, postSystem } = acceptedInto(group, {
+        joinedImmediately: true,
+      });
+
+      await publisher.onRequestAccepted({
+        request,
+        group,
+        membership: { kind: 'joined', joinerId: request.fromUserId },
+        endedIntents: [],
+        cancelled: [],
+      });
+
+      expect(groupChanged).toHaveBeenCalledWith(group, {
+        kind: 'member_joined',
+        actorId: request.fromUserId,
+        targetId: request.fromUserId,
+      });
+      expect(postSystem).toHaveBeenCalledWith(group._id, 'member_joined', { name: 'Asha' });
+    });
+
+    it('a failed group event or system message never blocks request.updated and the push', async () => {
+      const group = groupFixture({ status: 'open' });
+      const { publisher, request, groupChanged, postSystem, emitToUser, pushSend } =
+        acceptedInto(group);
+      groupChanged.mockRejectedValue(new Error('socket down'));
+      postSystem.mockRejectedValue(new Error('db down'));
+
+      await expect(
+        publisher.onRequestAccepted({
+          request,
+          group,
+          membership: { kind: 'joined', joinerId: request.fromUserId },
+          endedIntents: [],
+          cancelled: [],
+        }),
+      ).resolves.toBeUndefined();
+
+      expect(postSystem).toHaveBeenCalledTimes(1);
+      expect(emitToUser).toHaveBeenCalledTimes(2);
+      expect(pushSend).toHaveBeenCalledTimes(1);
     });
   });
 });

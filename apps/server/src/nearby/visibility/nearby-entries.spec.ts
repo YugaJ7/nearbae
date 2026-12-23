@@ -10,9 +10,9 @@ import {
   summariseGroup,
 } from './nearby-entries';
 
-function member(name: string, shareInr: number, state: 'active' | 'left' = 'active') {
+function member(name: string, cartValueInr: number, state: 'active' | 'left' = 'active') {
   const userId = new Types.ObjectId();
-  const doc = { userId, role: 'joiner', state, shareInr } as unknown as GroupMemberDoc;
+  const doc = { userId, role: 'joiner', state, cartValueInr } as unknown as GroupMemberDoc;
   return { doc, id: userId.toHexString(), name };
 }
 

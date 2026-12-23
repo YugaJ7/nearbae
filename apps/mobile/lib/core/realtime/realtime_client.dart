@@ -55,6 +55,12 @@ abstract interface class RealtimeClient {
   /// Stream of deduplicated `request.updated` events.
   Stream<RequestUpdatedEvent> get requestUpdated;
 
+  /// Stream of deduplicated `group.updated` events.
+  Stream<GroupUpdatedEvent> get groupUpdated;
+
+  /// Stream of deduplicated `message.created` events.
+  Stream<MessageCreatedEvent> get messageCreated;
+
   /// Stream of deduplicated `session.revoked` events.
   Stream<SessionRevokedEvent> get sessionRevoked;
 

@@ -9,7 +9,7 @@ import 'rt_group_updated_change.dart';
 part 'rt_group_updated.freezed.dart';
 part 'rt_group_updated.g.dart';
 
-/// Room `group:{groupId}`. Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
+/// Room `group:{groupId}` (on close, sent to `user:` rooms with `deleted: true`). Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,
@@ -39,6 +39,15 @@ class const RtGroupUpdated({
   /// increments `version` by 1 (state-machines §3).
   @JsonKey(required: true, disallowNullValue: true) required final Group group,
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false) final bool? deleted,
+
+  @JsonKey(
+    explicitJsonNullWhenNonNullField: true,
+    fromJson: RtGroupUpdated._read_ratingPromptId,
+    toJson: RtGroupUpdated._write_ratingPromptId,
+  )
+  final ObjectId? ratingPromptId,
+
   @JsonKey(
     readValue: RtGroupUpdated._extras,
     fromJson: RtGroupUpdated._readExtras,
@@ -46,7 +55,14 @@ class const RtGroupUpdated({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$RtGroupUpdated {
-  static const _knownKeys = <String>{"groupId", "version", "change", "group"};
+  static const _knownKeys = <String>{
+    "groupId",
+    "version",
+    "change",
+    "group",
+    "deleted",
+    "ratingPromptId",
+  };
 
   factory RtGroupUpdated.fromJson(Map<String, Object?> json) =>
       _$RtGroupUpdatedFromJson(json);
@@ -55,6 +71,9 @@ class const RtGroupUpdated({
   static Object? _write_groupId(ObjectId value) => value.toJson();
   static int _read_version(Object? value) => value as int;
   static Object? _write_version(int value) => value;
+  static ObjectId? _read_ratingPromptId(Object? value) =>
+      value == null ? null : ObjectId.fromJson(value);
+  static Object? _write_ratingPromptId(ObjectId? value) => value?.toJson();
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,

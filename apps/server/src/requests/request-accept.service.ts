@@ -4,13 +4,23 @@ import type { ClientSession, Connection, Model, Types } from 'mongoose';
 
 import { AppException } from '../common/errors/app-exception';
 import { GROUP_MODEL, type Group } from '../groups/group.schema';
+import { GroupTimers } from '../groups/lifecycle/group-timers';
 import { INTENT_MODEL, type Intent } from '../intents/intent.schema';
 import { NearbyVisibilityService } from '../nearby/visibility/nearby-visibility.service';
 import { USER_MODEL, type User } from '../users/user.schema';
-import { GroupMembershipWriter, type Party } from './group-membership.writer';
+import {
+  GroupMembershipWriter,
+  type MembershipChange,
+  type Party,
+} from './group-membership.writer';
 import { planMembership } from './membership-plan';
 import { REQUEST_MODEL, REQUEST_PURGE_AFTER_MS, type Request } from './request.schema';
-import { type AcceptOutcome, REQUEST_EVENTS, type RequestEventsPort } from './request-events.port';
+import {
+  type AcceptMembership,
+  type AcceptOutcome,
+  REQUEST_EVENTS,
+  type RequestEventsPort,
+} from './request-events.port';
 import {
   isLive,
   notPending,
@@ -47,6 +57,7 @@ export class RequestAcceptService {
     private readonly requestsService: RequestsService,
     private readonly membership: GroupMembershipWriter,
     @Inject(REQUEST_EVENTS) private readonly events: RequestEventsPort,
+    private readonly timers: GroupTimers,
   ) {}
 
   async accept(
@@ -69,6 +80,7 @@ export class RequestAcceptService {
       await session.endSession();
     }
     if (outcome === undefined) throw new Error('accept transaction produced no outcome');
+    this.armHostDropout(outcome);
     try {
       await this.events.onRequestAccepted(outcome);
     } catch (error: unknown) {
@@ -93,9 +105,11 @@ export class RequestAcceptService {
       { activeGroupId: ctx.to.user.activeGroupId, hostsActiveGroup: toHosts },
     );
     const joiners = plan.kind === 'create' ? [ctx.from, ctx.to] : [ctx[plan.joinerSide]];
-    let change;
+    let change: MembershipChange;
+    let membership: AcceptMembership;
     if (plan.kind === 'create') {
       change = await this.membership.create([ctx.from, ctx.to], now, session);
+      membership = { kind: 'created' };
     } else {
       const joiner = ctx[plan.joinerSide];
       const host = ctx[plan.joinerSide === 'from' ? 'to' : 'from'];
@@ -108,6 +122,7 @@ export class RequestAcceptService {
       change = await this.membership.join(plan.groupId, joiner, now, session, {
         requireHostId: host.user._id,
       });
+      membership = { kind: 'joined', joinerId: joiner.user._id };
     }
     const { group, endedIntents } = change;
 
@@ -128,7 +143,13 @@ export class RequestAcceptService {
       now,
       session,
     );
-    return { request: accepted, group, endedIntents, cancelled };
+    return { request: accepted, group, membership, endedIntents, cancelled };
+  }
+
+  /** A new group starts `host_needed` (ADR 0034 #10): arm the +5 min nudge and +10 min close. */
+  private armHostDropout({ membership, group }: AcceptOutcome): void {
+    if (membership.kind !== 'created' || group.hostNeededSince === null) return;
+    this.timers.armHostDropout(group._id.toHexString(), group.hostNeededSince);
   }
 
   /** A joiner blocked with ANY active member (not just the host) never gets in (ADR 0032 #5). */

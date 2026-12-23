@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**', 'eslint.config.mjs', 'jest.config.js', 'test/jest-e2e.config.js'] },
+  { ignores: ['dist/**', 'coverage/**', 'test/coverage/**', 'eslint.config.mjs', 'jest.config.js', 'test/jest-e2e.config.js'] },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   eslintPluginPrettierRecommended,

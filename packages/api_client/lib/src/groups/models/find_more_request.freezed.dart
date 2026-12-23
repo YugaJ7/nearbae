@@ -27,20 +27,20 @@ $FindMoreRequestCopyWith<FindMoreRequest> get copyWith => _$FindMoreRequestCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as FindMoreRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FindMoreRequest&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.radiusM, _this.radiusM) || other.radiusM == _this.radiusM)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FindMoreRequest&&(identical(other.location, _this.location) || other.location == _this.location)&&(identical(other.landmark, _this.landmark) || other.landmark == _this.landmark));
 }
 
 
 @override
 int get hashCode {
   final _this = this as FindMoreRequest;
-  return Object.hash(runtimeType,_this.location,_this.radiusM,_this.landmark);
+  return Object.hash(runtimeType,_this.location,_this.landmark);
 }
 
 @override
 String toString() {
   final _this = this as FindMoreRequest;
-  return 'FindMoreRequest(location: ${_this.location}, radiusM: ${_this.radiusM}, landmark: ${_this.landmark})';
+  return 'FindMoreRequest(location: ${_this.location}, landmark: ${_this.landmark})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $FindMoreRequestCopyWith<$Res>  {
   factory $FindMoreRequestCopyWith(FindMoreRequest value, $Res Function(FindMoreRequest) _then) = _$FindMoreRequestCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) GeoPointInput location,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: FindMoreRequest._read_radiusM, toJson: FindMoreRequest._write_radiusM) RadiusM? radiusM,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark
+@JsonKey(required: true, disallowNullValue: true) GeoPointInput location,@JsonKey(disallowNullValue: true, includeIfNull: false) String? landmark
 });
 
 
@@ -68,11 +68,10 @@ class _$FindMoreRequestCopyWithImpl<$Res>
 
 /// Create a copy of FindMoreRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? location = null,Object? radiusM = freezed,Object? landmark = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? location = null,Object? landmark = freezed,}) {
   return _then(FindMoreRequest(
 location: null == location ? _self.location : location // ignore: cast_nullable_to_non_nullable
-as GeoPointInput,radiusM: freezed == radiusM ? _self.radiusM : radiusM // ignore: cast_nullable_to_non_nullable
-as RadiusM?,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
+as GeoPointInput,landmark: freezed == landmark ? _self.landmark : landmark // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

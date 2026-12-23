@@ -594,7 +594,13 @@ class _FakeRealtimeClient implements RealtimeClient {
   Future<void> dispose() async {}
 
   @override
+  Stream<GroupUpdatedEvent> get groupUpdated => const Stream.empty();
+
+  @override
   Stream<IntentUpdatedEvent> get intentUpdated => const Stream.empty();
+
+  @override
+  Stream<MessageCreatedEvent> get messageCreated => const Stream.empty();
 
   @override
   Stream<NearbyChangedEvent> get nearbyChanged => const Stream.empty();

@@ -7,6 +7,7 @@ import type { Platform } from '../app-config/app-config.dto';
  */
 export const PUSH_TITLE = 'Nearbae';
 const MAX_BODY = 200;
+const MAX_CHAT_BODY = 100;
 const MAX_NAME = 40;
 
 function clip(text: string, max: number): string {
@@ -40,4 +41,37 @@ export const copy = {
   notif_intent_expiring_body: (minutes: number) =>
     `Your search ends in ${minutes} minutes. Renew to keep looking`,
   notif_intent_expired_body: () => 'Your search expired. Tap to renew',
+  notif_payment_sent_body: (name: string | undefined, amountInr: number) =>
+    clip(`${firstName(name)} paid ${inr(amountInr)}`, MAX_BODY),
+  notif_payment_confirmed_body: (host: string | undefined, amountInr: number) =>
+    clip(`${firstName(host)} confirmed your payment of ${inr(amountInr)}`, MAX_BODY),
+  notif_payment_rejected_body: (host: string | undefined) =>
+    clip(
+      `${firstName(host)} hasn't received your payment yet. Please check and try again`,
+      MAX_BODY,
+    ),
+  notif_order_placed_body: (host: string | undefined) =>
+    clip(`${firstName(host)} placed the order`, MAX_BODY),
+  notif_item_unavailable_body: (item: string | undefined) => {
+    const label = (item ?? '').trim() || 'Your item';
+    return clip(`${label} is out of stock. Choose what to do`, MAX_BODY);
+  },
+  notif_member_left_body: (name: string | undefined) =>
+    clip(`${firstName(name)} left the order`, MAX_BODY),
+  notif_host_needed_body: () => 'The host left. Become host or the group closes in 10 minutes',
+  notif_host_nudge_body: () => 'Pick a host to keep your order going',
+  notif_delivery_reminder_body: () => 'Has your order arrived? Tap to mark received',
+  notif_payment_reminder_body: (host: string | undefined) =>
+    clip(`${firstName(host)} is waiting for your payment`, MAX_BODY),
+  notif_refund_due_body: (
+    payers: readonly { readonly name: string | undefined; readonly amountInr: number }[],
+  ) =>
+    clip(
+      `Outside the app, please refund ${payers.map((p) => `${firstName(p.name)} ${inr(p.amountInr)}`).join(', ')}`,
+      MAX_BODY,
+    ),
+  notif_rate_order_body: () => 'Order complete. Rate the people you pooled with',
+  notif_group_closed_body: () => 'Your order group was closed',
+  notif_message_body: (name: string | undefined, message: string) =>
+    clip(`${firstName(name)}: ${message.trim()}`, MAX_CHAT_BODY),
 } as const;

@@ -61,7 +61,7 @@ const HIDDEN: Standing = {
 const SUSPENDED: Standing = { ...ACTIVE, status: 'suspended' };
 
 function groupOf(
-  members: { userId: Types.ObjectId; shareInr: number }[],
+  members: { userId: Types.ObjectId; cartValueInr: number }[],
   extra: Partial<Group> = {},
 ) {
   return {
@@ -125,8 +125,8 @@ describe('NearbyEntriesService', () => {
       const riya = new Types.ObjectId();
       const kunal = new Types.ObjectId();
       const g = groupOf([
-        { userId: riya, shareInr: 60 },
-        { userId: kunal, shareInr: 70 },
+        { userId: riya, cartValueInr: 60 },
+        { userId: kunal, cartValueInr: 70 },
       ]);
       const near = intent({ cartValueInr: 40 }); // person, does not close my gap, 10 m
       const far = intent({ cartValueInr: 150 }); // person, closes my gap, 90 m
@@ -173,8 +173,8 @@ describe('NearbyEntriesService', () => {
     it('hides a group when any active member is excluded, and never shows full groups', async () => {
       const blocked = new Types.ObjectId();
       const g1 = groupOf([
-        { userId: new Types.ObjectId(), shareInr: 60 },
-        { userId: blocked, shareInr: 60 },
+        { userId: new Types.ObjectId(), cartValueInr: 60 },
+        { userId: blocked, cartValueInr: 60 },
       ]);
       const memberOfG1 = intent({ userId: g1.members[0]?.userId, groupId: g1._id });
       const fullGroupId = new Types.ObjectId();
@@ -198,8 +198,8 @@ describe('NearbyEntriesService', () => {
       const ok = new Types.ObjectId();
       const bad = new Types.ObjectId();
       const g = groupOf([
-        { userId: ok, shareInr: 60 },
-        { userId: bad, shareInr: 60 },
+        { userId: ok, cartValueInr: 60 },
+        { userId: bad, cartValueInr: 60 },
       ]);
       const person = intent({ cartValueInr: 40 });
       const { service } = setup({
@@ -217,8 +217,8 @@ describe('NearbyEntriesService', () => {
     it('hides a group whose member account is gone', async () => {
       const ok = new Types.ObjectId();
       const g = groupOf([
-        { userId: ok, shareInr: 60 },
-        { userId: new Types.ObjectId(), shareInr: 60 },
+        { userId: ok, cartValueInr: 60 },
+        { userId: new Types.ObjectId(), cartValueInr: 60 },
       ]);
       const { service } = setup({
         visible: [
@@ -235,8 +235,8 @@ describe('NearbyEntriesService', () => {
       const b = new Types.ObjectId();
       const g = groupOf(
         [
-          { userId: a, shareInr: 150 },
-          { userId: b, shareInr: 120 },
+          { userId: a, cartValueInr: 150 },
+          { userId: b, cartValueInr: 120 },
         ],
         { freeDeliveryThresholdInr: 199 },
       );
@@ -269,8 +269,8 @@ describe('NearbyEntriesService', () => {
       const a = new Types.ObjectId();
       const b = new Types.ObjectId();
       const g = groupOf([
-        { userId: a, shareInr: 100 },
-        { userId: b, shareInr: 50 },
+        { userId: a, cartValueInr: 100 },
+        { userId: b, cartValueInr: 50 },
       ]);
       const aIntent = intent({ userId: a, groupId: g._id });
       const v1 = intent();
@@ -292,8 +292,8 @@ describe('NearbyEntriesService', () => {
       const a = new Types.ObjectId();
       const b = new Types.ObjectId();
       const g = groupOf([
-        { userId: a, shareInr: 100 },
-        { userId: b, shareInr: 50 },
+        { userId: a, cartValueInr: 100 },
+        { userId: b, cartValueInr: 50 },
       ]);
       const aIntent = intent({ userId: a, groupId: g._id });
       const bIntent = intent({ userId: b, groupId: g._id });

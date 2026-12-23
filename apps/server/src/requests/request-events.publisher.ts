@@ -4,7 +4,14 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model, Types } from 'mongoose';
 
-import { type NearbyAuthor, toPublicUserDto } from '../nearby/nearby.mapper';
+import {
+  GROUP_EVENTS,
+  type GroupChange,
+  type GroupEventsPort,
+} from '../groups/events/group-events.port';
+import type { Group } from '../groups/group.schema';
+import { type SystemMessageKey, SystemMessages } from '../messages/system-messages';
+import { firstNameOf, type NearbyAuthor, toPublicUserDto } from '../nearby/nearby.mapper';
 import { copy, PUSH_TITLE } from '../notifications/copy.en';
 import { PUSH_SENDER, type PushSender } from '../notifications/push-sender';
 import type { PushMessage } from '../notifications/push.types';
@@ -18,8 +25,13 @@ const INCOMING_TTL_S = 60;
 const UPDATE_TTL_S = 15 * 60;
 const AUTHOR_PROJECTION = { name: 1, avatar: 1, stats: 1 } as const;
 
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : 'unknown';
+}
+
 /**
- * Socket + FCM side effects of request transitions (realtime-events §3.3, §3.4, §6). The socket
+ * Socket + FCM side effects of request transitions (realtime-events §3.3, §3.4, §6), plus the
+ * group side of an accept (rooms, `group.updated`, system messages; §2.4, §3.5, §3.6). The socket
  * event and the push share one `eventId` so the app shows each change once (§5.4). Never throws.
  */
 @Injectable()
@@ -31,6 +43,8 @@ export class RequestEventsPublisher implements RequestEventsPort {
     private readonly fanout: NearbyFanout,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
+    @Inject(GROUP_EVENTS) private readonly groupEvents: GroupEventsPort,
+    private readonly systemMessages: SystemMessages,
   ) {}
 
   async onRequestCreated(request: Request): Promise<void> {
@@ -109,6 +123,7 @@ export class RequestEventsPublisher implements RequestEventsPort {
         this.author(request.fromUserId),
         this.author(request.toUserId),
       ]);
+      await this.publishGroupSide(outcome, sender, receiver);
       const groupId = group._id.toHexString();
       const toSender = this.emitUpdated(request, receiver, request.fromUserId, groupId);
       const toReceiver = this.emitUpdated(request, sender, request.toUserId, groupId);
@@ -131,6 +146,64 @@ export class RequestEventsPublisher implements RequestEventsPort {
       await this.safely(group._id, () => this.fanout.onGroupChanged(group._id));
     }
     for (const cancelled of outcome.cancelled) await this.onRequestResolved(cancelled);
+  }
+
+  /**
+   * The group side of an accept, after commit (ADR 0034 #14). Both cases go through the group
+   * events port, which joins every active member's sockets to `group:{id}` (each exactly once) and
+   * then emits `group.updated`: `created` for a new group (then `group_created` is posted), or
+   * `member_joined` with the bumped `version` for a join into an existing group, so the members
+   * already there see the newcomer at once (then `member_joined {name}` is posted). Never throws.
+   */
+  private async publishGroupSide(
+    outcome: AcceptOutcome,
+    sender: NearbyAuthor | null,
+    receiver: NearbyAuthor | null,
+  ): Promise<void> {
+    const { request, group, membership } = outcome;
+    if (membership.kind === 'created') {
+      // The receiver accepted; the port joins both members' sockets to the room, then emits.
+      await this.publishGroupChange(group, { kind: 'created', actorId: request.toUserId });
+      await this.postSystem(group._id, 'group_created');
+      return;
+    }
+
+    // Accept: the receiver acted; immediate join: the requester did.
+    const actorId = request.joinedImmediately === true ? request.fromUserId : request.toUserId;
+    await this.publishGroupChange(group, {
+      kind: 'member_joined',
+      actorId,
+      targetId: membership.joinerId,
+    });
+    const joiner = membership.joinerId.equals(request.fromUserId) ? sender : receiver;
+    await this.postSystem(group._id, 'member_joined', { name: firstNameOf(joiner?.name) });
+  }
+
+  private async publishGroupChange(group: Group, change: GroupChange): Promise<void> {
+    try {
+      await this.groupEvents.groupChanged(group, change);
+    } catch (error: unknown) {
+      this.logger.warn(
+        { groupId: group._id.toHexString(), kind: change.kind, err: errorName(error) },
+        'group event publish failed',
+      );
+    }
+  }
+
+  /** Posted only after the commit; a failure is logged and never fails the request (§3.6). */
+  private async postSystem(
+    groupId: Types.ObjectId,
+    key: SystemMessageKey,
+    params?: Readonly<Record<string, string>>,
+  ): Promise<void> {
+    try {
+      await this.systemMessages.post(groupId, key, params);
+    } catch (error: unknown) {
+      this.logger.warn(
+        { groupId: groupId.toHexString(), systemCode: key, err: errorName(error) },
+        'system message post failed',
+      );
+    }
   }
 
   /** `request.updated` to one side; `counterpart` is the other side. Never a decline reason. */
@@ -176,7 +249,7 @@ export class RequestEventsPublisher implements RequestEventsPort {
     try {
       await work();
     } catch (error: unknown) {
-      this.logger.warn({ id: id.toHexString(), err: String(error) }, 'request event failed');
+      this.logger.warn({ id: id.toHexString(), err: errorName(error) }, 'request event failed');
     }
   }
 }

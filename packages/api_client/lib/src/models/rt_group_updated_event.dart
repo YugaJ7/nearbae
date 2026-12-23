@@ -38,7 +38,7 @@ class const RtGroupUpdatedEvent({
   )
   required final DateTime sentAt,
 
-  /// Room `group:{groupId}`. Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
+  /// Room `group:{groupId}` (on close, sent to `user:` rooms with `deleted: true`). Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
   @JsonKey(required: true, disallowNullValue: true)
   required final RtGroupUpdated data,
 

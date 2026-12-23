@@ -8,7 +8,6 @@ describe('toGroupDto', () => {
   const hostId = new Types.ObjectId();
   const joinerId = new Types.ObjectId();
   const groupId = new Types.ObjectId();
-  const intentId = new Types.ObjectId();
   const now = new Date('2026-12-08T21:04:10.000Z');
 
   const authors = new Map<string, NearbyAuthor>([
@@ -44,10 +43,18 @@ describe('toGroupDto', () => {
           userId: hostId,
           role: 'host',
           state: 'active',
-          item: null,
+          items: [],
+          cartValueInr: 0,
+          gapInr: 0,
           shareInr: 140,
           feeSavedInr: 0,
-          payment: { status: 'not_applicable' },
+          payment: {
+            status: 'not_applicable',
+            method: null,
+            sentAt: null,
+            confirmedAt: null,
+            lastRemindedAt: null,
+          },
           itemUnavailable: false,
           receivedAt: null,
           joinedAt: now,
@@ -57,10 +64,18 @@ describe('toGroupDto', () => {
           userId: joinerId,
           role: 'joiner',
           state: 'active',
-          item: { name: 'Milk', amountInr: 34 },
+          items: [{ name: 'Milk', quantity: 1, amountInr: 34 }],
+          cartValueInr: 34,
+          gapInr: 0,
           shareInr: 34,
           feeSavedInr: 0,
-          payment: { status: 'pending' },
+          payment: {
+            status: 'pending',
+            method: null,
+            sentAt: null,
+            confirmedAt: null,
+            lastRemindedAt: null,
+          },
           itemUnavailable: false,
           receivedAt: null,
           joinedAt: now,
@@ -72,7 +87,11 @@ describe('toGroupDto', () => {
       version: 1,
       freeDeliveryThresholdInr: 199,
       hostNeededSince: null,
-      findMoreIntentId: intentId,
+      hostNudgeSentAt: null,
+      meetingPoint: null,
+      orderPlacedAt: null,
+      remindersSent: 0,
+      closeReason: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -83,9 +102,8 @@ describe('toGroupDto', () => {
     expect(dto.hostId).toBe(hostId.toString());
     expect(dto.hostUpiId).toBe('neha@oksbi');
     expect(dto.totalInr).toBe(174);
-    expect(dto.findMoreIntentId).toBe(intentId.toString());
     expect(dto.members).toHaveLength(2);
-    expect(dto.members[1]?.item).toEqual({ name: 'Milk', amountInr: 34 });
+    expect(dto.members[1]?.items).toEqual([{ name: 'Milk', quantity: 1, amountInr: 34 }]);
     expect(dto).not.toHaveProperty('readOnlyUntil');
   });
 
@@ -101,10 +119,18 @@ describe('toGroupDto', () => {
           userId: joinerId,
           role: 'joiner',
           state: 'active',
-          item: null,
+          items: [],
+          cartValueInr: 0,
+          gapInr: 0,
           shareInr: 50,
           feeSavedInr: 0,
-          payment: { status: 'pending' },
+          payment: {
+            status: 'pending',
+            method: null,
+            sentAt: null,
+            confirmedAt: null,
+            lastRemindedAt: null,
+          },
           itemUnavailable: false,
           receivedAt: now,
           joinedAt: now,
@@ -116,7 +142,11 @@ describe('toGroupDto', () => {
       version: 1,
       freeDeliveryThresholdInr: null,
       hostNeededSince: now,
-      findMoreIntentId: null,
+      hostNudgeSentAt: null,
+      meetingPoint: null,
+      orderPlacedAt: null,
+      remindersSent: 0,
+      closeReason: null,
       createdAt: now,
       updatedAt: now,
     };
@@ -126,7 +156,6 @@ describe('toGroupDto', () => {
     expect(dto.hostId).toBeNull();
     expect(dto.hostUpiId).toBeNull();
     expect(dto.hostNeededSince).toBe(now.toISOString());
-    expect(dto.findMoreIntentId).toBeNull();
     expect(dto.members[0]?.user.name).toBe('Deleted user');
     expect(dto.members[0]?.receivedAt).toBe(now.toISOString());
     expect(dto.members[0]?.leftAt).toBe(now.toISOString());

@@ -419,7 +419,7 @@ abstract class SafetyClient {
 
   /// Report a user (optionally in a group)
   ///
-  /// With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is purged after 48 h).
+  /// With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes, ADR 0034 #1).
   /// 3 **qualifying** open reports (distinct reporters who shared a group or a request with the target in the last 30
   /// days) auto-hide the target from nearby; resolving reports can unhide them (state-machines §8). `alsoBlock` blocks
   /// in the same call. Consumes the App Check token (replay protection).

@@ -5,6 +5,7 @@ import { type Connection, type Model, Types } from 'mongoose';
 import { AppException } from '../common/errors/app-exception';
 import type { Env } from '../config/env.validation';
 import { type Group, MAX_GROUP_MEMBERS } from '../groups/group.schema';
+import type { GroupTimers } from '../groups/lifecycle/group-timers';
 import type { Intent } from '../intents/intent.schema';
 import type { User } from '../users/user.schema';
 import type { Request } from './request.schema';
@@ -136,6 +137,7 @@ describe('RequestAcceptService', () => {
     };
     const visibility = { blockedBetween: jest.fn().mockResolvedValue(false) };
     const onRequestAccepted = jest.fn().mockResolvedValue(undefined);
+    const timers = { armHostDropout: jest.fn() };
     const events: RequestEventsPort = {
       onRequestCreated: jest.fn().mockResolvedValue(undefined),
       onRequestResolved: jest.fn().mockResolvedValue(undefined),
@@ -158,10 +160,12 @@ describe('RequestAcceptService', () => {
         config as unknown as ConfigService<Env, true>,
       ),
       events,
+      timers as unknown as GroupTimers,
     );
 
     return {
       service,
+      timers,
       requests,
       intents,
       users,
@@ -234,8 +238,20 @@ describe('RequestAcceptService', () => {
     expect(outcome.group.hostNeededSince).toEqual(now);
     expect(outcome.group.freeDeliveryThresholdInr).toBe(199);
     expect(outcome.group.members).toEqual([
-      expect.objectContaining({ userId: fromUser._id, role: 'joiner', shareInr: 150 }),
-      expect.objectContaining({ userId: toUser._id, role: 'joiner', shareInr: 60 }),
+      expect.objectContaining({
+        userId: fromUser._id,
+        role: 'joiner',
+        shareInr: 0,
+        cartValueInr: 150,
+        items: [],
+      }),
+      expect.objectContaining({
+        userId: toUser._id,
+        role: 'joiner',
+        shareInr: 0,
+        cartValueInr: 60,
+        items: [],
+      }),
     ]);
     expect(outcome.endedIntents).toEqual([]);
     expect(ctx.intents.updateMany).toHaveBeenCalledWith(
@@ -251,6 +267,9 @@ describe('RequestAcceptService', () => {
     });
     expect(ctx.onRequestAccepted).toHaveBeenCalledWith(outcome);
     expect(ctx.endSession).toHaveBeenCalledTimes(1);
+    expect(outcome.membership).toEqual({ kind: 'created' });
+    // The new group starts host_needed: the +5 min nudge / +10 min close timers are armed.
+    expect(ctx.timers.armHostDropout).toHaveBeenCalledWith(outcome.group._id.toHexString(), now);
   });
 
   it('host accepts: the sender joins, intents stay live while the group has room', async () => {
@@ -266,6 +285,8 @@ describe('RequestAcceptService', () => {
     const outcome = await ctx.service.accept(toUser, request._id, now);
 
     expect(outcome.group).toBe(roomy);
+    expect(outcome.membership).toEqual({ kind: 'joined', joinerId: request.fromUserId });
+    expect(ctx.timers.armHostDropout).not.toHaveBeenCalled();
     expect(outcome.endedIntents).toEqual([]);
     expect(ctx.intents.updateOne).toHaveBeenCalledWith(
       { _id: fromIntent._id, status: 'active' },
@@ -404,6 +425,7 @@ describe('RequestAcceptService', () => {
 
     await expectAppCode(ctx.service.accept(toUser, request._id, now), 'ALREADY_IN_GROUP');
     expect(ctx.onRequestAccepted).not.toHaveBeenCalled();
+    expect(ctx.timers.armHostDropout).not.toHaveBeenCalled();
   });
 
   it('throws GROUP_FULL when joining a group that is no longer open or already full', async () => {

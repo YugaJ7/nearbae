@@ -87,11 +87,11 @@ Admin suspension and account deletion also emit `session.revoked` and disconnect
 | Room | Joined by | When the server joins sockets | When it removes them |
 |---|---|---|---|
 | `user:{userId}` | the server only | at connect | at disconnect |
-| `group:{groupId}` | the server only | at connect, if `users.activeGroupId` is set; when a group is created or a member is added (`io.in('user:{uid}').socketsJoin('group:{gid}')`, **then** the first `group.updated` is emitted) | when a member leaves, or when the group closes. The final `group.updated` is emitted **first**, then `socketsLeave`. |
+| `group:{groupId}` | the server only | at connect, if `users.activeGroupId` is set; when a group is created or a member joins (`io.in('user:{uid}').socketsJoin('group:{gid}')`, **then** `group.updated` is emitted; ADR 0034 #14) | when a member leaves (`socketsLeave`), or when the group closes (group room is removed and the close event is emitted to each member's `user:` room; ADR 0034 #1) |
 
-- Clients cannot join or leave rooms.
+- Only current active members are joined to `group:{groupId}`. Clients cannot join or leave rooms.
 - Circle-wide fan-out (a new run in a circle) is done by iterating the connected members' `user:` rooms. There are no `circle:` rooms, because circle membership is not needed on the socket.
-- A closed group's read-only chat is loaded over REST. No socket events are sent after close.
+- Groups are deleted at close (ADR 0034 #1); no socket events are sent to `group:{groupId}` after close.
 
 ### 2.5 App lifecycle
 
@@ -348,21 +348,23 @@ as a normal `pending` request (`request.incoming` to the host).
 
 > **Phase 5 note (ADR 0032):** group rooms and `group.updated` start in Phase 6. In Phase 5 the match screen and the group placeholder read `GET /v1/groups/{groupId}`, and the dev-only close emits nothing to the group.
 
-**Room:** `group:{groupId}`. **Triggers:** every transition in [state-machines §3](state-machines.md#3-group) and [§4](state-machines.md#4-member-payment-per-joiner) that increments `version`, plus group creation (`version = 1`).
+**Room:** `group:{groupId}` (except `closed`, which is emitted to each active member's `user:{userId}` room after the group room is torn down; ADR 0034 #1). **Triggers:** every transition in [state-machines §3](state-machines.md#3-group) and [§4](state-machines.md#4-member-payment-per-joiner) that increments `version`, plus group creation (`version = 1`). `payment_reminder` (`POST …/payment/remind`, ADR 0034 #8) is push-only and emits no `group.updated` event.
 
 The payload carries the **full snapshot**: one group is at most about 3 KB, and a full snapshot avoids client-side merge bugs. Its shape is identical to the `Group` response of `GET /v1/groups/{id}`.
 
 ```ts
 type GroupChangeKind =
   | 'created' | 'member_joined' | 'member_left' | 'host_changed' | 'host_needed'
-  | 'meeting_point_set' | 'item_updated' | 'item_unavailable' | 'payment_updated'
-  | 'order_placed' | 'member_received' | 'closed';
+  | 'meeting_point_set' | 'item_updated' | 'items_changed' | 'item_unavailable'
+  | 'payment_updated' | 'order_placed' | 'member_received' | 'closed';
 
 interface GroupUpdated {
   groupId: string;
   version: number;              // see §5.2
   change: { kind: GroupChangeKind; actorId: string | null; subjectUserId: string | null };
   group: Group;                 // = OpenAPI components.schemas.Group
+  deleted?: boolean;            // true on close (ADR 0034 #1)
+  ratingPromptId?: string | null; // per recipient on `completed` close (ADR 0034 #6)
 }
 
 // Readability copy; OpenAPI is authoritative.
@@ -374,12 +376,14 @@ interface Group {
   meetingPoint: { label: string; note: string | null } | null;
   members: Array<{
     user: PublicUser; role: 'host'|'joiner'; state: 'active'|'left';
-    item: { name: string; amountInr: number } | null; shareInr: number;
+    items: Array<{ name: string; quantity: number; amountInr: number | null }>;
+    cartValueInr: number; gapInr: number; shareInr: number;
     payment: { method: 'upi'|'cash'|null; status: 'not_applicable'|'pending'|'sent'|'confirmed'|'cash_proposed'|'cash_agreed' };
     itemUnavailable: boolean; receivedAt: string | null;
   }>;
+  cartValueInr: number; remainingGapInr: number;
   version: number; orderPlacedAt: string | null; hostNeededSince: string | null;
-  closedAt: string | null; readOnlyUntil: string | null;   // = purgeAt
+  closedAt: string | null;
 }
 ```
 
@@ -390,10 +394,11 @@ interface Group {
     "group": { "id": "6760…f2", "origin": "match", "platform": "blinkit", "status": "open", "closeReason": null,
       "hostId": "675e…19", "hostUpiId": "neha@okaxis", "meetingPoint": { "label": "Hostel B gate", "note": null },
       "members": [ { "user": {"id":"675e…19","name":"Neha","avatar":{"type":"initial","value":"teal"},"ratingUp":12,"ratingDown":0,"verifiedCircleName":"ABES Girls Hostel B"},
-                     "role": "host", "state": "active", "item": null, "shareInr": 0, "payment": {"method": null, "status": "not_applicable"}, "itemUnavailable": false, "receivedAt": null },
+                     "role": "host", "state": "active", "items": [], "cartValueInr": 160, "gapInr": 39, "shareInr": 0, "payment": {"method": null, "status": "not_applicable"}, "itemUnavailable": false, "receivedAt": null },
                    { "user": {"id":"675e…88","name":"Kunal","avatar":{"type":"preset","value":"p07"},"ratingUp":4,"ratingDown":0,"verifiedCircleName":null},
-                     "role": "joiner", "state": "active", "item": {"name":"Amul milk 500 ml","amountInr":30}, "shareInr": 30, "payment": {"method":"upi","status":"confirmed"}, "itemUnavailable": false, "receivedAt": null } ],
-      "version": 7, "orderPlacedAt": null, "hostNeededSince": null, "closedAt": null, "readOnlyUntil": null } } }
+                     "role": "joiner", "state": "active", "items": [{"name":"Amul milk 500 ml","quantity":1,"amountInr":30}], "cartValueInr": 30, "gapInr": 169, "shareInr": 30, "payment": {"method":"upi","status":"confirmed"}, "itemUnavailable": false, "receivedAt": null } ],
+      "cartValueInr": 190, "remainingGapInr": 9,
+      "version": 7, "orderPlacedAt": null, "hostNeededSince": null, "closedAt": null } } }
 ```
 
 **FCM fallback:** sent to the affected members, excluding the actor, for these changes only. The tag is `group:{groupId}:{kind}`.
@@ -407,13 +412,20 @@ interface Group {
 | `item_unavailable` | that joiner | `order_updates` | `item_unavailable` | `/groups/{id}` | `notif_item_unavailable_body`: "{item} is out of stock. Choose what to do" |
 | `member_left` | remaining members | `order_updates` | `member_left` | `/groups/{id}` | `notif_member_left_body`* |
 | `host_needed` | remaining members | `order_updates` | `host_needed` | `/groups/{id}` | `notif_host_needed_body`* |
-| `closed` (`completed`: everyone marked received; the only close after order placed, ADR 0023) | all active members | `order_updates` | `rate_order` | `/groups/{id}/rate` | `notif_rate_order_body`* |
+| `member_left`, `host_needed` or `closed`, when a UPI payment (`sent`/`confirmed`) must be returned | the host who holds the money (also after they left) | `order_updates` | `refund_due` | `/groups/{id}`, or `/` when they are no longer in a live group | `notif_refund_due_body` (sent without a tag, so one refund never replaces another) |
+| `closed` (`completed`: everyone marked received; the only close after order placed, ADR 0023) | all active members (`user:` rooms) | `order_updates` | `rate_order` | `/ratings/{promptId}` | `notif_rate_order_body`* |
 | `closed` (other reasons) | all active members | `order_updates` | `group_closed` | `/groups/{id}` | `notif_group_closed_body`* |
 
 The **delivery reminder** (`group.delivery-reminder` job, ×3) is FCM plus inbox only. Nothing in the group snapshot changes, so there is no `group.updated`.
 - To: active members with `receivedAt == null`.
 - Channel `order_updates`, type `delivery_reminder`, route `/groups/{id}`.
 - Copy `notif_delivery_reminder_body`: "Has your order arrived? Tap to mark received".
+
+Two more pushes have no `group.updated` either:
+- **Host nudge** (+5 min without a host, once; ADR 0034 #10): type `host_nudge`, to active members, copy `notif_host_nudge_body`.
+- **Payment reminder** (host taps Remind; ADR 0034 #8): type `payment_reminder`, to that joiner, copy `notif_payment_reminder_body`.
+
+The host nudge, delivery reminders and payment reminders are sent at **normal** priority (the first two with a 15 min TTL): they are prompts, not state changes.
 
 ### 3.6 `message.created`
 
@@ -435,6 +447,25 @@ interface MessageCreated {
 }
 ```
 
+**System message keys** (`systemCode`, `params`; posted by the server only after the state change commits, never with a push; ADR 0034):
+
+| `systemCode` | `params` | Posted when |
+|---|---|---|
+| `group_created` | — | accept creates a new group |
+| `host_changed` | `name` (new host) | a member becomes host |
+| `member_joined` | `name` | an accepted request adds a member to an existing group |
+| `member_left` | `name` | a member or the host leaves and the group stays alive |
+| `meeting_point_set` | `label` | any member sets or changes the meeting point |
+| `share_changed` | `name` | a member's `shareInr` that was already set changes, whether or not they had paid; not on the first entry |
+| `payment_confirmed` | `name` (payer) | the host confirms a UPI payment or agrees to cash |
+| `item_unavailable` | `name` (item owner) | the host marks a member's item unavailable |
+| `order_placed` | `name` (host) | the host marks the order placed |
+| `refund_reminder` | `name` (departed host) | a host who had been paid by UPI leaves; the refund happens outside the app |
+| `refund_due` | `name` (departed joiner) | a joiner who had paid by UPI leaves and the group stays alive |
+| `refund_item_unavailable` | `name` (item owner) | the host marks the item of a joiner who had paid by UPI unavailable; follows `item_unavailable` |
+
+Clients render an unknown `systemCode` as a generic "Group updated" line.
+
 ```json
 { "eventId": "…", "v": 1, "sentAt": "…", "data": { "message": { "id": "6760…aa", "groupId": "6760…f2", "clientMessageId": "8f6d…", "senderId": "675e…88", "type": "text", "body": "I'm at the gate", "systemCode": null, "params": null, "createdAt": "2026-12-08T21:40:11Z" } } }
 ```
@@ -450,7 +481,7 @@ interface MessageCreated {
 - Route `/groups/{groupId}`.
 - Copy `notif_message_body`: "{name}: {message}", with the body truncated to 100 characters.
 - System messages produce no push. Their meaningful counterparts already push through `group.updated`.
-- **Purge:** the inbox row for this tag (`collapseKey = message:{groupId}`) holds chat text, so the `group.purge` job **deletes** it together with the messages at close + 48 h; chat text never outlives the chat (data-model §2.12).
+- **Delete at close:** messages and the chat-derived inbox row (`collapseKey = message:{groupId}`) are deleted immediately by the close procedure (ADR 0034 #1); chat text never outlives the group (data-model §2.12).
 
 ### 3.7 `run.updated`
 
@@ -489,7 +520,7 @@ interface RunUpdated {
 
 ### 3.8 `notification.created`
 
-**Room:** `user:{userId}`. **Trigger:** every insert or upsert of an inbox row (`notifications`). Every push in §3.1–§3.7 creates one. For chat, one row per group is upserted on `collapseKey`; that row is deleted by `group.purge` (no event is emitted for the deletion; the app drops inbox rows whose group returns 404).
+**Room:** `user:{userId}`. **Trigger:** every insert or upsert of an inbox row (`notifications`). Every push in §3.1–§3.7 creates one. For chat, one row per group is upserted on `collapseKey`; that row is deleted by the close procedure when the group closes (ADR 0034 #1; no event is emitted for the deletion; the app drops inbox rows whose group returns 404).
 
 ```ts
 interface NotificationCreated {
@@ -667,7 +698,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 |---|---|---|---|---|---|
 | `nearby_orders` | Nearby orders | default | normal | 15 min | `nearby_order`, `intent_expiring`, `intent_expired` |
 | `requests` | Requests | **high** | **high** | 60 s (incoming), 15 min (others) | `request_incoming`, `request_accepted`, `request_declined`, `request_expired` |
-| `order_updates` | Order updates | high | high | 1 h | `payment_*`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `delivery_reminder`, `group_closed`, `rate_order` |
+| `order_updates` | Order updates | high | high | 1 h | `payment_*`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `host_nudge`, `delivery_reminder`, `group_closed`, `refund_due`, `rate_order` (reminders and the nudge: normal priority, §3.5) |
 | `order_runs` | Order runs | default | normal | 10 min (reminder), 1 h (others) | `run_reminder`, `run_cancelled`, `run_started` |
 | `messages` | Messages | high | high | 1 h | `message` |
 | `system` | (not user-toggleable) | low | normal | 24 h | reserved (e.g. legal re-acceptance) |
@@ -703,6 +734,9 @@ The server holds `apps/server/src/notifications/copy.en.ts`, keyed by the **same
 | `notif_order_placed_body` | §14 | {host} placed the order |
 | `notif_item_unavailable_body` | §14 | {item} is out of stock. Choose what to do |
 | `notif_delivery_reminder_body` | §14 | Has your order arrived? Tap to mark received |
+| `notif_host_nudge_body` | ADR 0034 #10 | Pick a host to keep your order going |
+| `notif_payment_reminder_body` | ADR 0034 #8 | {host} is waiting for your payment |
+| `notif_refund_due_body` | ADR 0034, 2026-12-23 | Outside the app, please refund {name} {amount}, … |
 | `notif_run_reminder_body` | §14 | {circle} order run starts in 10 minutes |
 | `notif_message_body` | §14 | {name}: {message} |
 | `notif_payment_confirmed_body` | **approved 2026-12-08** | {host} confirmed your payment of {amount} |

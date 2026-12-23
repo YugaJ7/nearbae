@@ -149,3 +149,5 @@ UserSchema.index(
   { unique: true, partialFilterExpression: { email: { $type: 'string' } } },
 );
 UserSchema.index({ status: 1, deletedAt: 1 });
+// Group close frees every member by this field, inside its transaction.
+UserSchema.index({ activeGroupId: 1 });

@@ -15,12 +15,15 @@ enum NotificationTypeValue {
   paymentSent("payment_sent"),
   paymentConfirmed("payment_confirmed"),
   paymentRejected("payment_rejected"),
+  paymentReminder("payment_reminder"),
   orderPlaced("order_placed"),
   itemUnavailable("item_unavailable"),
   memberLeft("member_left"),
   hostNeeded("host_needed"),
+  hostNudge("host_nudge"),
   deliveryReminder("delivery_reminder"),
   groupClosed("group_closed"),
+  refundDue("refund_due"),
   rateOrder("rate_order"),
   runReminder("run_reminder"),
   runCancelled("run_cancelled"),
@@ -63,6 +66,9 @@ sealed class NotificationType {
   static const paymentRejected = NotificationTypeKnown(
     NotificationTypeValue.paymentRejected,
   );
+  static const paymentReminder = NotificationTypeKnown(
+    NotificationTypeValue.paymentReminder,
+  );
   static const orderPlaced = NotificationTypeKnown(
     NotificationTypeValue.orderPlaced,
   );
@@ -75,11 +81,17 @@ sealed class NotificationType {
   static const hostNeeded = NotificationTypeKnown(
     NotificationTypeValue.hostNeeded,
   );
+  static const hostNudge = NotificationTypeKnown(
+    NotificationTypeValue.hostNudge,
+  );
   static const deliveryReminder = NotificationTypeKnown(
     NotificationTypeValue.deliveryReminder,
   );
   static const groupClosed = NotificationTypeKnown(
     NotificationTypeValue.groupClosed,
+  );
+  static const refundDue = NotificationTypeKnown(
+    NotificationTypeValue.refundDue,
   );
   static const rateOrder = NotificationTypeKnown(
     NotificationTypeValue.rateOrder,

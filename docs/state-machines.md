@@ -7,7 +7,7 @@ Conventions in the tables:
 - **Actor**: `user` (the owner), `sender` / `receiver`, `host`, `joiner`, `member`, `admin`, `system` (job or server rule).
 - **Side effects**: `job+` schedules a job, `job−` cancels one, `ws` emits a Socket.IO event (room in brackets), `fcm` sends a push (always mirrored into the inbox as `notification.created`, §14).
 - All transitions are **server-side** atomic updates (`findOneAndUpdate` with the guard in the filter). A guard that fails returns the error code shown.
-- Time values: request **60 s**, intent **30 min**, host dropout **10 min**, no timer-based close after the order is placed (ADR 0023), delivery reminders **×3 every 30 min starting 30 min after order placed**, run reminder **T−10 min**, group purge **48 h after close**, account purge **7 days after deletion**.
+- Time values: request **60 s**, intent **30 min**, host dropout **+5 min nudge, +10 min close** (ADR 0034 #10), no timer-based close after the order is placed (ADR 0023), delivery reminders **×3 every 30 min starting 30 min after order placed**, run reminder **T−10 min**, group deleted **at close** (ADR 0034 #1), account purge **7 days after deletion**.
 
 ---
 
@@ -37,7 +37,7 @@ stateDiagram-v2
 | `active` → `cancelled` | `DELETE /v1/intents/:id` · user; or account deletion / suspension · system | status `active` | `$unset location`, `expiresAt = now`; job− expiry jobs; pending requests **from or to** this intent → `cancelled (intent_ended)`; ws `nearby.changed {op: removed}` |
 | `active` → `expired` | `intent.expire` job · system | status `active` and `expiresAt <= now` (idempotent) | as `cancelled`, plus fcm/inbox "Your search expired — renew?" (no push if app in foreground; ws `intent.updated` on `user:`) |
 
-**Find-more intent** (`POST /v1/groups/:id/find-more`): a normal intent owned by the **host**, with `groupId` set (Phase 6). Same machine. It goes to `cancelled` automatically when the group reaches 4 active members or leaves `open`.
+**Find-more intent** (`POST /v1/groups/:id/find-more`): a normal intent owned by the **member who posts it** (any active member, in `open` or `host_needed`; ADR 0034 #9), with `groupId` set (Phase 6). Same machine. It ends `matched` when the group reaches 4 active members or the order is placed, and `cancelled` when the group closes before ordering. In a hosted group the request always goes to the host; when the host's own search has ended it is tied to the posting member's search instead.
 
 **Visibility rule** (applied in `GET /v1/nearby` and in the `nearby.changed` fan-out, not stored): viewer and author both `active`; same `platform` (ADR 0033 #2); `distance <= viewer.radiusM` **and** `distance <= author.radiusM`; no block in either direction; author not in a group with the viewer; author not hidden for this viewer's current intent (a request from the viewer's current intent to the author ended `declined` or `expired`); author not `moderation.hiddenFromNearby`. ADR 0031 removed the circle-only, women-only, `womenOnlyRadar` and `verifiedOnly` clauses (no circles or women-only in v1). The app auto-widens the viewer's `radiusM` 50 → 100 → 200 → 500 m after 20 s with nobody visible.
 
@@ -71,53 +71,54 @@ stateDiagram-v2
 
 Requests are deleted by TTL at `purgeAt = (respondedAt or expiresAt) + 24 h`.
 
-**No host on group creation** (ADR 0033 #3, overriding ADR 0019 #7 / ADR 0032): every new `origin = match` group starts with `hostId = null` in `host_needed` (without the 10-minute dropout timer; someone taps "Become host" in Phase 6). Any member can take over as host while the group is `open` or `host_needed` and **no joiner has paid yet** (`POST /v1/groups/:id/host`); after any joiner's payment is `sent`, `confirmed` or `cash_agreed` the host is locked (`HOST_CHANGE_LOCKED`), because that money went to the current host's pinned UPI ID.
+**No host on group creation** (ADR 0033 #3, overriding ADR 0019 #7 / ADR 0032): every new `origin = match` group starts with `hostId = null` in `host_needed` (with the 10-minute dropout timer, ADR 0034 #10, until someone taps "I'll order"). Any member can take over as host while the group is `open` or `host_needed` and **no joiner has paid yet** (`POST /v1/groups/:id/host`); after any joiner's payment is `sent`, `confirmed` or `cash_agreed` the host is locked (`HOST_CHANGE_LOCKED`), because that money went to the current host's pinned UPI ID.
 
 ---
 
 ## 3. Group
 
-Created on accept (`origin = match`) or at run start (`origin = run`). One active group per user (`users.activeGroupId`, set and cleared atomically). Max **4** active members.
+Created on accept (`origin = match`). Every new group starts in `host_needed` with `hostNeededSince = createdAt` (ADR 0033 #3, ADR 0034 #10). One active group per user (`users.activeGroupId`, set and cleared atomically). Max **4** active members.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> open : run converted
-    [*] --> host_needed : request accepted (no host at creation)
-    open --> host_needed : host leaves before order placed
+    [*] --> host_needed : request accepted (hostNeededSince = createdAt)
     host_needed --> open : a member becomes host
+    open --> host_needed : host leaves before order placed
     host_needed --> closed : 10 min without a host, or a member taps Close (host_left)
+    host_needed --> closed : fewer than 2 members would remain (not_enough_members)
     open --> closed : last joiner leaves (not_enough_members)
-    open --> ordered : host marks order placed (all joiners settled)
+    open --> ordered : host marks order placed (all joiners settled + items present)
     ordered --> closed : every active member received (completed)
-    closed --> [*] : group.purge at closedAt + 48 h
 ```
 
 `closeReason`: `completed` · `host_left` · `not_enough_members` · `admin_closed`.
 
-**Close rule (ADR 0023, human decision 2026-12-08):** once `ordered`, a group closes **only** when every active member has marked received. There is no timer-based or host-initiated close after ordering; delivery reminders (max 3, 30 min apart) are the only nudge. Pre-order closes (`host_left`, `not_enough_members`) are unchanged: they are structural, there is nothing to receive.
+**Close rule (ADR 0023, human decision 2026-12-08):** once `ordered`, a group closes **only** when every active member has marked received. There is no timer-based or host-initiated close after ordering; delivery reminders (max 3, 30 min apart) are the only nudge. Pre-order closes (`host_left`, `not_enough_members`) are structural: there is nothing to receive.
 
 | From → To | Trigger / actor | Guard (error code) | Side effects |
 |---|---|---|---|
-| — → `open` / `host_needed` | §2 accept · system; §5 run start · system | — | `version = 1`; every member `activeGroupId = groupId`; `hostUpiId` pinned from the host's profile (if a host is set); system message "group_created"; ws `group.updated` [group:]; members' sockets are joined to `group:{id}` |
-| `open` → `open` (member events) | become host, set meeting point, edit item/share, payment events (§4), mark item unavailable, find-more, a joiner leaves while ≥ 2 active remain | status `open` (`GROUP_NOT_OPEN`); role checks: host-only actions `NOT_HOST`; become host only if no joiner has a `sent/confirmed/cash_agreed` payment yet (`HOST_CHANGE_LOCKED`) | `version++`; system message; ws `group.updated`; fcm only for: payment sent/confirmed, item unavailable, member left |
-| `open` → `host_needed` | `POST /v1/groups/:id/leave` · host (any number of remaining joiners ≥ 1) | status `open` (joiners who already paid this host are reminded in a system message that the host must refund outside the app) | host member `state = left`, `activeGroupId = null` for them; `hostId = null`; `hostNeededSince = now`; job+ `group.host-dropout` (+10 min); `version++`; ws + fcm "Host left — become host or close" |
-| `host_needed` → `open` | `POST /v1/groups/:id/host` · member | status `host_needed` | job− `group.host-dropout`; `hostId = member`; `hostUpiId` re-pinned from the new host's profile; that member's payment → `not_applicable`, others reset to `pending` if they were `sent` (paying a different host); `version++`; ws + fcm |
-| `host_needed` → `closed (host_left)` | `group.host-dropout` job · system, **or** `POST /v1/groups/:id/close` · any active member (the "Host dropped out → Close" choice) | status `host_needed` (`GROUP_NOT_HOST_NEEDED` for the endpoint); job: `hostNeededSince + 10 min <= now` (idempotent) | → close procedure (below), no fees credited. Unchanged (pre-order, nothing to receive) |
-| `open` → `closed (not_enough_members)` | the **last joiner** leaves, leaving the host alone | active members < 2 | → close procedure, no fees credited. Unchanged (pre-order, nothing to receive). (If the **host** leaves, the group goes to `host_needed` instead; see above.) |
-| `open` → `ordered` | `POST /v1/groups/:id/order-placed` · host | status `open`; active members ≥ 2; every active joiner's payment ∈ {`confirmed`, `cash_agreed`} (`PAYMENTS_NOT_SETTLED`); no active joiner with `itemUnavailable` still unresolved (`ITEM_UNAVAILABLE_UNRESOLVED`) | `orderPlacedAt = now`; job+ `group.delivery-reminder` ×3 at +30, +60, +90 min; find-more intent → `cancelled`; `version++`; ws + fcm "{host} placed the order" |
+| — → `host_needed` | §2 accept · system | — | `version = 1`; `hostNeededSince = createdAt`; every member `activeGroupId = groupId`; system message "group_created"; members' sockets joined to `group:{id}`; ws `group.updated` [`group:`]; host-dropout timer armed (+5 min nudge, +10 min close; ADR 0034 #10, #13) |
+| `host_needed` → `host_needed` (nudge) | `group.host-dropout` +5 min · system | status `host_needed` and `hostNeededSince + 5 min <= now` (once) | fcm "Pick a host" to active members (ADR 0034 #10) |
+| `open` → `open` (member events) | become host, set meeting point, replace items (`PUT …/members/me/items`), payment events (§4), mark item unavailable (only in `open`), find-more, a joiner leaves while ≥ 2 active remain | status `open` (`GROUP_NOT_OPEN`; items and `find-more` also allowed in `host_needed` per ADR 0034 #9, the meeting point in every live status); role checks: host-only actions `NOT_HOST`; become host only if no joiner has a `sent/confirmed/cash_agreed` payment yet (`HOST_CHANGE_LOCKED`) | `version++`; system message; ws `group.updated`; fcm only for: payment sent/confirmed, payment reminder (push-only, no `version++`), item unavailable, member left |
+| `open` → `host_needed` | `POST /v1/groups/:id/leave` · host (≥ 1 remaining joiner) | status `open` | in one transaction: host member `state = left`, `activeGroupId = null` for them, `hostId = null`, `hostNeededSince = now`, joiners' payments reset (§4); after commit: system messages `member_left` and, if anyone had paid by UPI, `refund_reminder`, plus an fcm `refund_due` to the departed host with names and amounts; arm `group.host-dropout` (+5 min nudge / +10 min close); `version++`; ws + fcm "Host left — become host or close" |
+| `host_needed` → `open` | `POST /v1/groups/:id/host` · member | status `host_needed` | disarm `group.host-dropout`; `hostId = member`; `hostNeededSince = null`; `hostUpiId` re-pinned from the new host's profile; that member's payment → `not_applicable`, every other member's `sent`/`cash_proposed`/`confirmed`/`cash_agreed` → `pending` (paying a different host, §4); system message `host_changed`; `version++`; ws + fcm |
+| `host_needed` → `closed (host_left)` | `group.host-dropout` +10 min · system, **or** `POST /v1/groups/:id/close` · any active member (the "Host dropped out → Close" choice) | status `host_needed` (`GROUP_NOT_HOST_NEEDED` for the endpoint); timer: `hostNeededSince + 10 min <= now` (idempotent) | → close procedure (below), no fees credited |
+| `host_needed` / `open` → `closed (not_enough_members)` | a joiner leaves the host alone, a member leaves a 2-member hostless group, or a host who is alone leaves | active members < 2 | → close procedure (below), no fees credited. If the leaver had paid by UPI, the host gets fcm `refund_due`. (If the **host** leaves in `open` with ≥ 1 joiner remaining, the group goes to `host_needed` instead, so that joiner can take over or find more people; ordering still needs 2.) |
+| `open` → `ordered` | `POST /v1/groups/:id/order-placed` · host | status `open`; active members ≥ 2; every active joiner has ≥ 1 item (`ITEMS_MISSING`; host's own items optional, ADR 0034 #4); every active joiner's payment ∈ {`confirmed`, `cash_agreed`} (`PAYMENTS_NOT_SETTLED`); no active joiner with `itemUnavailable` still unresolved (`ITEM_UNAVAILABLE_UNRESOLVED`) | `orderPlacedAt = now`; arm `group.delivery-reminder` ×3 at +30, +60, +90 min; every intent with this `groupId` ends `matched` (ADR 0034 #9); `version++`; ws + fcm "{host} placed the order" |
 | `ordered` → `ordered` (received) | `POST /v1/groups/:id/received` · member | member active, `receivedAt == null` | `receivedAt = now`; `version++`; if all active members received → `closed (completed)` |
-| `ordered` → `closed (completed)` | last `received` · system | all active members have `receivedAt` | job− remaining reminders; → close procedure **with** fees credited |
-| `closed` → (deleted) | `group.purge` job at `purgeAt`; TTL backup on `groups.purgeAt` | `status = closed` | delete messages, the chat-derived inbox rows (`notifications` with `collapseKey = message:{groupId}`), remaining requests for the group, then the group doc; ratings are no longer accepted for this group |
+| `ordered` → `closed (completed)` | last `received` · system | all active members have `receivedAt` | disarm remaining reminders; → close procedure **with** fees credited, `orderHistory` and `ratingPrompts` |
 
-**Leaving after `ordered`**: allowed only for a joiner whose item is marked unavailable (`LEAVE_NOT_ALLOWED` otherwise). The host is reminded in a system message to refund outside the app.
+**Leaving after `ordered`**: never allowed (`LEAVE_NOT_ALLOWED`, ADR 0034 #11). **Item unavailable**: allowed only in `open` before ordering (`GROUP_NOT_OPEN` otherwise, ADR 0034 #11).
 
-**Close procedure** (one transaction where possible, idempotent):
-1. `status = closed`, `closedAt = now`, `purgeAt = closedAt + 48 h`, `version++`; job− any pending `group.host-dropout` and reminders; job+ `group.purge`.
-2. Messages: `updateMany {groupId} {$set: {purgeAt}}`.
-3. Every member: `activeGroupId = null`.
-4. If the order was placed (`completed`, the only close reason after `ordered`): for every **active** member, including the host, increment `stats.ordersPooled` and `stats.feesSavedInr += member.feeSavedInr` (snapshot at join from `DEFAULT_FEE_SAVED_INR`; ADR 0033), and insert one `orderHistory` row.
-5. ws `group.updated` (read-only); fcm/inbox "Rate your order" when the order was placed.
-6. From this point only **active members at close** can read the snapshot and messages (read-only) until purge; members who `left` get **404** (ADR 0025).
+**Close procedure** (delete at close, every close reason; one transaction where possible, idempotent; ADR 0034 #1, #5, #6, #9):
+1. Disarm any pending `group.host-dropout` and `group.delivery-reminder` timers.
+2. Clear `activeGroupId = null` for every member.
+3. End every intent with this `groupId` (ADR 0034 #9).
+4. Delete in order: `messages` for `groupId`, chat-derived inbox rows (`notifications` with `collapseKey = message:{groupId}`), `requests` for `groupId`, and the `groups` document itself.
+5. **Only if `closeReason == completed`:**
+   - For every **active** member (including the host): increment `stats.ordersPooled` and `stats.feesSavedInr += member.feeSavedInr`, and insert one `orderHistory` row (`closedAt`, `platform`, `origin`, `groupSize`, `role`, `cartValueInr`, `shareInr`, `feeSavedInr`, `coMembers`; ADR 0034 #5).
+   - Create one `ratingPrompts` doc per active member (`expiresAt = closedAt + 24 h`, targets = the other active members; ADR 0034 #6).
+6. Tear down `group:{groupId}` socket room and emit `group.updated` (`closed`, `deleted: true`, and `ratingPromptId` per recipient when `completed`) to each active member's `user:{userId}` room; send fcm/inbox "Rate your order" (`/ratings/{promptId}`) when `completed` (or `group_closed` for other reasons). After close, `GET /v1/groups/{id}` returns **404** for every caller.
 
 **Delivery reminders** (`group.delivery-reminder`, payload `{groupId, n}`, n = 1..3): guard `status = ordered`. Push "Has your order arrived?" only to active members with `receivedAt == null`. Stop when the group closes.
 
@@ -149,17 +150,21 @@ stateDiagram-v2
     cash_proposed --> sent : joiner switches to UPI and pays
     confirmed --> pending : share changed after confirm
     cash_agreed --> pending : share changed after agree
+    sent --> pending : share changed / host changed
+    cash_proposed --> pending : share changed / host changed
 ```
 
 | From → To | Endpoint · actor | Guard | Side effects |
 |---|---|---|---|
-| `pending` → `sent` | `POST …/members/me/payment {method: upi, status: sent}` · joiner | group `open`; host has a UPI ID (`HOST_HAS_NO_UPI`) | `sentAt`; `version++`; fcm to host "{name} paid {amount}" (category `order_updates`) |
-| `pending`/`sent` → `cash_proposed` | `POST …/members/me/payment {method: cash}` · joiner | group `open` | `version++`; ws |
+| `pending` → `sent` | `POST …/members/me/payment {method: upi, status: sent}` · joiner | group `open`; `shareInr >= 1` (`SHARE_REQUIRED`, ADR 0034 #3); host has a UPI ID (`HOST_HAS_NO_UPI`) | `sentAt`; `version++`; fcm to host "{name} paid {amount}" (category `order_updates`) |
+| `pending`/`sent` → `cash_proposed` | `POST …/members/me/payment {method: cash}` · joiner | group `open`; `shareInr >= 1` (`SHARE_REQUIRED`, ADR 0034 #3) | `version++`; ws |
 | `sent` → `confirmed` | `POST …/members/:userId/payment/confirm` · host | group `open` | `confirmedAt`; `version++`; fcm to joiner |
 | `cash_proposed` → `cash_agreed` | same endpoint · host | group `open` | `confirmedAt`; `version++`; fcm to joiner |
 | `sent` → `pending` | `POST …/members/:userId/payment/reject` · host ("not received") | group `open` | `version++`; fcm to joiner "Payment not received yet" |
 | `cash_proposed` → `pending` | same reject endpoint · host | group `open` | `version++` |
-| `confirmed`/`cash_agreed` → `pending` | `PATCH …/members/me/item` changes `shareInr` · joiner | group `open` | `version++`; system message "share changed, please settle again" (difference settled outside the app) |
+| `pending` / `cash_proposed` → *(no state change)* | `POST …/members/:userId/payment/remind` · host | group `open`; target `pending` or `cash_proposed` (`PAYMENT_STATE_INVALID`); ≤ once per 5 min per target (`REMIND_TOO_SOON`, 429; ADR 0034 #8) | `lastRemindedAt = now`; push to joiner (no `version++`, no `group.updated`) |
+| `sent`/`cash_proposed`/`confirmed`/`cash_agreed` → `pending` | `PUT …/members/me/items` changes `shareInr` · joiner | group `open` | `version++`; system message `share_changed` (also posted when an unpaid share that was already set changes); the difference is settled outside the app |
+| `sent`/`cash_proposed`/`confirmed`/`cash_agreed` → `pending` | the host leaves (`open` → `host_needed`) or a new member becomes host (`host_needed` → `open`) · system | — | Those payments were made to or agreed with the departed host, so they never count for the new host (ADR 0034, implementation notes 2026-12-23). The new host's own entry → `not_applicable`. When the host leaves after any joiner was `sent` or `confirmed`, a `refund_reminder` system message names the departed host and fcm `refund_due` tells that host whom to refund (outside the app). Agreed cash has not changed hands yet, so it needs no refund |
 
 The server **never** marks a payment confirmed on the joiner's word. Only the host's confirm does (§13 UPI rule).
 
@@ -223,9 +228,8 @@ stateDiagram-v2
 | `request.expire` | request.expiresAt | request `pending` | in-process timer per request plus a 5 s sweeper backstop (idempotent `pending → expired` update); no jobs collection (ADR 0032) |
 | `intent.expiry-notice` | intent.expiresAt − 5 min | intent `active` and expiresAt unchanged | `intent.expiry-notice:{intentId}:{expiresAt}` |
 | `intent.expire` | intent.expiresAt | intent `active` and `expiresAt <= now` | `intent.expire:{intentId}:{expiresAt}` |
-| `group.host-dropout` | hostNeededSince + 10 min | group `host_needed` | `group.host-dropout:{groupId}:{hostNeededSince}` |
-| `group.delivery-reminder` | orderPlacedAt + 30·n min, n = 1..3 | group `ordered` | `group.delivery-reminder:{groupId}:{n}` |
-| `group.purge` | closedAt + 48 h | group `closed` | `group.purge:{groupId}` |
+| `group.host-dropout` | hostNeededSince + 5 min (nudge) / + 10 min (close) | group `host_needed` | in-process timer plus 30 s sweeper backstop (`hostNeededSince`, ADR 0034 #10, #13); no jobs collection |
+| `group.delivery-reminder` | orderPlacedAt + 30·n min, n = 1..3 | group `ordered` and `remindersSent < n` | in-process timer plus 30 s sweeper backstop (`orderPlacedAt`, `remindersSent`, ADR 0034 #13); no jobs collection |
 | `run.reminder` | scheduledAt − 10 min | run `scheduled` | `run.reminder:{runId}` |
 | `run.start` | scheduledAt | run `scheduled` | `run.start:{runId}` |
 | `account.purge` | deletedAt + 7 days | user `deleted` | `account.purge:{userId}` |

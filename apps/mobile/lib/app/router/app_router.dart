@@ -13,6 +13,7 @@ import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/core/platform/mail_app_launcher.dart';
 import 'package:nearbae/core/push/push_service.dart';
+import 'package:nearbae/core/realtime/realtime_client.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
@@ -35,6 +36,13 @@ import 'package:nearbae/features/circles/presentation/pages/request_circle_page.
 import 'package:nearbae/features/circles/presentation/pages/verify_circle_page.dart';
 import 'package:nearbae/features/dev/presentation/cubit/dev_menu_cubit.dart';
 import 'package:nearbae/features/dev/presentation/pages/dev_menu_page.dart';
+import 'package:nearbae/features/group/data/delivery_app_launcher.dart';
+import 'package:nearbae/features/group/data/group_chat_stream.dart';
+import 'package:nearbae/features/group/domain/chat_outbox.dart';
+import 'package:nearbae/features/group/domain/chat_repository.dart';
+import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart';
+import 'package:nearbae/features/group/presentation/chat/chat_bloc.dart';
+import 'package:nearbae/features/group/presentation/pages/group_page.dart';
 import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/intent_sheet_cubit.dart';
@@ -47,7 +55,6 @@ import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/location/presentation/pages/set_location_page.dart';
 import 'package:nearbae/features/match/presentation/cubit/match_cubit.dart';
-import 'package:nearbae/features/match/presentation/pages/group_placeholder_page.dart';
 import 'package:nearbae/features/match/presentation/pages/match_page.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
@@ -55,10 +62,14 @@ import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
+import 'package:nearbae/features/orders/presentation/cubit/order_history_cubit.dart';
+import 'package:nearbae/features/orders/presentation/pages/order_history_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.dart';
 import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
 import 'package:nearbae/features/push_permission/presentation/pages/push_permission_page.dart';
+import 'package:nearbae/features/ratings/presentation/cubit/rating_cubit.dart';
+import 'package:nearbae/features/ratings/presentation/pages/rating_page.dart';
 import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
 import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
 import 'package:nearbae/features/requests/presentation/pages/incoming_request_page.dart';
@@ -664,7 +675,10 @@ GoRouter createAppRouter({
         builder: (context, state) {
           final groupId = state.pathParameters['groupId'] ?? '';
           return BlocProvider<MatchCubit>(
+            key: ValueKey(groupId),
             create: (_) {
+              // Home offers "Open your group" from the session.
+              sessionBloc.add(const SessionRefreshRequested());
               final cubit = getIt<MatchCubit>();
               unawaited(cubit.load(groupId));
               return cubit;
@@ -675,8 +689,74 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: AppRoutes.group,
-        builder: (context, state) => GroupPlaceholderPage(
-          groupId: state.pathParameters['groupId'] ?? '',
+        builder: (context, state) {
+          final groupId = state.pathParameters['groupId'] ?? '';
+          final userId = switch (sessionBloc.state) {
+            SessionReady(:final user) => user.id,
+            _ => '',
+          };
+          final realtime = getIt<RealtimeClient>();
+          return MultiBlocProvider(
+            key: ValueKey(groupId),
+            providers: [
+              BlocProvider<GroupBloc>(
+                create: (_) => getIt<GroupBloc>()
+                  ..add(
+                    GroupEvent.started(groupId: groupId, currentUserId: userId),
+                  ),
+              ),
+              BlocProvider<ChatBloc>(
+                create: (_) => ChatBloc(
+                  chatRepository: getIt<ChatRepository>(),
+                  outboxStore: getIt<OutboxStore>(),
+                  groupId: groupId,
+                  myUserId: userId,
+                  incoming: groupChatMessages(realtime, groupId),
+                  reconnected: realtime.onConnected,
+                )..add(const ChatEvent.load()),
+              ),
+            ],
+            // Entering or ending a group changes the session's active group
+            // and savings, which Home shows.
+            child: BlocListener<GroupBloc, GroupState>(
+              listenWhen: (previous, current) =>
+                  previous.runtimeType != current.runtimeType &&
+                  (current is GroupReady || current is GroupEnded),
+              listener: (_, _) =>
+                  sessionBloc.add(const SessionRefreshRequested()),
+              child: GroupPage(
+                groupId: groupId,
+                currentUserId: userId,
+                deliveryAppLauncher: getIt<DeliveryAppLauncher>(),
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.rating,
+        builder: (context, state) {
+          final promptId = state.pathParameters['promptId'] ?? '';
+          return BlocProvider<RatingCubit>(
+            key: ValueKey(promptId),
+            create: (_) {
+              final cubit = getIt<RatingCubit>();
+              unawaited(cubit.load(promptId));
+              return cubit;
+            },
+            child: RatingPage(promptId: promptId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (context, state) => BlocProvider<OrderHistoryCubit>(
+          create: (_) {
+            final cubit = getIt<OrderHistoryCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const OrderHistoryPage(),
         ),
       ),
       GoRoute(
@@ -868,6 +948,32 @@ Future<void> _editIntentFromHome(
   }
 }
 
+/// Longest wait for the profile that names the user's current group.
+const Duration _activeGroupLookupTimeout = Duration(seconds: 10);
+
+/// Opens the group the user is in, asking the server which one when the
+/// session does not know it yet. Goes Home when there is none any more.
+Future<void> _openActiveGroup(BuildContext context) async {
+  final session = context.read<SessionBloc>();
+  String? activeGroupId() => switch (session.state) {
+    SessionReady(:final user) => user.activeGroupId,
+    _ => null,
+  };
+  if (activeGroupId() == null) {
+    final refreshed = Completer<void>();
+    session.add(SessionRefreshRequested(completer: refreshed));
+    // The event is dropped while another refresh runs, hence the timeout.
+    await refreshed.future.timeout(_activeGroupLookupTimeout, onTimeout: () {});
+    if (!context.mounted) return;
+  }
+  final groupId = activeGroupId();
+  if (groupId == null) {
+    context.go(AppRoutes.home);
+    return;
+  }
+  unawaited(context.push(AppRoutes.group.replaceFirst(':groupId', groupId)));
+}
+
 Future<LiveIntent?> _openIntentSheet(
   BuildContext context, {
   LiveIntent? editing,
@@ -900,6 +1006,10 @@ Future<LiveIntent?> _openIntentSheet(
         child: IntentSheet(
           onClose: () => Navigator.of(sheetContext).pop(),
           onSubmitted: (intent) => Navigator.of(sheetContext).pop(intent),
+          onOpenGroup: () {
+            Navigator.of(sheetContext).pop();
+            unawaited(_openActiveGroup(context));
+          },
           onOpenAppSettings: () => unawaited(
             locationService?.openAppSettings() ?? Future<void>.value(),
           ),
@@ -1022,6 +1132,7 @@ class _NearbyRouteScopeState extends State<_NearbyRouteScope> {
             ),
           ),
         ),
+        onOpenGroup: () => unawaited(_openActiveGroup(context)),
         onCreateIntent: () => unawaited(_openCreateOrPostAgain(context)),
         onEditIntent: (intent) => unawaited(_openEdit(context, intent)),
         onPostAgain: (previous) =>

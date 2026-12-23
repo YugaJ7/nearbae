@@ -49,12 +49,16 @@ api.Group _apiGroup(String id) => api.Group(
   closeReason: null,
   hostId: const api.ObjectId('u2'),
   hostUpiId: 'riya@okaxis',
+  cartValueInr: const api.Inr(95),
+  remainingGapInr: const api.Inr(0),
   members: [
     api.GroupMember(
       user: _apiUser('u2', 'Riya'),
       role: api.MemberRole.host,
       state: api.MemberState.active,
-      item: null,
+      items: const [],
+      cartValueInr: const api.Inr(95),
+      gapInr: const api.Inr(0),
       shareInr: const api.Inr(95),
       payment: const api.MemberPayment(status: api.PaymentStatus.notApplicable),
       itemUnavailable: false,

@@ -6,7 +6,6 @@ import '../../auth/models/object_id.dart';
 import '../../system/models/inr.dart';
 import '../../system/models/platform.dart';
 import 'group_origin.dart';
-import 'item_snapshot.dart';
 import 'member_role.dart';
 
 part 'order_history_item.freezed.dart';
@@ -66,8 +65,21 @@ class const OrderHistoryItem({
   )
   required final MemberRole role,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final ItemSnapshot myItem,
+  /// Whole rupees.
+  @JsonKey(
+    required: true,
+    fromJson: OrderHistoryItem._read_cartValueInr,
+    toJson: OrderHistoryItem._write_cartValueInr,
+  )
+  required final Inr cartValueInr,
+
+  /// Whole rupees.
+  @JsonKey(
+    required: true,
+    fromJson: OrderHistoryItem._read_shareInr,
+    toJson: OrderHistoryItem._write_shareInr,
+  )
+  required final Inr shareInr,
 
   /// Whole rupees.
   @JsonKey(
@@ -76,6 +88,10 @@ class const OrderHistoryItem({
     toJson: OrderHistoryItem._write_feeSavedInr,
   )
   required final Inr feeSavedInr,
+
+  /// First names of the other members active at close (ADR 0034
+  @JsonKey(required: true, disallowNullValue: true)
+  required final List<String> coMembers,
 
   @JsonKey(
     readValue: OrderHistoryItem._extras,
@@ -91,8 +107,10 @@ class const OrderHistoryItem({
     "origin",
     "groupSize",
     "role",
-    "myItem",
+    "cartValueInr",
+    "shareInr",
     "feeSavedInr",
+    "coMembers",
   };
 
   factory OrderHistoryItem.fromJson(Map<String, Object?> json) =>
@@ -112,6 +130,10 @@ class const OrderHistoryItem({
   static Object? _write_groupSize(int value) => value;
   static MemberRole _read_role(Object? value) => MemberRole.fromJson(value);
   static Object? _write_role(MemberRole value) => value.toJson();
+  static Inr _read_cartValueInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_cartValueInr(Inr value) => value.toJson();
+  static Inr _read_shareInr(Object? value) => Inr.fromJson(value);
+  static Object? _write_shareInr(Inr value) => value.toJson();
   static Inr _read_feeSavedInr(Object? value) => Inr.fromJson(value);
   static Object? _write_feeSavedInr(Inr value) => value.toJson();
   static Object? _extras(Map map, String _) => {

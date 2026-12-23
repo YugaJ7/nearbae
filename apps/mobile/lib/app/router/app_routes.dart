@@ -74,8 +74,14 @@ abstract final class AppRoutes {
   /// Match celebration screen route template.
   static const String match = '/match/:groupId';
 
-  /// Group screen route template (placeholder in Phase 5).
+  /// Group order chat route template (Phase 6).
   static const String group = '/groups/:groupId';
+
+  /// Rate-your-order screen for a rating prompt (ADR 0034 #6).
+  static const String rating = '/ratings/:promptId';
+
+  /// Order history screen (ADR 0034 #5).
+  static const String orders = '/orders';
 
   /// Notification permission rationale screen route.
   static const String pushPermission = '/notifications/permission';

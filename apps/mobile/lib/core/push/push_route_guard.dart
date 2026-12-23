@@ -16,7 +16,7 @@ final class PushTapDestination {
 /// Filters [rawRoute] against the push tap allow-list.
 ///
 /// Only routes starting with `/nearby`, `/requests/incoming/`, `/match/`,
-/// `/groups/`, or exact `/` are permitted; anything else falls back to
+/// `/groups/`, `/ratings/`, or exact `/` are permitted; anything else falls back to
 /// [AppRoutes.home].
 String guardPushRoute(String? rawRoute) {
   if (rawRoute == null || rawRoute.isEmpty) return AppRoutes.home;
@@ -37,6 +37,7 @@ String guardPushRoute(String? rawRoute) {
   if (_hasNonEmptySuffix(path, '/requests/incoming/')) return rawRoute;
   if (_hasNonEmptySuffix(path, '/match/')) return rawRoute;
   if (_hasNonEmptySuffix(path, '/groups/')) return rawRoute;
+  if (_hasNonEmptySuffix(path, '/ratings/')) return rawRoute;
 
   return AppRoutes.home;
 }
