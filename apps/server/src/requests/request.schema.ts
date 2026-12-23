@@ -92,6 +92,8 @@ RequestSchema.index({ fromUserId: 1, createdAt: -1 });
 RequestSchema.index({ fromIntentId: 1, status: 1 });
 RequestSchema.index({ toUserId: 1, toIntentId: 1, status: 1 });
 RequestSchema.index({ status: 1, expiresAt: 1 });
+// Group close deletes the group's requests, inside its transaction.
+RequestSchema.index({ groupId: 1 });
 // One pending request per ordered pair; the service also checks the reverse direction.
 RequestSchema.index(
   { fromUserId: 1, toUserId: 1 },

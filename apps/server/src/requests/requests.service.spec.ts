@@ -658,19 +658,23 @@ describe('RequestsService', () => {
       expect(ctx.onRequestCreated).toHaveBeenCalledWith(created);
     });
 
-    it('TARGET_NOT_AVAILABLE when the host has no live intent', async () => {
+    it("asks the host through the member's find-more search when the host's own search ended", async () => {
       const ctx = setup();
       const groupId = new Types.ObjectId();
-      const { sender, target } = groupTarget(ctx, {
-        _id: groupId,
-        hostId: new Types.ObjectId(),
-        status: 'open',
-      });
+      const hostId = new Types.ObjectId();
+      const { sender, target } = groupTarget(ctx, { _id: groupId, hostId, status: 'open' });
       ctx.intents.findOne
         .mockReturnValueOnce(leanExec(makeIntent({ userId: sender._id })))
         .mockReturnValueOnce(leanExec(null));
+      const created = makeRequest({ toUserId: hostId, groupId });
+      ctx.requests.create.mockResolvedValue([{ toObject: () => created }]);
 
-      await expectAppCode(ctx.service.send(sender, target._id, now), 'TARGET_NOT_AVAILABLE');
+      await ctx.service.send(sender, target._id, now);
+
+      expect(ctx.requests.create).toHaveBeenCalledWith(
+        [expect.objectContaining({ toUserId: hostId, toIntentId: target._id, groupId })],
+        { session: ctx.session },
+      );
     });
 
     it('lets a host recruit a person, and GROUP_FULL when the host group has no room', async () => {

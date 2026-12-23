@@ -12,7 +12,12 @@ import { EnvConfigModule, type EnvService } from './config/env.config';
 import { devModules, featureModules } from './config/features';
 import { DevicesModule } from './devices/devices.module';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
+import { GroupActionsModule } from './groups/actions/group-actions.module';
+import { GroupLifecycleModule } from './groups/lifecycle/group-lifecycle.module';
 import { GroupsModule } from './groups/groups.module';
+import { MessagesModule } from './messages/messages.module';
+import { OrdersModule } from './orders/orders.module';
+import { RatingsModule } from './ratings/ratings.module';
 import { HealthModule } from './health/health.module';
 import { IntentExpiryModule } from './intents/expiry/intent-expiry.module';
 import { IntentsModule } from './intents/intents.module';
@@ -74,6 +79,11 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     NotificationsModule,
     RequestsModule,
     GroupsModule,
+    GroupActionsModule,
+    GroupLifecycleModule,
+    MessagesModule,
+    OrdersModule,
+    RatingsModule,
   ],
 })
 export class AppModule {}

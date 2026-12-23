@@ -60,7 +60,7 @@ export function summariseGroup(
   namesById: ReadonlyMap<string, string | undefined>,
 ): NearbyGroupSummary {
   const active = group.members.filter((m) => m.state === 'active');
-  const combinedCartInr = active.reduce((sum, m) => sum + m.shareInr, 0);
+  const combinedCartInr = active.reduce((sum, m) => sum + m.cartValueInr, 0);
   const threshold = group.freeDeliveryThresholdInr ?? combinedCartInr;
   return {
     groupId: group._id.toHexString(),

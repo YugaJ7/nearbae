@@ -126,10 +126,18 @@ export class DevSeedService {
         userId: user._id,
         role: 'joiner',
         state: 'active',
-        item: null,
-        shareInr: intent.cartValueInr,
+        items: [],
+        shareInr: 0,
+        cartValueInr: intent.cartValueInr,
+        gapInr: intent.freeDeliveryGapInr,
         feeSavedInr: SEED_FEE_SAVED_INR,
-        payment: { status: 'pending' },
+        payment: {
+          status: 'pending',
+          method: null,
+          sentAt: null,
+          confirmedAt: null,
+          lastRemindedAt: null,
+        },
         itemUnavailable: false,
         receivedAt: null,
         joinedAt: now,
@@ -140,7 +148,6 @@ export class DevSeedService {
       version: 1,
       freeDeliveryThresholdInr: Math.max(...members.map((m) => thresholdOf(m.intent))),
       hostNeededSince: now,
-      findMoreIntentId: null,
     });
     const userIds = members.map((m) => m.user._id);
     await this.users

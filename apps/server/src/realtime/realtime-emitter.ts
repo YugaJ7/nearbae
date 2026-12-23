@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Namespace, Socket } from 'socket.io';
 
-import { userRoom, type RtEnvelope } from './realtime.types';
+import { groupRoom, userRoom, type RtEnvelope } from './realtime.types';
 
 /**
  * Stateless Socket.IO event emitter for the `/v1` namespace.
@@ -38,6 +38,45 @@ export class RealtimeEmitter {
       'Realtime event emitted',
     );
     return envelope.eventId;
+  }
+
+  /** Emits to every socket in `group:{groupId}` (active members only, ADR 0034 #14). */
+  emitToGroup(
+    groupId: string,
+    event: string,
+    data: object,
+    eventId: string = randomUUID(),
+  ): string {
+    const room = groupRoom(groupId);
+    const envelope = this.buildEnvelope(data, eventId);
+    if (this.namespace === null) return envelope.eventId;
+    const recipientCount = this.namespace.adapter.rooms.get(room)?.size ?? 0;
+    this.namespace.to(room).emit(event, envelope);
+    this.logger.debug(
+      { event, room, eventId: envelope.eventId, recipientCount },
+      'Group event emitted',
+    );
+    return envelope.eventId;
+  }
+
+  /** Every socket of `userId` joins `group:{groupId}` (on join, accept, become member). */
+  joinGroupRoom(userId: string, groupId: string): void {
+    this.namespace?.in(userRoom(userId)).socketsJoin(groupRoom(groupId));
+  }
+
+  /** Every socket of `userId` leaves `group:{groupId}` (on leave). */
+  leaveGroupRoom(userId: string, groupId: string): void {
+    this.namespace?.in(userRoom(userId)).socketsLeave(groupRoom(groupId));
+  }
+
+  /** Every socket leaves `group:{groupId}` (on close/delete). */
+  closeGroupRoom(groupId: string): void {
+    this.namespace?.in(groupRoom(groupId)).socketsLeave(groupRoom(groupId));
+  }
+
+  /** True when `userId` has at least one live socket (message pushes are skipped then). */
+  isOnline(userId: string): boolean {
+    return (this.namespace?.adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0;
   }
 
   emitToSocket(socket: Socket, event: string, data: object): void {

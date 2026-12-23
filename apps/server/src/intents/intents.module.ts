@@ -39,6 +39,6 @@ import { RequestsModule } from '../requests/requests.module';
     },
     { provide: INTENT_EVENTS, useExisting: IntentEventsHub },
   ],
-  exports: [IntentsService, IntentsRepository, INTENT_EVENTS],
+  exports: [IntentsService, IntentsRepository, INTENT_EVENTS, LocationWriteLimiter],
 })
 export class IntentsModule {}

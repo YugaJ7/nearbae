@@ -15,13 +15,16 @@ import {
   type PaymentStatus,
 } from './group.schema';
 
-/** OpenAPI `ItemSnapshot`: item details shared inside a group. */
-export class ItemSnapshotDto {
-  @ApiProperty({ example: 'Amul milk 500 ml' })
+/** OpenAPI `GroupItem`: one line of a member's list (ADR 0034 #2). */
+export class GroupItemDto {
+  @ApiProperty({ minLength: 1, maxLength: 60, example: 'Amul milk 500 ml' })
   readonly name!: string;
 
-  @ApiProperty({ minimum: 1, example: 34 })
-  readonly amountInr!: number;
+  @ApiProperty({ minimum: 1, maximum: 99, example: 1 })
+  readonly quantity!: number;
+
+  @ApiProperty({ type: Number, nullable: true, minimum: 0, example: 34 })
+  readonly amountInr!: number | null;
 }
 
 /** OpenAPI `MemberPayment`. */
@@ -50,11 +53,17 @@ export class GroupMemberDto {
   @ApiProperty({ enum: MEMBER_STATES, enumName: 'MemberState', example: 'active' })
   readonly state!: MemberState;
 
-  @ApiProperty({ type: ItemSnapshotDto, nullable: true })
-  readonly item!: ItemSnapshotDto | null;
+  @ApiProperty({ type: [GroupItemDto] })
+  readonly items!: GroupItemDto[];
 
   @ApiProperty({ minimum: 0, example: 34 })
   readonly shareInr!: number;
+
+  @ApiProperty({ minimum: 0, example: 120 })
+  readonly cartValueInr!: number;
+
+  @ApiProperty({ minimum: 0, example: 79 })
+  readonly gapInr!: number;
 
   @ApiProperty({ type: MemberPaymentDto })
   readonly payment!: MemberPaymentDto;
@@ -87,10 +96,7 @@ export class MeetingPointDto {
   readonly setAt!: string;
 }
 
-/**
- * OpenAPI `Group` snapshot served only to current active members.
- * `readOnlyUntil` is omitted in Phase 5.
- */
+/** OpenAPI `Group` snapshot served only to current active members (deleted at close, ADR 0034 #1). */
 export class GroupDto {
   @ApiProperty({ example: '65a1f0c2e4b0a1b2c3d4e5f8' })
   readonly id!: string;
@@ -131,20 +137,27 @@ export class GroupDto {
   @ApiProperty({ minimum: 0, example: 174 })
   readonly totalInr!: number;
 
+  @ApiProperty({ minimum: 0, example: 240 })
+  readonly cartValueInr!: number;
+
+  @ApiProperty({ minimum: 0, example: 0 })
+  readonly remainingGapInr!: number;
+
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })
   readonly hostNeededSince!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })
   readonly orderPlacedAt!: string | null;
 
-  @ApiProperty({ type: String, nullable: true, example: '65a1f0c2e4b0a1b2c3d4e5f9' })
-  readonly findMoreIntentId!: string | null;
-
   @ApiProperty({ type: String, format: 'date-time', nullable: true, example: null })
   readonly closedAt!: string | null;
 
   @ApiProperty({ format: 'date-time', example: '2026-12-08T21:04:10.000Z' })
   readonly createdAt!: string;
+}
+
+function isoOrNull(value: Date | null | undefined): string | null {
+  return value != null ? value.toISOString() : null;
 }
 
 function fallbackAuthor(userId: string): NearbyAuthor {
@@ -166,14 +179,19 @@ function toGroupMemberDto(
     user: toPublicUserDto(author),
     role: member.role,
     state: member.state,
-    item:
-      member.item !== null ? { name: member.item.name, amountInr: member.item.amountInr } : null,
+    items: member.items.map((i) => ({
+      name: i.name,
+      quantity: i.quantity,
+      amountInr: i.amountInr,
+    })),
     shareInr: member.shareInr,
+    cartValueInr: member.cartValueInr,
+    gapInr: member.gapInr,
     payment: {
-      method: null,
+      method: member.payment.method,
       status: member.payment.status,
-      sentAt: null,
-      confirmedAt: null,
+      sentAt: isoOrNull(member.payment.sentAt),
+      confirmedAt: isoOrNull(member.payment.confirmedAt),
     },
     itemUnavailable: member.itemUnavailable,
     receivedAt: member.receivedAt !== null ? member.receivedAt.toISOString() : null,
@@ -187,9 +205,10 @@ function toGroupMemberDto(
  * `hostUpiId` is included because only current active members can read a group.
  */
 export function toGroupDto(group: Group, authorsById: ReadonlyMap<string, NearbyAuthor>): GroupDto {
-  const totalInr = group.members
-    .filter((m) => m.state === 'active')
-    .reduce((sum, m) => sum + m.shareInr, 0);
+  const active = group.members.filter((m) => m.state === 'active');
+  const totalInr = active.reduce((sum, m) => sum + m.shareInr, 0);
+  const cartValueInr = active.reduce((sum, m) => sum + m.cartValueInr, 0);
+  const threshold = group.freeDeliveryThresholdInr ?? cartValueInr;
 
   return {
     id: group._id.toString(),
@@ -198,16 +217,25 @@ export function toGroupDto(group: Group, authorsById: ReadonlyMap<string, Nearby
     runId: null,
     platform: group.platform,
     status: group.status,
-    closeReason: null,
+    closeReason: group.closeReason,
     hostId: group.hostId !== null ? group.hostId.toString() : null,
     hostUpiId: group.hostUpiId,
     members: group.members.map((m) => toGroupMemberDto(m, authorsById)),
-    meetingPoint: null,
+    meetingPoint:
+      group.meetingPoint !== null
+        ? {
+            label: group.meetingPoint.label,
+            note: group.meetingPoint.note,
+            setBy: group.meetingPoint.setBy.toString(),
+            setAt: group.meetingPoint.setAt.toISOString(),
+          }
+        : null,
     freeDeliveryThresholdInr: group.freeDeliveryThresholdInr,
     totalInr,
-    hostNeededSince: group.hostNeededSince !== null ? group.hostNeededSince.toISOString() : null,
-    orderPlacedAt: null,
-    findMoreIntentId: group.findMoreIntentId !== null ? group.findMoreIntentId.toString() : null,
+    cartValueInr,
+    remainingGapInr: Math.max(0, threshold - cartValueInr),
+    hostNeededSince: isoOrNull(group.hostNeededSince),
+    orderPlacedAt: isoOrNull(group.orderPlacedAt),
     closedAt: null,
     createdAt: group.createdAt.toISOString(),
   };

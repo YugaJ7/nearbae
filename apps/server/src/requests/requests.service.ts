@@ -145,7 +145,7 @@ export class RequestsService {
     }
     let receiver = target;
     if (route.kind === 'host') {
-      receiver = await this.hostIntent(route.hostId, route.groupId, now);
+      receiver = await this.hostReceiver(route.hostId, route.groupId, target, now);
     } else if (route.groupId !== null) {
       await this.assertRoom(route.groupId);
     }
@@ -297,18 +297,22 @@ export class RequestsService {
     return (await this.groups.exists({ _id: groupId, hostId: user._id }).exec()) !== null;
   }
 
-  /** A hosted group's requests go to the host's live intent in that group. */
-  private async hostIntent(
+  /**
+   * A hosted group's requests go to the host. When the host's own search has ended, another
+   * member's find-more search (`target`) still advertises the group (ADR 0034 #9): the request is
+   * tied to that search and the host decides.
+   */
+  private async hostReceiver(
     hostId: Types.ObjectId,
     groupId: Types.ObjectId,
+    target: Intent,
     now: Date,
   ): Promise<Intent> {
     const intent = await this.intents
       .findOne({ userId: hostId, groupId, status: 'active', expiresAt: { $gt: now } })
       .lean<Intent>()
       .exec();
-    if (intent === null) throw targetNotAvailable();
-    return intent;
+    return intent ?? { ...target, userId: hostId };
   }
 
   private async assertRoom(groupId: Types.ObjectId): Promise<void> {
@@ -376,7 +380,13 @@ export class RequestsService {
           now,
           session,
         );
-        outcome = { request, group: change.group, endedIntents: change.endedIntents, cancelled };
+        outcome = {
+          request,
+          group: change.group,
+          membership: { kind: 'joined', joinerId: user._id },
+          endedIntents: change.endedIntents,
+          cancelled,
+        };
       });
     } catch (error: unknown) {
       if (error instanceof HostAssignedError) return { kind: 'hosted', hostId: error.hostId };
