@@ -120,7 +120,7 @@ export function decideBecomeHost(
 }
 
 /**
- * Any active member sets the text-only meeting point in `open` or `ordered`. Re-sending the same
+ * Any active member sets the text-only meeting point in every live status. Re-sending the same
  * label and note is a no-op (no write, no event, no system message).
  */
 export function decideSetMeetingPoint(
@@ -130,7 +130,7 @@ export function decideSetMeetingPoint(
   now: Date,
 ): GroupWrite | null {
   requireActiveMember(group, userId);
-  requireStatus(group, ['open', 'ordered']);
+  requireStatus(group, ['host_needed', 'open', 'ordered']);
   const label = input.label.trim();
   const trimmedNote = input.note?.trim() ?? '';
   const note = trimmedNote.length > 0 ? trimmedNote : null;
@@ -142,11 +142,11 @@ export function decideSetMeetingPoint(
   };
 }
 
-/** `PUT …/members/me/items`: the write, and whether the share change reset a payment. */
+/** `PUT …/members/me/items`: the write, and whether a share the others already saw changed. */
 export interface MyItemsDecision {
   readonly write: GroupWrite;
-  /** The share changed while the payment was `sent` / `cash_proposed` / `confirmed` / `cash_agreed`. */
-  readonly paymentReset: boolean;
+  /** A share that was already set changed (never the first entry): post `share_changed`. */
+  readonly shareChanged: boolean;
 }
 
 /**
@@ -185,7 +185,7 @@ export function decideSetMyItems(
       update: { $set: memberPaths(activeIndex(group, userId), fields) },
       change: { kind: 'items_changed', actorId: userId },
     },
-    paymentReset,
+    shareChanged: me.shareInr > 0 && nextShare !== me.shareInr,
   };
 }
 

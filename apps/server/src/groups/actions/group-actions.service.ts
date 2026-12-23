@@ -19,6 +19,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from '../group.schema';
+import { hasPaidHost } from '../lifecycle/decisions';
 import { GroupTimers } from '../lifecycle/group-timers';
 import {
   confirmPayment,
@@ -90,13 +91,13 @@ export class GroupActionsService {
       amountInr: item.amountInr ?? null,
     }));
     // The mutator may re-decide on a race; the last decision is the one that was written.
-    const outcome: { paymentReset: boolean } = { paymentReset: false };
+    const outcome: { shareChanged: boolean } = { shareChanged: false };
     const { group } = await this.mutator.mutate(groupId, user._id, (g) => {
       const decision = decideSetMyItems(g, user._id, items, dto.shareInr);
-      outcome.paymentReset = decision.paymentReset;
+      outcome.shareChanged = decision.shareChanged;
       return decision.write;
     });
-    if (outcome.paymentReset) {
+    if (outcome.shareChanged) {
       await this.messages.post(groupId, 'share_changed', { name: firstNameOf(user.name) });
     }
     return group;
@@ -203,7 +204,13 @@ export class GroupActionsService {
     const { group, changed } = await this.mutator.mutate(groupId, user._id, (g) =>
       decideMarkItemUnavailable(g, user._id, targetId),
     );
-    if (changed) await this.messages.postWithMemberName(groupId, 'item_unavailable', targetId);
+    if (changed) {
+      await this.messages.postWithMemberName(groupId, 'item_unavailable', targetId);
+      const target = activeMembers(group).find((m) => m.userId.equals(targetId));
+      if (target !== undefined && hasPaidHost(target)) {
+        await this.messages.postWithMemberName(groupId, 'refund_item_unavailable', targetId);
+      }
+    }
     return group;
   }
 

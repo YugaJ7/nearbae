@@ -71,6 +71,15 @@ describe('copy.en', () => {
     expect(copy.notif_message_body('Kunal Roy', 'At the gate')).toBe('Kunal: At the gate');
   });
 
+  it('lists every refund with its amount', () => {
+    expect(
+      copy.notif_refund_due_body([
+        { name: 'Riya Shah', amountInr: 90 },
+        { name: undefined, amountInr: 1200 },
+      ]),
+    ).toBe('Outside the app, please refund Riya ₹90, Someone ₹1,200');
+  });
+
   it('clips rendered notification bodies to 200 characters and chat previews to 100', () => {
     const longPlatform = 'x'.repeat(210) as unknown as Platform;
     const together = copy.notif_request_incoming_together_body('Asha', longPlatform);

@@ -79,6 +79,12 @@ function setup(group: Group, afterWrite: Group = group) {
       return Promise.resolve({});
     }),
   };
+  const refundReminders = {
+    remindHost: jest.fn(() => {
+      events.push('refund push');
+      return Promise.resolve();
+    }),
+  };
 
   const service = new GroupLifecycleService(
     connection as never,
@@ -91,6 +97,7 @@ function setup(group: Group, afterWrite: Group = group) {
     timers as never,
     intentEvents as never,
     systemMessages as never,
+    refundReminders as never,
   );
   return {
     service,
@@ -107,6 +114,7 @@ function setup(group: Group, afterWrite: Group = group) {
     timers,
     intentEvents,
     systemMessages,
+    refundReminders,
   };
 }
 
@@ -173,7 +181,7 @@ describe('GroupLifecycleService', () => {
     }
 
     it('host leaves: one transaction (group, activeGroupId, intents), then events, timer and system messages', async () => {
-      const { host, group, afterHostLeft } = openGroupOfThree(['sent', 'confirmed']);
+      const { host, joiners, group, afterHostLeft } = openGroupOfThree(['sent', 'confirmed']);
       const ctx = setup(group, afterHostLeft);
 
       const res = await ctx.service.leaveGroup(makeUser(host.userId, group._id), group._id, NOW);
@@ -207,7 +215,16 @@ describe('GroupLifecycleService', () => {
         'leaveGroupRoom',
         'system:member_left',
         'system:refund_reminder',
+        'refund push',
       ]);
+      expect(ctx.refundReminders.remindHost).toHaveBeenCalledWith(
+        group._id,
+        {
+          hostId: host.userId,
+          payers: joiners.map((j) => ({ userId: j.userId, amountInr: j.shareInr })),
+        },
+        false,
+      );
       expect(ctx.mutator.publish).toHaveBeenCalledWith(afterHostLeft, {
         kind: 'host_needed',
         actorId: host.userId,
@@ -240,6 +257,28 @@ describe('GroupLifecycleService', () => {
       expect(ctx.systemMessages.post).toHaveBeenCalledWith(group._id, 'member_left', {
         name: 'Test',
       });
+      expect(ctx.refundReminders.remindHost).not.toHaveBeenCalled();
+    });
+
+    it('a joiner who paid leaves: refund_due in the chat and a push to the host', async () => {
+      const { host, joiners, group } = openGroupOfThree(['confirmed', 'pending']);
+      const leaver = joiners[0];
+      if (leaver === undefined) throw new Error('fixture');
+      const ctx = setup(group, { ...group, activeCount: 2, version: 6 });
+
+      await ctx.service.leaveGroup(makeUser(leaver.userId, group._id), group._id, NOW);
+
+      expect(ctx.systemMessages.post).toHaveBeenNthCalledWith(2, group._id, 'refund_due', {
+        name: 'Test',
+      });
+      expect(ctx.refundReminders.remindHost).toHaveBeenCalledWith(
+        group._id,
+        {
+          hostId: host.userId,
+          payers: [{ userId: leaver.userId, amountInr: leaver.shareInr }],
+        },
+        true,
+      );
     });
 
     it('a joiner leaves an open group of three: member_left, no host-dropout timer', async () => {
@@ -290,7 +329,7 @@ describe('GroupLifecycleService', () => {
       expect(ctx.endSession).toHaveBeenCalledTimes(1);
     });
 
-    it('the host leaving with exactly one joiner closes the group (not_enough_members)', async () => {
+    it('the last joiner leaving after paying closes the group and still reminds the host', async () => {
       const host = hostMember();
       const joiner = memberFixture({ payment: paymentFixture({ status: 'confirmed' }) });
       const group = groupFixture({
@@ -308,7 +347,7 @@ describe('GroupLifecycleService', () => {
         endedIntents: [],
       });
 
-      const res = await ctx.service.leaveGroup(makeUser(host.userId, group._id), group._id, NOW);
+      const res = await ctx.service.leaveGroup(makeUser(joiner.userId, group._id), group._id, NOW);
 
       expect(res).toBe(closed);
       expect(ctx.closer.close).toHaveBeenCalledWith(
@@ -321,6 +360,14 @@ describe('GroupLifecycleService', () => {
       expect(ctx.users.updateOne).not.toHaveBeenCalled();
       expect(ctx.mutator.publish).not.toHaveBeenCalled();
       expect(ctx.systemMessages.post).not.toHaveBeenCalled();
+      expect(ctx.refundReminders.remindHost).toHaveBeenCalledWith(
+        group._id,
+        {
+          hostId: host.userId,
+          payers: [{ userId: joiner.userId, amountInr: joiner.shareInr }],
+        },
+        false,
+      );
     });
 
     it('throws SERVICE_UNAVAILABLE when the close loses the race 3 times', async () => {

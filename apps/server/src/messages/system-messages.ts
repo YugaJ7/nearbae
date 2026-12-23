@@ -20,6 +20,8 @@ export type SystemMessageKey =
   | 'share_changed'
   | 'item_unavailable'
   | 'refund_reminder'
+  | 'refund_due'
+  | 'refund_item_unavailable'
   | (string & {});
 
 /**

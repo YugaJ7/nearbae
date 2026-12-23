@@ -14,8 +14,9 @@ import { GroupCloser } from '../close/group-closer';
 import type { GroupChange } from '../events/group-events.port';
 import { GroupMutator } from '../group-mutator';
 import { GROUP_MODEL, type Group } from '../group.schema';
-import { decideLeave, type LeaveDecision } from './decisions';
+import { decideLeave, type LeaveDecision, type RefundsDue } from './decisions';
 import { GroupTimers } from './group-timers';
+import { RefundReminders } from './refund-reminders';
 
 const MAX_ATTEMPTS = 3;
 
@@ -24,7 +25,8 @@ interface LeftGroup {
   readonly kind: 'left';
   readonly group: Group;
   readonly change: GroupChange;
-  readonly refundReminder: boolean;
+  readonly wasHost: boolean;
+  readonly refundsDue: RefundsDue | null;
   /** The leaver's intents for this group, ended in the same transaction (pre-update snapshots). */
   readonly endedIntents: readonly Intent[];
 }
@@ -62,13 +64,14 @@ export class GroupLifecycleService {
     private readonly timers: GroupTimers,
     @Inject(INTENT_EVENTS) private readonly intentEvents: IntentEventsPort,
     private readonly systemMessages: SystemMessages,
+    private readonly refundReminders: RefundReminders,
   ) {}
 
   /**
    * `POST /v1/groups/:groupId/leave` (state-machines §3). One transaction writes the group
    * (version-guarded), frees the leaver's `activeGroupId` and ends their intents for this group;
    * `group.updated`, pushes, the host-dropout timer and system messages follow the commit. When
-   * fewer than 2 members would remain, the close procedure runs instead (`not_enough_members`).
+   * the last joiner leaves the host alone, the close procedure runs instead (`not_enough_members`).
    */
   async leaveGroup(user: User, groupId: Types.ObjectId, now: Date = new Date()): Promise<Group> {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
@@ -90,6 +93,9 @@ export class GroupLifecycleService {
           { groupId: groupId.toHexString(), closed: true },
           'Member left and closed group',
         );
+        if (outcome.refundsDue !== null) {
+          await this.refundReminders.remindHost(groupId, outcome.refundsDue, false);
+        }
         return closed.group;
       }
     }
@@ -164,7 +170,8 @@ export class GroupLifecycleService {
       kind: 'left',
       group,
       change: decision.write.change,
-      refundReminder: decision.refundReminder,
+      wasHost: decision.wasHost,
+      refundsDue: decision.refundsDue,
       endedIntents,
     };
   }
@@ -185,7 +192,10 @@ export class GroupLifecycleService {
 
     const name = firstNameOf(user.name);
     await this.postSystem(groupId, 'member_left', { name });
-    if (left.refundReminder) await this.postSystem(groupId, 'refund_reminder', { name });
+    if (left.refundsDue !== null) {
+      await this.postSystem(groupId, left.wasHost ? 'refund_reminder' : 'refund_due', { name });
+      await this.refundReminders.remindHost(groupId, left.refundsDue, !left.wasHost);
+    }
     this.logger.log({ groupId: gid, closed: false }, 'Member left group');
   }
 

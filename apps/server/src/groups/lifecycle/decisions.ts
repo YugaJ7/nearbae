@@ -16,13 +16,24 @@ import {
   type PaymentStatus,
 } from '../group.schema';
 
+/** UPI money a (former) host holds for someone who will not be served by them any more. */
+export interface RefundsDue {
+  readonly hostId: Types.ObjectId;
+  readonly payers: readonly { readonly userId: Types.ObjectId; readonly amountInr: number }[];
+}
+
 export type LeaveDecision =
-  | { readonly kind: 'close'; readonly version: number }
+  | {
+      readonly kind: 'close';
+      readonly version: number;
+      readonly refundsDue: RefundsDue | null;
+    }
   | {
       readonly kind: 'mutate';
       readonly write: GroupWrite;
-      /** The host left after a joiner had paid or agreed cash with them: post `refund_reminder`. */
-      readonly refundReminder: boolean;
+      /** Whether the leaver was the host. */
+      readonly wasHost: boolean;
+      readonly refundsDue: RefundsDue | null;
     };
 
 /** Payments made to or agreed with the host; they never carry over to another host (§4). */
@@ -32,8 +43,23 @@ const WITH_DEPARTED_HOST: readonly PaymentStatus[] = [
   'confirmed',
   'cash_agreed',
 ];
-/** Money (or the cash promise) already with the departed host: a refund is due outside the app. */
-const PAID_TO_HOST: readonly PaymentStatus[] = ['sent', 'confirmed', 'cash_agreed'];
+/** UPI money the host already has. Agreed cash changes hands at the handover, so it is not here. */
+const MONEY_WITH_HOST: readonly PaymentStatus[] = ['sent', 'confirmed'];
+
+/** Whether the member's UPI payment has already gone to the host. */
+export function hasPaidHost(member: GroupMemberDoc): boolean {
+  return MONEY_WITH_HOST.includes(member.payment.status);
+}
+
+function refundsFor(
+  hostId: Types.ObjectId | null,
+  members: readonly GroupMemberDoc[],
+): RefundsDue | null {
+  const payers = members
+    .filter(hasPaidHost)
+    .map((m) => ({ userId: m.userId, amountInr: m.shareInr }));
+  return hostId === null || payers.length === 0 ? null : { hostId, payers };
+}
 
 /** Spread over the old payment: resets it but keeps the host reminder throttle `lastRemindedAt`. */
 const PENDING_PAYMENT = {
@@ -45,11 +71,11 @@ const PENDING_PAYMENT = {
 
 /**
  * Pure decision for `POST /v1/groups/:groupId/leave` (ADR 0034 #11, state-machines §3, §4).
- * Throws `LEAVE_NOT_ALLOWED` once `ordered`. If fewer than 2 active members remain, returns
- * `close` so the caller delegates to `GroupCloser.close(..., 'not_enough_members')` (this includes
- * the host leaving with exactly 1 joiner). If the host leaves with >= 2 remaining, the group goes
- * to `host_needed` and every joiner payment that is `sent`, `cash_proposed`, `confirmed` or
- * `cash_agreed` goes back to `pending`.
+ * Throws `LEAVE_NOT_ALLOWED` once `ordered`. If the host leaves and anyone remains (even 1 joiner),
+ * the group goes to `host_needed`, so they can take over or find more people, and every joiner
+ * payment that is `sent`, `cash_proposed`, `confirmed` or `cash_agreed` goes back to `pending`.
+ * Otherwise, when fewer than 2 active members would remain, returns `close` so the caller delegates
+ * to `GroupCloser.close(..., 'not_enough_members')`. `refundsDue` lists who the host must refund.
  */
 export function decideLeave(group: Group, me: GroupMemberDoc, now: Date): LeaveDecision {
   if (group.status === 'ordered') {
@@ -64,11 +90,13 @@ export function decideLeave(group: Group, me: GroupMemberDoc, now: Date): LeaveD
   }
 
   const remaining = activeMembers(group).filter((m) => !m.userId.equals(me.userId));
-  if (remaining.length < 2) {
-    return { kind: 'close', version: group.version };
+  const wasHost = me.role === 'host' || (group.hostId !== null && group.hostId.equals(me.userId));
+  const refundsDue = wasHost ? refundsFor(me.userId, remaining) : refundsFor(group.hostId, [me]);
+  const minRemaining = wasHost ? 1 : 2;
+  if (remaining.length < minRemaining) {
+    return { kind: 'close', version: group.version, refundsDue };
   }
 
-  const wasHost = me.role === 'host' || (group.hostId !== null && group.hostId.equals(me.userId));
   const nextMembers: GroupMemberDoc[] = group.members.map((member) => {
     if (member.state === 'active' && member.userId.equals(me.userId)) {
       return { ...member, state: 'left', leftAt: now };
@@ -100,7 +128,8 @@ export function decideLeave(group: Group, me: GroupMemberDoc, now: Date): LeaveD
         },
         change: { kind: 'host_needed', actorId: me.userId, targetId: me.userId },
       },
-      refundReminder: remaining.some((m) => PAID_TO_HOST.includes(m.payment.status)),
+      wasHost,
+      refundsDue,
     };
   }
 
@@ -115,7 +144,8 @@ export function decideLeave(group: Group, me: GroupMemberDoc, now: Date): LeaveD
       },
       change: { kind: 'member_left', actorId: me.userId, targetId: me.userId },
     },
-    refundReminder: false,
+    wasHost,
+    refundsDue,
   };
 }
 

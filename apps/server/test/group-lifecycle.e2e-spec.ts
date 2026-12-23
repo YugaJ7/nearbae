@@ -274,6 +274,62 @@ describe('/v1/groups lifecycle (e2e)', () => {
     ]);
   });
 
+  it('a joiner who paid leaves -> the chat reminds the host to refund them', async () => {
+    const { groupId, joiner } = await formOpenThreeMemberGroup();
+
+    await auth(request(server).post(`/v1/groups/${groupId}/leave`), joiner.token).expect(200);
+
+    expect(await systemMessagesOf(groupId)).toEqual([
+      ['group_created', null],
+      ['member_left', { name: 'Joiner' }],
+      ['refund_due', { name: 'Joiner' }],
+    ]);
+  });
+
+  it('host leaves with 1 joiner -> host_needed; the joiner can set the place, take over and find more', async () => {
+    const { groupId, host, joiner } = await formTwoMemberGroup();
+    await auth(request(server).post(`/v1/groups/${groupId}/host`), host.token).expect(200);
+
+    const left = (
+      await auth(request(server).post(`/v1/groups/${groupId}/leave`), host.token).expect(200)
+    ).body as GroupDto;
+    expect(left.status).toBe('host_needed');
+
+    await auth(request(server).patch(`/v1/groups/${groupId}/meeting-point`), joiner.token)
+      .send({ label: 'Main gate' })
+      .expect(200);
+    const taken = (
+      await auth(request(server).post(`/v1/groups/${groupId}/host`), joiner.token).expect(200)
+    ).body as GroupDto;
+    expect(taken).toMatchObject({ status: 'open', hostId: joiner.userId });
+
+    // One person cannot order alone.
+    const alone = await auth(
+      request(server).post(`/v1/groups/${groupId}/order-placed`),
+      joiner.token,
+    ).expect(409);
+    expect((alone.body as { error: { code: string } }).error.code).toBe('NOT_ENOUGH_MEMBERS');
+
+    // Someone new can join the group that is down to one person.
+    const third = await createOnboardedUser('Third');
+    await postIntent(third.token, NEAR_30M);
+    const live = await intents
+      .findOne({ userId: joiner.userId, groupId, status: 'active' })
+      .lean<Intent>()
+      .exec();
+    if (live === null) throw new Error('the joiner should still be searching');
+    const sent = (
+      await auth(request(server).post('/v1/requests'), third.token)
+        .send({ toIntentId: live._id.toHexString() })
+        .expect(201)
+    ).body as RequestDto;
+    const accepted = (
+      await auth(request(server).post(`/v1/requests/${sent.id}/accept`), joiner.token).expect(200)
+    ).body as RequestAcceptedDto;
+    expect(accepted.group.id).toBe(groupId);
+    expect(accepted.group.members.filter((m) => m.state === 'active')).toHaveLength(2);
+  });
+
   it('member closes host_needed group -> 204, then GET returns 404', async () => {
     const { groupId, joiner, host } = await formTwoMemberGroup();
 

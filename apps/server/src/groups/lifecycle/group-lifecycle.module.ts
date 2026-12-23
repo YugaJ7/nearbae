@@ -10,6 +10,7 @@ import { FindMoreService } from './find-more.service';
 import { GroupLifecycleController } from './group-lifecycle.controller';
 import { GroupLifecycleService } from './group-lifecycle.service';
 import { GroupTimersModule } from './group-timers.module';
+import { RefundReminders } from './refund-reminders';
 
 /**
  * Group lifecycle: leave, close, find more (Phase 6, ADR 0034). The hostless and delivery-reminder
@@ -21,6 +22,7 @@ import { GroupTimersModule } from './group-timers.module';
   providers: [
     GroupLifecycleService,
     FindMoreService,
+    RefundReminders,
     LocationFuzzer,
     {
       provide: INTENT_LOCATION_FUZZ_M,

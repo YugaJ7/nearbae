@@ -74,19 +74,70 @@ describe('decideLeave', () => {
     expect(decideLeave({ ...group, version: 4 }, joiner, NOW)).toEqual({
       kind: 'close',
       version: 4,
+      refundsDue: null,
     });
   });
 
-  it('returns close when the host leaves with exactly one joiner (not_enough_members)', () => {
-    const { host, group } = openGroup([
-      memberFixture({ payment: paymentFixture({ status: 'confirmed' }) }),
-    ]);
+  it('the host leaving with exactly one joiner keeps the group alive in host_needed', () => {
+    const joiner = memberFixture({
+      shareInr: 90,
+      payment: paymentFixture({ status: 'confirmed' }),
+    });
+    const { host, group } = openGroup([joiner]);
+
+    const decision = mutateOf(decideLeave(group, host, NOW));
+
+    expect(decision.write.update.$set).toMatchObject({ status: 'host_needed', activeCount: 1 });
+    expect(membersOf(decision)[1]?.payment.status).toBe('pending');
+    expect(decision.refundsDue).toEqual({
+      hostId: host.userId,
+      payers: [{ userId: joiner.userId, amountInr: 90 }],
+    });
+  });
+
+  it('a host who is alone in the group closes it by leaving', () => {
+    const { host, group } = openGroup([]);
 
     expect(decideLeave({ ...group, version: 7 }, host, NOW)).toEqual({
       kind: 'close',
       version: 7,
+      refundsDue: null,
     });
   });
+
+  it.each(['sent', 'confirmed'] as const)(
+    'a joiner whose UPI payment was %s leaves: the host owes them a refund',
+    (status) => {
+      const payer = memberFixture({ shareInr: 120, payment: paymentFixture({ status }) });
+      const refundsDue = (group: Group) => ({
+        hostId: group.hostId,
+        payers: [{ userId: payer.userId, amountInr: 120 }],
+      });
+
+      const { group: three } = openGroup([payer, memberFixture()]);
+      expect(mutateOf(decideLeave(three, payer, NOW))).toMatchObject({
+        wasHost: false,
+        refundsDue: refundsDue(three),
+      });
+
+      // The same leave closes a group of two, and the refund is still due.
+      const { group: two } = openGroup([payer]);
+      expect(decideLeave(two, payer, NOW)).toMatchObject({
+        kind: 'close',
+        refundsDue: refundsDue(two),
+      });
+    },
+  );
+
+  it.each(['pending', 'cash_proposed', 'cash_agreed'] as const)(
+    'a joiner with a %s payment leaves: nothing to refund',
+    (status) => {
+      const joiner = memberFixture({ payment: paymentFixture({ status }) });
+      const { group } = openGroup([joiner, memberFixture()]);
+
+      expect(mutateOf(decideLeave(group, joiner, NOW)).refundsDue).toBeNull();
+    },
+  );
 
   it('marks joiner left and decrements activeCount when >= 2 remain', () => {
     const j1 = memberFixture();
@@ -99,7 +150,7 @@ describe('decideLeave', () => {
       actorId: j1.userId,
       targetId: j1.userId,
     });
-    expect(decision.refundReminder).toBe(false);
+    expect(decision.refundsDue).toBeNull();
     const set = decision.write.update.$set as Record<string, unknown>;
     expect(set.activeCount).toBe(2);
     expect(set.status).toBeUndefined();
@@ -174,25 +225,25 @@ describe('decideLeave', () => {
     expect(members[2]?.payment.status).toBe('pending');
   });
 
-  it.each(['sent', 'confirmed', 'cash_agreed'] as const)(
-    'host leaves after a joiner payment was %s: refundReminder',
+  it.each(['sent', 'confirmed'] as const)(
+    'host leaves after a joiner payment was %s: a refund is due',
     (status) => {
       const { host, group } = openGroup([
         memberFixture({ payment: paymentFixture({ status }) }),
         memberFixture(),
       ]);
 
-      expect(mutateOf(decideLeave(group, host, NOW)).refundReminder).toBe(true);
+      expect(mutateOf(decideLeave(group, host, NOW)).refundsDue?.payers).toHaveLength(1);
     },
   );
 
-  it('host leaves when payments are only pending or cash_proposed: no refundReminder', () => {
+  it('host leaves when payments are only pending or cash: no refund is due', () => {
     const { host, group } = openGroup([
+      memberFixture({ payment: paymentFixture({ status: 'cash_agreed', method: 'cash' }) }),
       memberFixture({ payment: paymentFixture({ status: 'cash_proposed', method: 'cash' }) }),
-      memberFixture(),
     ]);
 
-    expect(mutateOf(decideLeave(group, host, NOW)).refundReminder).toBe(false);
+    expect(mutateOf(decideLeave(group, host, NOW)).refundsDue).toBeNull();
   });
 
   it('ignores the payments of members who already left', () => {
@@ -205,7 +256,7 @@ describe('decideLeave', () => {
 
     const decision = mutateOf(decideLeave(group, host, NOW));
 
-    expect(decision.refundReminder).toBe(false);
+    expect(decision.refundsDue).toBeNull();
     expect(membersOf(decision)[1]?.payment.status).toBe('confirmed');
   });
 });

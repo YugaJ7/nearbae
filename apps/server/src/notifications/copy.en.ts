@@ -63,6 +63,13 @@ export const copy = {
   notif_delivery_reminder_body: () => 'Has your order arrived? Tap to mark received',
   notif_payment_reminder_body: (host: string | undefined) =>
     clip(`${firstName(host)} is waiting for your payment`, MAX_BODY),
+  notif_refund_due_body: (
+    payers: readonly { readonly name: string | undefined; readonly amountInr: number }[],
+  ) =>
+    clip(
+      `Outside the app, please refund ${payers.map((p) => `${firstName(p.name)} ${inr(p.amountInr)}`).join(', ')}`,
+      MAX_BODY,
+    ),
   notif_rate_order_body: () => 'Order complete. Rate the people you pooled with',
   notif_group_closed_body: () => 'Your order group was closed',
   notif_message_body: (name: string | undefined, message: string) =>

@@ -199,7 +199,7 @@ describe('group action decisions', () => {
   });
 
   describe('decideSetMeetingPoint', () => {
-    it('sets trimmed meetingPoint in open or ordered', () => {
+    it('sets trimmed meetingPoint for any member in every live status', () => {
       const host = memberFixture({ role: 'host' });
       const group = groupFixture({ status: 'ordered', hostId: host.userId, members: [host] });
 
@@ -211,10 +211,20 @@ describe('group action decisions', () => {
       });
       expect(write.change).toEqual({ kind: 'meeting_point', actorId: host.userId });
 
+      const hostless = memberFixture();
+      expect(
+        decideSetMeetingPoint(
+          groupFixture({ status: 'host_needed', members: [hostless, memberFixture()] }),
+          hostless.userId,
+          { label: 'Gate' },
+          NOW,
+        ),
+      ).not.toBeNull();
+
       expectAppError(
         () =>
           decideSetMeetingPoint(
-            { ...group, status: 'host_needed' },
+            { ...group, status: 'closed' },
             host.userId,
             { label: 'Gate', note: 'Guard' },
             NOW,
@@ -269,7 +279,7 @@ describe('group action decisions', () => {
       expect(updated?.shareInr).toBe(68);
       expect(updated?.itemUnavailable).toBe(false);
       expect(updated?.payment.status).toBe('pending');
-      expect(decision.paymentReset).toBe(true);
+      expect(decision.shareChanged).toBe(true);
       expect(decision.write.change).toEqual({ kind: 'items_changed', actorId: joiner.userId });
       expect(setOf(decision.write)).not.toHaveProperty('members');
     });
@@ -293,14 +303,14 @@ describe('group action decisions', () => {
         [{ name: 'Paneer', quantity: 1, amountInr: 90 }],
         undefined,
       );
-      expect(decision.paymentReset).toBe(true);
+      expect(decision.shareChanged).toBe(true);
       expect(applyWrite(group, decision.write).members[1]?.payment).toEqual(
         paymentFixture({ status: 'pending', lastRemindedAt: REMINDED_AT }),
       );
       expect(setOf(decision.write)).not.toHaveProperty(['members.1.payment.lastRemindedAt']);
     });
 
-    it('keeps the payment when only the items change (same share) and reports no reset', () => {
+    it('keeps the payment when only the items change (same share) and reports no share change', () => {
       const host = memberFixture({ role: 'host' });
       const confirmed = paymentFixture({ status: 'confirmed', method: 'upi', sentAt: NOW });
       const joiner = memberFixture({ shareInr: 40, payment: confirmed });
@@ -309,22 +319,22 @@ describe('group action decisions', () => {
       const decision = decideSetMyItems(group, joiner.userId, [
         { name: 'Whole wheat bread', quantity: 1, amountInr: 40 },
       ]);
-      expect(decision.paymentReset).toBe(false);
+      expect(decision.shareChanged).toBe(false);
       expect(applyWrite(group, decision.write).members[1]?.payment).toEqual(confirmed);
     });
 
-    it('reports no reset when the share changes on a pending or host payment', () => {
+    it('reports a changed share, but not a first entry, without touching pending or host payments', () => {
       const host = memberFixture({ role: 'host', shareInr: 10 });
       const joiner = memberFixture({ shareInr: 0 });
       const group = groupFixture({ status: 'open', hostId: host.userId, members: [host, joiner] });
       const items = [{ name: 'Chips', quantity: 1, amountInr: 20 }];
 
       const joinerDecision = decideSetMyItems(group, joiner.userId, items);
-      expect(joinerDecision.paymentReset).toBe(false);
+      expect(joinerDecision.shareChanged).toBe(false);
       expect(applyWrite(group, joinerDecision.write).members[1]?.payment.status).toBe('pending');
 
       const hostDecision = decideSetMyItems(group, host.userId, items);
-      expect(hostDecision.paymentReset).toBe(false);
+      expect(hostDecision.shareChanged).toBe(true);
       expect(applyWrite(group, hostDecision.write).members[0]?.payment.status).toBe(
         'not_applicable',
       );

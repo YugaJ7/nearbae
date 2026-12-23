@@ -462,6 +462,7 @@ describe('/v1/groups actions (e2e)', () => {
       { code: 'host_changed', params: { name: 'Host' } },
       { code: 'payment_confirmed', params: { name: 'Joiner' } },
       { code: 'item_unavailable', params: { name: 'Joiner' } },
+      { code: 'refund_item_unavailable', params: { name: 'Joiner' } },
     ]);
 
     // Invalid groupId -> 400

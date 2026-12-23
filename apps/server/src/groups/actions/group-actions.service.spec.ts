@@ -171,16 +171,30 @@ describe('GroupActionsService', () => {
   describe('setMyItems', () => {
     const confirmed = paymentFixture({ status: 'confirmed', method: 'upi', sentAt: new Date() });
 
-    it('posts share_changed when the share change reset a payment', async () => {
+    it('posts share_changed when a share that was already set changes, paid or not', async () => {
+      for (const payment of [confirmed, paymentFixture()]) {
+        const { service, mutate, messages } = setup();
+        const group = openGroup({ payment });
+        decideOn(mutate, group);
+
+        await service.setMyItems(joinerUser, group._id, {
+          items: [{ name: 'Paneer', quantity: 1, amountInr: 90 }],
+        });
+
+        expect(messages.post).toHaveBeenCalledWith(group._id, 'share_changed', { name: 'Kunal' });
+      }
+    });
+
+    it('posts nothing for the first share entry', async () => {
       const { service, mutate, messages } = setup();
-      const group = openGroup({ payment: confirmed });
+      const group = openGroup({ shareInr: 0 });
       decideOn(mutate, group);
 
       await service.setMyItems(joinerUser, group._id, {
         items: [{ name: 'Paneer', quantity: 1, amountInr: 90 }],
       });
 
-      expect(messages.post).toHaveBeenCalledWith(group._id, 'share_changed', { name: 'Kunal' });
+      expect(messages.post).not.toHaveBeenCalled();
     });
 
     it('posts nothing for an item edit with the same share', async () => {
@@ -198,7 +212,7 @@ describe('GroupActionsService', () => {
     it('follows the decision that was written when the mutator re-decides after a race', async () => {
       const { service, mutate, messages } = setup();
       const stale = openGroup({ payment: confirmed });
-      const fresh = openGroup({ payment: paymentFixture() });
+      const fresh = openGroup({ shareInr: 90 });
       mutate.mockImplementation(
         (_groupId: Types.ObjectId, _userId: Types.ObjectId, decide: GroupDecision) => {
           decide(stale, stale.members[1] as GroupMemberDoc);
@@ -349,6 +363,23 @@ describe('GroupActionsService', () => {
       await service.markItemUnavailable(hostUser, group._id, joinerId);
       expect(messages.postWithMemberName).toHaveBeenCalledTimes(1);
     });
+
+    it.each(['sent', 'confirmed'] as const)(
+      'also reminds the host about the refund when the payment was %s',
+      async (status) => {
+        const { service, mutate, messages } = setup();
+        const group = openGroup({ payment: paymentFixture({ status, method: 'upi' }) });
+        decideOn(mutate, group);
+
+        await service.markItemUnavailable(hostUser, group._id, joinerId);
+
+        expect(messages.postWithMemberName).toHaveBeenLastCalledWith(
+          group._id,
+          'refund_item_unavailable',
+          joinerId,
+        );
+      },
+    );
   });
 
   describe('markOrderPlaced', () => {
