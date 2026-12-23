@@ -185,7 +185,10 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.signIn,
         builder: (context, state) => BlocProvider<SignInCubit>(
-          create: (_) => SignInCubit(authRepository),
+          create: (_) => SignInCubit(
+            authRepository,
+            onSignedIn: () => sessionBloc.add(const SessionRetryRequested()),
+          ),
           child: BlocBuilder<SignInCubit, SignInState>(
             builder: (context, signInState) {
               return BlocBuilder<SessionBloc, SessionState>(

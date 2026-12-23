@@ -29,9 +29,13 @@ final class SignInState {
 
 /// Manages the Google sign-in action triggered from `SignInPage`.
 final class SignInCubit extends Cubit<SignInState> {
-  new(this._authRepository) : super(const SignInState());
+  new(this._authRepository, {this.onSignedIn}) : super(const SignInState());
 
   final AuthRepository _authRepository;
+
+  /// Called after each successful sign-in, even when the account is the one
+  /// that was already signed in (no account change is emitted then).
+  final void Function()? onSignedIn;
 
   /// Starts Google sign-in, ignoring duplicate taps while busy.
   ///
@@ -42,6 +46,7 @@ final class SignInCubit extends Cubit<SignInState> {
     final result = await _authRepository.signInWithGoogle();
     switch (result) {
       case Ok<void, AppFailure>():
+        onSignedIn?.call();
         emit(const SignInState());
       case Err<void, AppFailure>(:final error):
         if (error == const AuthFailure(AuthFailureReason.cancelled)) {

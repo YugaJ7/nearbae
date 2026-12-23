@@ -82,11 +82,16 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     SessionRetryRequested event,
     Emitter<SessionState> emit,
   ) async {
-    if (_authRepository.currentAccount == null) {
+    final account = _authRepository.currentAccount;
+    if (account == null) {
       _keepFailedOnSignOut = false;
       emit(const SessionSignedOut());
       return;
     }
+
+    // Only a failed start of this same account needs a retry: any other
+    // sign-in arrives as a SessionAccountChanged.
+    if (state is! SessionFailed || _sessionUid != account.uid) return;
 
     _keepFailedOnSignOut = false;
     await _startSession(emit);
@@ -94,7 +99,10 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
   Future<void> _startSession(Emitter<SessionState> emit) async {
     emit(const SessionStarting());
+    final uid = _sessionUid;
     final result = await _sessionRepository.startSession();
+    // Signed out or switched account meanwhile: this result is stale.
+    if (_sessionUid != uid) return;
     switch (result) {
       case Ok<SessionStart, AppFailure>(:final value):
         emit(SessionReady(user: value.user, onboarding: value.onboarding));

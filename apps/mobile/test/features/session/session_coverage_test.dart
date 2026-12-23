@@ -18,12 +18,6 @@ class _MockAuthRepository extends Mock implements AuthRepository;
 
 class _MockSessionRepository extends Mock implements SessionRepository;
 
-const _account = AuthAccount(
-  uid: 'uid-1',
-  email: 'aditi@example.com',
-  emailVerified: true,
-);
-
 const _user = SessionUser(
   id: 'u1',
   email: 'aditi@example.com',
@@ -237,29 +231,6 @@ void main() {
       seed: () => const SessionFailed(_failure),
       act: (bloc) => bloc.add(const SessionRetryRequested()),
       expect: () => [const SessionSignedOut()],
-    );
-
-    blocTest<SessionBloc, SessionState>(
-      'retries startSession on SessionRetryRequested when signed in',
-      setUp: () {
-        when(() => authRepo.currentAccount).thenReturn(_account);
-        when(() => sessionRepo.startSession()).thenAnswer(
-          (_) async => const Ok(
-            SessionStart(
-              user: _user,
-              onboarding: _onboardingDone,
-              isNewUser: false,
-            ),
-          ),
-        );
-      },
-      build: buildBloc,
-      seed: () => const SessionFailed(_failure),
-      act: (bloc) => bloc.add(const SessionRetryRequested()),
-      expect: () => [
-        const SessionStarting(),
-        const SessionReady(user: _user, onboarding: _onboardingDone),
-      ],
     );
 
     blocTest<SessionBloc, SessionState>(

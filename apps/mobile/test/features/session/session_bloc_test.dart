@@ -401,4 +401,93 @@ void main() {
       verifyNever(() => sessionRepo.fetchMe());
     },
   );
+
+  group('signing in again after a failed start', () {
+    late List<Result<SessionStart, AppFailure>> results;
+
+    setUp(() {
+      results = [
+        const Err(NetworkFailure()),
+        const Ok(
+          SessionStart(
+            user: _user,
+            onboarding: _onboardingDone,
+            isNewUser: false,
+          ),
+        ),
+      ];
+      when(() => authRepo.currentAccount).thenReturn(_account);
+      when(() => sessionRepo.startSession())
+          .thenAnswer((_) async => results.removeAt(0));
+    });
+
+    Future<void> failFirstStart(SessionBloc bloc) async {
+      bloc.add(const SessionStarted());
+      await Future<void>.delayed(Duration.zero);
+      accountController.add(_account);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    blocTest<SessionBloc, SessionState>(
+      'starts the session although the account did not change',
+      build: buildBloc,
+      act: (bloc) async {
+        await failFirstStart(bloc);
+        bloc.add(const SessionRetryRequested());
+      },
+      expect: () => [
+        const SessionStarting(),
+        const SessionFailed(NetworkFailure()),
+        const SessionStarting(),
+        const SessionReady(user: _user, onboarding: _onboardingDone),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'leaves a different account to its own account change',
+      build: buildBloc,
+      act: (bloc) async {
+        await failFirstStart(bloc);
+        when(() => authRepo.currentAccount)
+            .thenReturn(const AuthAccount(uid: 'uid-2', emailVerified: true));
+        bloc.add(const SessionRetryRequested());
+      },
+      expect: () => [
+        const SessionStarting(),
+        const SessionFailed(NetworkFailure()),
+      ],
+    );
+
+    blocTest<SessionBloc, SessionState>(
+      'drops a late retry result after signing out',
+      build: buildBloc,
+      act: (bloc) async {
+        await failFirstStart(bloc);
+        final pending = Completer<Result<SessionStart, AppFailure>>();
+        when(() => sessionRepo.startSession())
+            .thenAnswer((_) => pending.future);
+        bloc.add(const SessionRetryRequested());
+        await Future<void>.delayed(Duration.zero);
+        accountController.add(null);
+        await Future<void>.delayed(Duration.zero);
+        pending.complete(results.last);
+      },
+      expect: () => [
+        const SessionStarting(),
+        const SessionFailed(NetworkFailure()),
+        const SessionStarting(),
+        const SessionSignedOut(),
+      ],
+    );
+  });
+
+  blocTest<SessionBloc, SessionState>(
+    'SessionRetryRequested does not restart a ready session',
+    setUp: () => when(() => authRepo.currentAccount).thenReturn(_account),
+    build: buildBloc,
+    seed: () => const SessionReady(user: _user, onboarding: _onboardingDone),
+    act: (bloc) => bloc.add(const SessionRetryRequested()),
+    expect: () => const <SessionState>[],
+    verify: (_) => verifyNever(() => sessionRepo.startSession()),
+  );
 }
