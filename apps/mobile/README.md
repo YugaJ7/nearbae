@@ -64,6 +64,7 @@ Or from the repo root: `melos run codegen`.
 - Android reads git-ignored `android/app/google-services.json` (never committed; decoded from `GOOGLE_SERVICES_JSON_BASE64` in CI).
 - `initFirebase()` (`lib/core/observability/firebase_bootstrap.dart`) activates App Check (`AndroidDebugProvider` in debug, `AndroidPlayIntegrityProvider` in profile/release) and disables Crashlytics and Analytics collection in debug mode (`!kDebugMode`).
 - **App Check debug token (debug builds only):** on first run, find the token in logcat by searching for `Firebase App Check debug token:`. Register it in Firebase Console → **App Check** → **Manage debug tokens** (one named token per developer device, ADR 0025). Never commit debug tokens.
+- **Sideloaded release APKs:** App Check rejects them by default ("We couldn't verify this copy of the app"). In Firebase Console → **App Check** → **Apps** → `com.nearbae.app` → **Play Integrity**, register the SHA-256 of the certificate that signed the APK (without `android/key.properties` that is this machine's debug key) and, until the app is on Play, turn off the `PLAY_RECOGNIZED` requirement and require **device integrity**. Restore `PLAY_RECOGNIZED` before the public launch.
 
 ## Auth & onboarding flow (Phase 2)
 

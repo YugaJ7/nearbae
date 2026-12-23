@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/network/failure_mapper.dart';
+import 'package:nearbae/core/network/interceptors.dart';
 import 'package:nearbae/features/profile/domain/profile_draft.dart';
 import 'package:nearbae/features/session/data/session_mapper.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
@@ -22,7 +23,11 @@ final class ApiSessionRepository implements SessionRepository {
   @override
   Future<Result<SessionStart, AppFailure>> startSession() async {
     try {
-      final response = await _authClient.createSession();
+      // Get-or-create on the server, so repeating it is safe. It is often the
+      // first call after a cold start, which outlasts one request timeout.
+      final response = await _authClient.createSession(
+        options: RetryInterceptor.repeatable(),
+      );
       return Ok(response.toDomain());
     } on DioException catch (e) {
       return Err(mapDioException(e));

@@ -72,8 +72,9 @@ class ServerStatusInterceptor extends Interceptor {
 /// for up to [maxElapsed] (~60 s covers a Render cold start, ADR 0009).
 ///
 /// Only safe requests are retried: GET/HEAD/OPTIONS, or any request that
-/// carries an `Idempotency-Key` header. PUT/DELETE need the key too: e.g. a
-/// timed-out `DELETE /v1/me` may already have succeeded. 4xx is never retried.
+/// carries an `Idempotency-Key` header or is marked [repeatable]. PUT/DELETE
+/// need one of these too: e.g. a timed-out `DELETE /v1/me` may already have
+/// succeeded. 4xx is never retried.
 class RetryInterceptor extends Interceptor {
   new({
     required this.dio,
@@ -97,7 +98,12 @@ class RetryInterceptor extends Interceptor {
   static const String _attemptKey = 'nb.retry.attempt';
   static const String _startedKey = 'nb.retry.started';
   static const String idempotencyHeader = 'Idempotency-Key';
+  static const String _repeatableKey = 'nb.retry.repeatable';
   static const Set<String> _safeMethods = {'GET', 'HEAD', 'OPTIONS'};
+
+  /// Options for a write the server treats as idempotent without a key
+  /// (e.g. get-or-create `POST /v1/auth/session`), so it is retried too.
+  static Options repeatable() => Options(extra: {_repeatableKey: true});
 
   /// Delay before retry number [attempt] (0-based): 1, 2, 4, 8, 16, 16 … s.
   Duration backoffFor(int attempt) {
@@ -138,7 +144,8 @@ class RetryInterceptor extends Interceptor {
     final options = err.requestOptions;
     final isSafe =
         _safeMethods.contains(options.method.toUpperCase()) ||
-        options.headers.containsKey(idempotencyHeader);
+        options.headers.containsKey(idempotencyHeader) ||
+        options.extra[_repeatableKey] == true;
     if (!isSafe) return false;
     return switch (err.type) {
       DioExceptionType.connectionError ||

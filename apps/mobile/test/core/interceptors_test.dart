@@ -168,6 +168,19 @@ void main() {
     expect(s.adapter.requests, hasLength(2));
   });
 
+  test(
+    'retries a POST marked as safe to repeat through a cold start',
+    () async {
+      final s = _setup([DioExceptionType.receiveTimeout, 503, 200]);
+      final r = await s.dio.post<Object?>(
+        '/x',
+        options: RetryInterceptor.repeatable(),
+      );
+      expect(r.statusCode, 200);
+      expect(s.adapter.requests, hasLength(3));
+    },
+  );
+
   test('ServerStatusInterceptor reports slow then healthy', () {
     fakeAsync((async) {
       final listener = _Listener();
