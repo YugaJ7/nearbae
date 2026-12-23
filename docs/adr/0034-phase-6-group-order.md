@@ -118,3 +118,21 @@ the group. Phase 6 builds the group. The planner listed 11 open questions; the h
   until the payment is marked, so a failed save never forces a second payment. A payment is not marked when the
   host or the share changed since the question was asked.
 - **Chat after reconnect:** messages given up on while offline get fresh attempts once the server is reachable.
+
+## Decisions after the Phase 6 report (2026-12-23)
+The human answered the five open questions: 1 and 2 directly, 3 to 5 delegated to Claude. These replace the
+matching notes above.
+1. **Refund reminders for the host.** When a joiner whose UPI payment is `sent` or `confirmed` leaves, the host gets
+   a `refund_due` push with the name and amount, also when that leave closes the group. While the group lives, a
+   `refund_due` chat message is posted. Marking a paid joiner's item unavailable posts `refund_item_unavailable`.
+   Agreed cash is excluded everywhere, because it changes hands only at the handover.
+2. **Anyone can set the meeting point:** every active member, in every live status (`host_needed` included).
+3. **Payments still reset when the host changes,** because the old host has the money, but both sides are now told:
+   joiners by the `refund_reminder` message, the departed host by a `refund_due` push naming everyone to refund.
+4. **A host leaving with 1 joiner no longer closes the group.** It goes to `host_needed` like any other, so the
+   joiner can take over or find more people within 10 minutes. The last joiner leaving still closes it.
+5. **`share_changed` is posted for every change to a share that was already set,** paid or not, because it changes the
+   split others see. The first entry stays silent.
+
+Known limit: the app does not store amounts already paid. If a payment was reset by a share change and that joiner
+then leaves, no refund push is sent; the earlier `share_changed` message is the only trace.

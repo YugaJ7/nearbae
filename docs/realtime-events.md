@@ -412,6 +412,7 @@ interface Group {
 | `item_unavailable` | that joiner | `order_updates` | `item_unavailable` | `/groups/{id}` | `notif_item_unavailable_body`: "{item} is out of stock. Choose what to do" |
 | `member_left` | remaining members | `order_updates` | `member_left` | `/groups/{id}` | `notif_member_left_body`* |
 | `host_needed` | remaining members | `order_updates` | `host_needed` | `/groups/{id}` | `notif_host_needed_body`* |
+| `member_left`, `host_needed` or `closed`, when a UPI payment (`sent`/`confirmed`) must be returned | the host who holds the money (also after they left) | `order_updates` | `refund_due` | `/groups/{id}`, or `/` when they are no longer in a live group | `notif_refund_due_body` (sent without a tag, so one refund never replaces another) |
 | `closed` (`completed`: everyone marked received; the only close after order placed, ADR 0023) | all active members (`user:` rooms) | `order_updates` | `rate_order` | `/ratings/{promptId}` | `notif_rate_order_body`* |
 | `closed` (other reasons) | all active members | `order_updates` | `group_closed` | `/groups/{id}` | `notif_group_closed_body`* |
 
@@ -454,12 +455,14 @@ interface MessageCreated {
 | `host_changed` | `name` (new host) | a member becomes host |
 | `member_joined` | `name` | an accepted request adds a member to an existing group |
 | `member_left` | `name` | a member or the host leaves and the group stays alive |
-| `meeting_point_set` | `label` | the host sets or changes the meeting point |
-| `share_changed` | `name` | a member's `shareInr` changes and that reset their payment (§4 of state-machines); not on the first entry or while still `pending` |
+| `meeting_point_set` | `label` | any member sets or changes the meeting point |
+| `share_changed` | `name` | a member's `shareInr` that was already set changes, whether or not they had paid; not on the first entry |
 | `payment_confirmed` | `name` (payer) | the host confirms a UPI payment or agrees to cash |
 | `item_unavailable` | `name` (item owner) | the host marks a member's item unavailable |
 | `order_placed` | `name` (host) | the host marks the order placed |
-| `refund_reminder` | `name` (departed host) | a host who had been paid leaves; the refund happens outside the app |
+| `refund_reminder` | `name` (departed host) | a host who had been paid by UPI leaves; the refund happens outside the app |
+| `refund_due` | `name` (departed joiner) | a joiner who had paid by UPI leaves and the group stays alive |
+| `refund_item_unavailable` | `name` (item owner) | the host marks the item of a joiner who had paid by UPI unavailable; follows `item_unavailable` |
 
 Clients render an unknown `systemCode` as a generic "Group updated" line.
 
@@ -695,7 +698,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
 |---|---|---|---|---|---|
 | `nearby_orders` | Nearby orders | default | normal | 15 min | `nearby_order`, `intent_expiring`, `intent_expired` |
 | `requests` | Requests | **high** | **high** | 60 s (incoming), 15 min (others) | `request_incoming`, `request_accepted`, `request_declined`, `request_expired` |
-| `order_updates` | Order updates | high | high | 1 h | `payment_*`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `host_nudge`, `delivery_reminder`, `group_closed`, `rate_order` (reminders and the nudge: normal priority, §3.5) |
+| `order_updates` | Order updates | high | high | 1 h | `payment_*`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `host_nudge`, `delivery_reminder`, `group_closed`, `refund_due`, `rate_order` (reminders and the nudge: normal priority, §3.5) |
 | `order_runs` | Order runs | default | normal | 10 min (reminder), 1 h (others) | `run_reminder`, `run_cancelled`, `run_started` |
 | `messages` | Messages | high | high | 1 h | `message` |
 | `system` | (not user-toggleable) | low | normal | 24 h | reserved (e.g. legal re-acceptance) |
@@ -733,6 +736,7 @@ The server holds `apps/server/src/notifications/copy.en.ts`, keyed by the **same
 | `notif_delivery_reminder_body` | §14 | Has your order arrived? Tap to mark received |
 | `notif_host_nudge_body` | ADR 0034 #10 | Pick a host to keep your order going |
 | `notif_payment_reminder_body` | ADR 0034 #8 | {host} is waiting for your payment |
+| `notif_refund_due_body` | ADR 0034, 2026-12-23 | Outside the app, please refund {name} {amount}, … |
 | `notif_run_reminder_body` | §14 | {circle} order run starts in 10 minutes |
 | `notif_message_body` | §14 | {name}: {message} |
 | `notif_payment_confirmed_body` | **approved 2026-12-08** | {host} confirmed your payment of {amount} |
