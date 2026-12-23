@@ -23,6 +23,7 @@ enum NotificationTypeValue {
   hostNudge("host_nudge"),
   deliveryReminder("delivery_reminder"),
   groupClosed("group_closed"),
+  refundDue("refund_due"),
   rateOrder("rate_order"),
   runReminder("run_reminder"),
   runCancelled("run_cancelled"),
@@ -88,6 +89,9 @@ sealed class NotificationType {
   );
   static const groupClosed = NotificationTypeKnown(
     NotificationTypeValue.groupClosed,
+  );
+  static const refundDue = NotificationTypeKnown(
+    NotificationTypeValue.refundDue,
   );
   static const rateOrder = NotificationTypeKnown(
     NotificationTypeValue.rateOrder,

@@ -1152,7 +1152,9 @@ class GroupsClient {
 
   /// Leave the group
   ///
-  /// Before `ordered`: anyone (host leaving → `host_needed`). After `ordered`: nobody can leave (`LEAVE_NOT_ALLOWED`, ADR 0034 #11).
+  /// Before `ordered`: anyone. The host leaving → `host_needed`, even with 1 joiner left; the last joiner leaving
+  /// closes the group (`not_enough_members`). A host holding a UPI payment is reminded to refund it outside the app.
+  /// After `ordered`: nobody can leave (`LEAVE_NOT_ALLOWED`, ADR 0034 #11).
   Future<models.Group> leaveGroup({
     Map<String, Object?> extra = const {
       "openapi.servers": [
