@@ -198,10 +198,9 @@ describe('Realtime gateway (e2e)', () => {
     // User B (~30 m from A) and User C (~300 m from A with radiusM 50) post active intents first.
     await authHeader(request(httpServer).post('/v1/intents'), userB.token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Bread',
-        amountInr: 45,
+        cartValueInr: 45,
+        freeDeliveryGapInr: 50,
         radiusM: 100,
         location: { lat: 28.63325, lng: 77.44655 },
       })
@@ -209,10 +208,9 @@ describe('Realtime gateway (e2e)', () => {
 
     await authHeader(request(httpServer).post('/v1/intents'), userC.token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Eggs',
-        amountInr: 70,
+        cartValueInr: 70,
+        freeDeliveryGapInr: 50,
         radiusM: 50,
         location: { lat: 28.6358, lng: 77.44655 },
       })
@@ -237,10 +235,9 @@ describe('Realtime gateway (e2e)', () => {
 
     const createRes = await authHeader(request(httpServer).post('/v1/intents'), userA.token)
       .send({
-        mode: 'ordering',
         platform: 'blinkit',
-        itemName: 'Maggi',
-        amountInr: 60,
+        cartValueInr: 60,
+        freeDeliveryGapInr: 50,
         radiusM: 100,
         location: { lat: 28.633, lng: 77.44655 },
       })
@@ -252,7 +249,8 @@ describe('Realtime gateway (e2e)', () => {
     expect(addedEnvelope.data.op).toBe('added');
     if (addedEnvelope.data.op === 'added') {
       expect(addedEnvelope.data.intentId).toBe(createdIntent.id);
-      expect(addedEnvelope.data.person.itemName).toBe('Maggi');
+      expect(addedEnvelope.data.person.kind).toBe('person');
+      expect(addedEnvelope.data.person.cartValueInr).toBe(60);
     }
 
     // 5. C (~300m away, radius 50) receives nothing
@@ -266,10 +264,9 @@ describe('Realtime gateway (e2e)', () => {
 
     await authHeader(request(httpServer).post('/v1/intents'), userB.token)
       .send({
-        mode: 'need_item',
         platform: 'blinkit',
-        itemName: 'Bread',
-        amountInr: 45,
+        cartValueInr: 45,
+        freeDeliveryGapInr: 50,
         radiusM: 100,
         location: { lat: 28.63325, lng: 77.44655 },
       })
@@ -277,10 +274,9 @@ describe('Realtime gateway (e2e)', () => {
 
     const createRes = await authHeader(request(httpServer).post('/v1/intents'), userA.token)
       .send({
-        mode: 'ordering',
         platform: 'blinkit',
-        itemName: 'Maggi',
-        amountInr: 60,
+        cartValueInr: 60,
+        freeDeliveryGapInr: 50,
         radiusM: 100,
         location: { lat: 28.633, lng: 77.44655 },
       })

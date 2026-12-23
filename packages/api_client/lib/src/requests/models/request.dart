@@ -3,7 +3,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../auth/models/object_id.dart';
-import '../../me/models/item_snapshot.dart';
 import '../../nearby/models/public_user.dart';
 import '../../system/models/platform.dart';
 import 'request_cancel_reason.dart';
@@ -31,8 +30,7 @@ class const Request({
   @JsonKey(required: true, disallowNullValue: true)
   required final PublicUser from,
 
-  /// What other users may see (same shape in REST and realtime, docs/realtime-events.md §3.0).
-  /// Never contains email, UPI ID, gender, Firebase uid or location.
+  /// The receiver; for a group with a host, the host.
   @JsonKey(required: true, disallowNullValue: true)
   required final PublicUser to,
 
@@ -44,8 +42,23 @@ class const Request({
   )
   required final Platform platform,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final ItemSnapshot item,
+  /// Sender's cart value, snapshotted from their intent (ADR 0033). Item names are shared in the group.
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: Request._read_fromCartValueInr,
+    toJson: Request._write_fromCartValueInr,
+  )
+  required final int fromCartValueInr,
+
+  /// Sender's free-delivery gap, snapshotted from their intent.
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: Request._read_fromGapInr,
+    toJson: Request._write_fromGapInr,
+  )
+  required final int fromGapInr,
 
   /// Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).
   @JsonKey(
@@ -56,35 +69,17 @@ class const Request({
   )
   required final int distanceM,
 
-  /// Receiver's cart before this item (if known).
+  /// The group the request targets or joined; null for a person-to-person request until it is accepted.
   @JsonKey(
-    includeIfNull: false,
-    fromJson: Request._read_cartBeforeInr,
-    toJson: Request._write_cartBeforeInr,
-  )
-  final int? cartBeforeInr,
-
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: Request._read_cartAfterInr,
-    toJson: Request._write_cartAfterInr,
-  )
-  final int? cartAfterInr,
-
-  /// > 0 when cartAfter crosses the receiver's own intent threshold ("₹X over free delivery"); null when the receiver set no threshold (ADR 0026).
-  @JsonKey(
-    includeIfNull: false,
-    fromJson: Request._read_overFreeDeliveryInr,
-    toJson: Request._write_overFreeDeliveryInr,
-  )
-  final int? overFreeDeliveryInr,
-
-  @JsonKey(
-    explicitJsonNullWhenNonNullField: true,
+    required: true,
     fromJson: Request._read_groupId,
     toJson: Request._write_groupId,
   )
-  final ObjectId? groupId,
+  required final ObjectId? groupId,
+
+  /// `true` when the request joined a hostless group at once (stored as `accepted`, ADR 0033 #5).
+  @JsonKey(required: true, disallowNullValue: true)
+  required final bool joinedImmediately,
 
   @JsonKey(
     required: true,
@@ -137,12 +132,11 @@ class const Request({
     "from",
     "to",
     "platform",
-    "item",
+    "fromCartValueInr",
+    "fromGapInr",
     "distanceM",
-    "cartBeforeInr",
-    "cartAfterInr",
-    "overFreeDeliveryInr",
     "groupId",
+    "joinedImmediately",
     "status",
     "cancelReason",
     "expiresAt",
@@ -157,14 +151,12 @@ class const Request({
   static Object? _write_id(ObjectId value) => value.toJson();
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
+  static int _read_fromCartValueInr(Object? value) => value as int;
+  static Object? _write_fromCartValueInr(int value) => value;
+  static int _read_fromGapInr(Object? value) => value as int;
+  static Object? _write_fromGapInr(int value) => value;
   static int _read_distanceM(Object? value) => value as int;
   static Object? _write_distanceM(int value) => value;
-  static int? _read_cartBeforeInr(Object? value) => value as int?;
-  static Object? _write_cartBeforeInr(int? value) => value;
-  static int? _read_cartAfterInr(Object? value) => value as int?;
-  static Object? _write_cartAfterInr(int? value) => value;
-  static int? _read_overFreeDeliveryInr(Object? value) => value as int?;
-  static Object? _write_overFreeDeliveryInr(int? value) => value;
   static ObjectId? _read_groupId(Object? value) =>
       value == null ? null : ObjectId.fromJson(value);
   static Object? _write_groupId(ObjectId? value) => value?.toJson();

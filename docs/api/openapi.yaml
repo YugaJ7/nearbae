@@ -27,9 +27,9 @@ info:
       `POST /v1/reports` also **consume** the token (replay protection); a replayed token returns `APP_CHECK_FAILED`.
     - **Rate limits**: a per-IP limit (Express `trust proxy = 1` behind Render) runs **before** authentication; per-user
       limits run after it. Exceeding either returns 429 `THROTTLED`.
-    - **Group access**: only current active members can read or act on a group; after close, the members active at close
-      keep read-only access until purge. Everyone else, including members who left, gets **404 `NOT_FOUND`**, so a
-      group's existence is never revealed (ADR 0025).
+    - **Group access**: only current active members can read or act on a group; on close the group is deleted
+      immediately (ADR 0034 #1). Everyone else, including members who left and any caller after close, gets
+      **404 `NOT_FOUND`**, so a group's existence is never revealed (ADR 0025).
     - **Request IDs**: clients may send `X-Request-Id` (UUID); the server generates one if absent and echoes it on every
       response (`X-Request-Id` header) and in logs.
     - **App version**: clients send `X-App-Version` (semver). Below `appConfig.minSupportedVersion` every `/v1` call
@@ -62,8 +62,11 @@ info:
     - **Web URLs** (invite, legal, delete account) live on `https://nearbae-in.web.app`.
 
     ## Endpoints added beyond SPEC §6.3
+    - `PUT /v1/groups/{groupId}/members/me/items` — replace my item list (up to 50 items) and optional `shareInr` (ADR 0034 #2–3).
     - `POST /v1/groups/{groupId}/members/{userId}/payment/reject` — host: "not received" / reject cash (state-machines §4).
+    - `POST /v1/groups/{groupId}/members/{userId}/payment/remind` — host: push payment reminder to a joiner (ADR 0034 #8).
     - `POST /v1/groups/{groupId}/close` — any member closes a `host_needed` group (pre-order only; ADR 0023).
+    - `GET /v1/me/rating-prompts`, `POST /v1/me/rating-prompts/{promptId}`, `DELETE /v1/me/rating-prompts/{promptId}` — post-order rating prompts replacing the removed group ratings route (ADR 0034 #6).
     - `GET /v1/requests/{requestId}` — incoming-request screen opened from a push.
     - `GET /v1/runs/{runId}` — run screen opened from a reminder push.
     - `GET /v1/circles/mine` — my verified circles (home, runs, intent sheet).
@@ -71,7 +74,7 @@ info:
     - `POST /v1/admin/users/{userId}/reinstate` — admin reverses a suspension (state-machines §6).
     - `PATCH /v1/admin/circles/{circleId}` — platform admin sets a circle's `emailDomains` (ADR 0024).
   x-spec-drift:
-    - SPEC §6.4 `groups` TTL purge replaced by `group.purge` job + slim `orderHistory` rows (ADR 0020).
+    - SPEC §6.4 `groups` 48 h purge replaced by immediate delete-at-close + slim `orderHistory` rows and 24 h `ratingPrompts` (ADR 0031 #5, ADR 0034 #1, #5, #6).
     - Payment statuses `cash_proposed` / `cash_agreed` replace SPEC's single `cash` (ADR 0019).
     - SPEC `nearbae.web.app` replaced by `nearbae-in.web.app` (ADR 0010).
 
@@ -100,7 +103,7 @@ tags:
   - name: circles
     description: Verified resident groups. Not mounted in v1 (`CIRCLES_ENABLED=false`, ADR 0031); kept for v2.
   - name: intents
-    description: My live "need an item" / "I'm ordering" post
+    description: My live cart post (platform, cart value, amount needed for free delivery; ADR 0033)
   - name: nearby
     description: Live intents near me
   - name: requests
@@ -417,25 +420,29 @@ paths:
           $ref: "#/components/responses/Unauthorized"
       x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
 
-  /v1/me/devices/{token}:
+  /v1/me/devices/unregister:
     parameters:
       - $ref: "#/components/parameters/RequestIdHeader"
-      - name: token
-        in: path
-        required: true
-        description: FCM registration token (URL-encoded).
-        schema: { type: string, maxLength: 4096 }
-    delete:
+      - $ref: "#/components/parameters/AppVersionHeader"
+    post:
       tags: [me]
       operationId: unregisterDevice
       summary: Unregister an FCM token (sign-out)
+      description: The token travels in the body, never in a URL, so request logs never hold it (ADR 0032).
       x-onboarding: allowed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceUnregistration" }
       responses:
         "204":
           description: Removed (also when it did not exist).
+        "400":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
-      x-error-codes: [UNAUTHENTICATED]
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED]
 
   /v1/me/orders:
     parameters:
@@ -445,7 +452,7 @@ paths:
       tags: [me]
       operationId: listMyOrders
       summary: Order history
-      description: From `orderHistory` (survives the 48 h group purge). Newest first.
+      description: From `orderHistory` (written on `completed` close; kept until account deletion, ADR 0034 #5). Newest first.
       parameters:
         - $ref: "#/components/parameters/Before"
         - $ref: "#/components/parameters/Limit"
@@ -462,6 +469,85 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
       x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, ONBOARDING_INCOMPLETE]
+
+  /v1/me/rating-prompts:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+      - $ref: "#/components/parameters/AppVersionHeader"
+    get:
+      tags: [me]
+      operationId: listRatingPrompts
+      summary: Open rating prompts
+      description: Returns open post-order rating prompts (expire 24 h after group close, ADR 0034 #6).
+      responses:
+        "200":
+          description: Open rating prompts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/RatingPrompt" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-error-codes: [UNAUTHENTICATED, ONBOARDING_INCOMPLETE]
+
+  /v1/me/rating-prompts/{promptId}:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+      - $ref: "#/components/parameters/AppVersionHeader"
+      - name: promptId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/ObjectId" }
+    post:
+      tags: [me]
+      operationId: submitRatings
+      summary: Submit ratings for an open rating prompt
+      description: Submits thumbs + tags for any subset of targets in the prompt and deletes the prompt (ADR 0034 #6).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RatingsRequest" }
+            example:
+              ratings:
+                - {
+                    toUserId: 65a1f0c2e4b0a1b2c3d4e5f7,
+                    positive: true,
+                    tags: [paid_on_time, friendly],
+                  }
+      responses:
+        "204":
+          description: Ratings stored and prompt deleted.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-error-codes:
+        [VALIDATION_FAILED, RATING_NOT_ALLOWED, NOT_FOUND, UNAUTHENTICATED]
+    delete:
+      tags: [me]
+      operationId: skipRatings
+      summary: Skip and dismiss an open rating prompt
+      description: Deletes the rating prompt without submitting ratings (ADR 0034 #6). A prompt that no longer exists also returns 204.
+      responses:
+        "204":
+          description: Prompt deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-error-codes: [UNAUTHENTICATED]
 
   /v1/circles:
     parameters:
@@ -730,7 +816,8 @@ paths:
       operationId: createIntent
       summary: Post my live intent (30 minutes)
       description: |
-        One active intent per user. The location is rounded to ~10 m on write, never returned to anyone, and removed when
+        One active intent per user: a cart on one platform plus the amount still needed for free delivery (the gap;
+        ADR 0033). Item names are shared inside the group. The location is rounded to ~10 m on write, never returned to anyone, and removed when
         the intent ends. Emits `nearby.changed` to matching viewers. Needs completed onboarding (403
         `LEGAL_ACCEPTANCE_REQUIRED` / `ONBOARDING_INCOMPLETE`). Posting counts toward the location-write limit
         (ADR 0031 #13): at least 60 s between location writes and at most 6 per hour, else 429 `THROTTLED` with
@@ -741,10 +828,9 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/IntentCreateRequest" }
             example:
-              mode: need_item
               platform: blinkit
-              itemName: Amul milk 500 ml
-              amountInr: 34
+              cartValueInr: 80
+              freeDeliveryGapInr: 119
               radiusM: 50
               location: { lat: 28.6331, lng: 77.4465 }
               landmark: Block C lobby
@@ -808,13 +894,14 @@ paths:
         Pending outgoing requests keep their snapshot. Emits `nearby.changed {op: updated}` to viewers who can still see
         the intent and `{op: removed}` to viewers who could see it before the edit but no longer qualify. A `location`
         change counts toward the location-write limit (ADR 0031 #13; 429 `THROTTLED` with `details.retryAfterS`).
-        Another user's intent returns 404 `NOT_FOUND`.
+        Another user's intent returns 404 `NOT_FOUND`. Changing `platform` while the intent is in a group returns
+        409 `ALREADY_IN_GROUP` (ADR 0033).
       requestBody:
         required: true
         content:
           application/json:
             schema: { $ref: "#/components/schemas/IntentUpdateRequest" }
-            example: { itemName: Amul milk 1 L, amountInr: 68, radiusM: 100 }
+            example: { cartValueInr: 120, freeDeliveryGapInr: 79, radiusM: 100 }
       responses:
         "200":
           description: Updated intent.
@@ -908,9 +995,11 @@ paths:
       operationId: listNearby
       summary: People near my live intent
       description: |
-        Requires my active intent. Applies the visibility rule (state-machines §1, ADR 0031): mutual radius, blocks both
-        ways, people already in a group with me, hidden-for-this-search, moderation. Sorted same platform first →
-        closest → most recent. Never returns coordinates.
+        Requires my active intent. **Same platform only** (ADR 0033 #2). Applies the visibility rule (state-machines §1,
+        ADR 0031): mutual radius, blocks both ways, people already in a group with me, hidden-for-this-search,
+        moderation. An open group (fewer than 4 members) appears as **one** `kind: group` entry; its members never
+        appear one by one. Sorted `closesMyGap` first (entry cart ≥ my gap), then closest, then most recent. Never
+        returns coordinates.
       parameters:
         - $ref: "#/components/parameters/Limit"
       responses:
@@ -948,8 +1037,18 @@ paths:
       operationId: sendRequest
       summary: Send a 60-second request to a nearby intent
       description: |
-        Item and share are snapshotted from my active intent. Max 3 pending outgoing, max 20 per hour.
-        If my intent is a group's find-more intent, acceptance adds the receiver to that group.
+        Platform, cart value and gap are snapshotted from my active intent; items are shared inside the group
+        (ADR 0033). The target must be visible to me on Nearby right now (same rules as `GET /v1/nearby`, including
+        blocks both ways), otherwise `TARGET_NOT_AVAILABLE` (a block is never revealed). Max 20 sends per rolling hour
+        (429 `REQUEST_RATE_LIMITED`, `details.retryAfterS`).
+
+        - **Person:** a normal 60 s `pending` request (max 3 pending outgoing). On accept a `host_needed` group is created.
+        - **Group with no host** (target intent has a `groupId`, group has no host): I join **immediately**. The response
+          is still 201, with `status: accepted`, `groupId` set and `joinedImmediately: true`. It does not use a pending
+          slot. The requester and the targeted member each get `request.updated` (accepted).
+        - **Group with a host:** the request is routed to the host as a normal 60 s `pending` request; only the host
+          can accept it.
+        - Group already has 4 members → 409 `GROUP_FULL`; I am already in another group → 409 `ALREADY_IN_GROUP`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -960,7 +1059,7 @@ paths:
             example: { toIntentId: 65a1f0c2e4b0a1b2c3d4e5f6 }
       responses:
         "201":
-          description: Request pending.
+          description: "Request pending, or `accepted` with `joinedImmediately: true` for a hostless group."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Request" }
@@ -984,8 +1083,9 @@ paths:
           REQUEST_ALREADY_PENDING,
           ALREADY_IN_GROUP,
           GROUP_FULL,
-          BLOCKED,
+          LEGAL_ACCEPTANCE_REQUIRED,
           ONBOARDING_INCOMPLETE,
+          APP_CHECK_FAILED,
           UNAUTHENTICATED,
         ]
     get:
@@ -1049,7 +1149,13 @@ paths:
       tags: [requests]
       operationId: acceptRequest
       summary: Accept (receiver)
-      description: Creates the group (or extends the find-more group), ends both intents, cancels other pending requests of everyone who joined.
+      description: |
+        Atomic. Both people must still have a live intent. If neither is in a group, creates one (origin `match`) as
+        `host_needed`; the members pick a host in Phase 6 (ADR 0033 #3). If the receiver is the host of an open group
+        with room, the sender joins it (max 4). Every member's intent stays `active` with `groupId` set while the group
+        has room; when it reaches 4, all member intents become `matched` (ADR 0033 #4). The joiner's other pending
+        requests (both directions) are cancelled with `group_joined`; when the group becomes full, every pending
+        request from or to any member is cancelled with `group_full`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -1071,8 +1177,11 @@ paths:
           REQUEST_EXPIRED,
           REQUEST_NOT_PENDING,
           TARGET_NOT_AVAILABLE,
+          INTENT_REQUIRED,
           ALREADY_IN_GROUP,
           GROUP_FULL,
+          LEGAL_ACCEPTANCE_REQUIRED,
+          ONBOARDING_INCOMPLETE,
           FORBIDDEN,
           NOT_FOUND,
           UNAUTHENTICATED,
@@ -1140,7 +1249,7 @@ paths:
       tags: [groups]
       operationId: getGroup
       summary: Full group snapshot
-      description: Current active members only (after close, the members active at close, read-only until purge). Anyone else, including members who left, gets 404. Refetched after every socket reconnect or version gap.
+      description: Current active members only. The group is deleted at close; after close every caller gets 404 (ADR 0034 #1). Refetched after every socket reconnect or version gap.
       responses:
         "200":
           description: Snapshot.
@@ -1184,7 +1293,7 @@ paths:
       tags: [groups]
       operationId: sendMessage
       summary: Send a chat message
-      description: Idempotent on `clientMessageId` (a repeat returns the stored message with 200). Rejected once the group is closed (read-only).
+      description: Idempotent on `clientMessageId` (a repeat returns the stored message with 200). Text body 1–1000 chars, max 20 messages per minute per user (`RATE_LIMITED`; ADR 0034 #12). After close the group is deleted (`NOT_FOUND`).
       requestBody:
         required: true
         content:
@@ -1221,9 +1330,10 @@ paths:
       x-error-codes:
         [
           VALIDATION_FAILED,
-          GROUP_READ_ONLY,
+          GROUP_NOT_OPEN,
           NOT_FOUND,
           UNAUTHENTICATED,
+          RATE_LIMITED,
           THROTTLED,
         ]
 
@@ -1280,25 +1390,30 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-error-codes:
-        [VALIDATION_FAILED, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+        [VALIDATION_FAILED, GROUP_NOT_OPEN, NOT_FOUND, UNAUTHENTICATED]
 
-  /v1/groups/{groupId}/members/me/item:
+  /v1/groups/{groupId}/members/me/items:
     parameters:
       - $ref: "#/components/parameters/RequestIdHeader"
       - $ref: "#/components/parameters/AppVersionHeader"
       - $ref: "#/components/parameters/GroupId"
-    patch:
+    put:
       tags: [groups]
-      operationId: updateMyItem
-      summary: Edit my item and share
-      description: Also how a joiner replaces an unavailable item. Changing `shareInr` after settlement resets my payment to `pending`.
+      operationId: setMyItems
+      summary: Replace my item list and optional share
+      description: |
+        Replaces the caller's whole item list (up to 50 items; ADR 0034 #2–3). Clears `itemUnavailable`.
+        When `shareInr` is omitted the server uses the sum of `amountInr`. Changing `shareInr` after settlement
+        resets the caller's payment to `pending` (state-machines §4).
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/MemberItemRequest" }
+            schema: { $ref: "#/components/schemas/MyItemsRequest" }
             example:
-              { item: { name: Lays Magic Masala, amountInr: 20 }, shareInr: 20 }
+              items:
+                - { name: Lays Magic Masala, quantity: 1, amountInr: 20 }
+              shareInr: 20
       responses:
         "200":
           $ref: "#/components/responses/GroupSnapshot"
@@ -1313,7 +1428,12 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-error-codes:
-        [VALIDATION_FAILED, GROUP_NOT_OPEN, NOT_FOUND, UNAUTHENTICATED]
+        [
+          VALIDATION_FAILED,
+          GROUP_NOT_OPEN,
+          NOT_FOUND,
+          UNAUTHENTICATED,
+        ]
 
   /v1/groups/{groupId}/members/me/payment:
     parameters:
@@ -1353,6 +1473,7 @@ paths:
           VALIDATION_FAILED,
           NOT_JOINER,
           GROUP_NOT_OPEN,
+          SHARE_REQUIRED,
           HOST_HAS_NO_UPI,
           PAYMENT_STATE_INVALID,
           NOT_FOUND,
@@ -1425,6 +1546,42 @@ paths:
           UNAUTHENTICATED,
         ]
 
+  /v1/groups/{groupId}/members/{userId}/payment/remind:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+      - $ref: "#/components/parameters/AppVersionHeader"
+      - $ref: "#/components/parameters/GroupId"
+      - $ref: "#/components/parameters/UserIdPath"
+    post:
+      tags: [groups]
+      operationId: remindPayment
+      summary: "Host: send a payment reminder push to a joiner"
+      description: |
+        Target payment must be `pending` or `cash_proposed`. Sends a push to that joiner at most once per 5 min
+        per target (`REMIND_TOO_SOON`, 429). No state change and no `version` bump (ADR 0034 #8).
+      responses:
+        "204":
+          description: Reminder push sent.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+      x-error-codes:
+        [
+          NOT_HOST,
+          PAYMENT_STATE_INVALID,
+          REMIND_TOO_SOON,
+          GROUP_NOT_OPEN,
+          NOT_FOUND,
+          UNAUTHENTICATED,
+        ]
+
   /v1/groups/{groupId}/items/{userId}/unavailable:
     parameters:
       - $ref: "#/components/parameters/RequestIdHeader"
@@ -1435,7 +1592,7 @@ paths:
       tags: [groups]
       operationId: markItemUnavailable
       summary: "Host: a joiner's item is out of stock"
-      description: The joiner then edits the item (replace) or leaves; the host must refund outside the app (reminder shown).
+      description: Allowed only in `open` before ordering (ADR 0034 #11). The joiner resolves it by editing their items or leaving; the host must refund outside the app (reminder shown).
       responses:
         "200":
           $ref: "#/components/responses/GroupSnapshot"
@@ -1447,7 +1604,7 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
-      x-error-codes: [NOT_HOST, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+      x-error-codes: [NOT_HOST, GROUP_NOT_OPEN, NOT_FOUND, UNAUTHENTICATED]
 
   /v1/groups/{groupId}/order-placed:
     parameters:
@@ -1458,7 +1615,7 @@ paths:
       tags: [groups]
       operationId: markOrderPlaced
       summary: "Host: order placed in the platform app"
-      description: Only when every active joiner is `confirmed` or `cash_agreed` and no unavailable item is unresolved.
+      description: Only when every active joiner has at least one item (`ITEMS_MISSING`; ADR 0034 #4), is `confirmed` or `cash_agreed`, and has no unresolved unavailable item.
       responses:
         "200":
           $ref: "#/components/responses/GroupSnapshot"
@@ -1475,6 +1632,7 @@ paths:
           NOT_HOST,
           GROUP_NOT_OPEN,
           NOT_ENOUGH_MEMBERS,
+          ITEMS_MISSING,
           PAYMENTS_NOT_SETTLED,
           ITEM_UNAVAILABLE_UNRESOLVED,
           NOT_FOUND,
@@ -1515,7 +1673,9 @@ paths:
       operationId: leaveGroup
       summary: Leave the group
       description: |
-        Before `ordered`: anyone (host leaving → `host_needed`). After `ordered`: only a joiner whose item is unavailable.
+        Before `ordered`: anyone. The host leaving → `host_needed`, even with 1 joiner left; the last joiner leaving
+        closes the group (`not_enough_members`). A host holding a UPI payment is reminded to refund it outside the app.
+        After `ordered`: nobody can leave (`LEAVE_NOT_ALLOWED`, ADR 0034 #11).
       responses:
         "200":
           $ref: "#/components/responses/GroupSnapshot"
@@ -1528,7 +1688,7 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-error-codes:
-        [LEAVE_NOT_ALLOWED, GROUP_READ_ONLY, NOT_FOUND, UNAUTHENTICATED]
+        [LEAVE_NOT_ALLOWED, NOT_FOUND, UNAUTHENTICATED]
 
   /v1/groups/{groupId}/find-more:
     parameters:
@@ -1538,8 +1698,11 @@ paths:
     post:
       tags: [groups]
       operationId: findMore
-      summary: "Host: search for another person (group < 4)"
-      description: Creates a group-linked `ordering` intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
+      summary: "Member: re-post my intent for this group (group < 4)"
+      description: |
+        Any active member whose own intent has ended may re-post it for the group while `host_needed` or `open` and
+        fewer than 4 active members (ADR 0034 #9). Cart and gap come from the member's join snapshot; ended automatically
+        on `ordered` or group close.
       requestBody:
         required: true
         content:
@@ -1548,7 +1711,6 @@ paths:
             example:
               {
                 location: { lat: 28.6331, lng: 77.4465 },
-                radiusM: 100,
                 landmark: Block C lobby,
               }
       responses:
@@ -1567,15 +1729,17 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
       x-error-codes:
         [
           VALIDATION_FAILED,
-          NOT_HOST,
           GROUP_NOT_OPEN,
           GROUP_FULL,
           INTENT_ALREADY_ACTIVE,
           NOT_FOUND,
           UNAUTHENTICATED,
+          THROTTLED,
         ]
 
   /v1/groups/{groupId}/close:
@@ -1594,8 +1758,8 @@ paths:
         There is NO close after the order is placed: an ordered group closes only when every active member
         has marked received (ADR 0023, human decision 2026-12-08). Added beyond SPEC §6.3 (state-machines §3).
       responses:
-        "200":
-          $ref: "#/components/responses/GroupSnapshot"
+        "204":
+          description: The group was closed and deleted (ADR 0034 #1).
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1605,50 +1769,6 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-error-codes: [GROUP_NOT_HOST_NEEDED, NOT_FOUND, UNAUTHENTICATED]
-
-  /v1/groups/{groupId}/ratings:
-    parameters:
-      - $ref: "#/components/parameters/RequestIdHeader"
-      - $ref: "#/components/parameters/AppVersionHeader"
-      - $ref: "#/components/parameters/GroupId"
-    post:
-      tags: [groups]
-      operationId: rateMembers
-      summary: Rate the other members after close
-      description: Only while the group is `closed` and not yet purged; one rating per (rater, target); tags only on positive ratings.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/RatingsRequest" }
-            example:
-              ratings:
-                - {
-                    toUserId: 65a1f0c2e4b0a1b2c3d4e5f7,
-                    positive: true,
-                    tags: [paid_on_time, friendly],
-                  }
-      responses:
-        "204":
-          description: Ratings stored.
-        "400":
-          $ref: "#/components/responses/ValidationError"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-      x-error-codes:
-        [
-          VALIDATION_FAILED,
-          RATING_NOT_ALLOWED,
-          ALREADY_RATED,
-          NOT_FOUND,
-          UNAUTHENTICATED,
-        ]
 
   /v1/runs:
     parameters:
@@ -1960,7 +2080,7 @@ paths:
       operationId: reportUser
       summary: Report a user (optionally in a group)
       description: |
-        With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is purged after 48 h).
+        With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes, ADR 0034 #1).
         3 **qualifying** open reports (distinct reporters who shared a group or a request with the target in the last 30
         days) auto-hide the target from nearby; resolving reports can unhide them (state-machines §8). `alsoBlock` blocks
         in the same call. Consumes the App Check token (replay protection).
@@ -2130,7 +2250,9 @@ paths:
         can never exist on Render. It also requires the `admin` claim plus `ADMIN_UIDS`. Seed users are flagged `isSeed`
         and can auto-accept or decline requests after a random delay to exercise every flow with one phone (SPEC §18).
         Seed intents sit at random distances (10–450 m) and bearings from the point. No circle is created in v1
-        (ADR 0031). `autoRespond` is accepted now and acted on from Phase 5.
+        (ADR 0031). With `autoRespond`, each seed user accepts or declines incoming requests after a random delay in
+        `[minDelayS, maxDelayS]` (accepting with probability `acceptRatio`). The settings live in server memory only and are
+        forgotten on restart or `DELETE /v1/dev/seed`.
       x-dev-only: true
       x-required-claim: admin
       requestBody:
@@ -2183,6 +2305,30 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
       x-error-codes: [UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/dev/groups/{groupId}/close:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+      - $ref: "#/components/parameters/GroupId"
+    post:
+      tags: [dev]
+      operationId: devCloseGroup
+      summary: Close a group so its members can post again (dev only, until Phase 6 Leave)
+      description: |
+        Same mounting and claim rules as `/v1/dev/seed`: never exists on Render. Deletes the group, clears
+        `activeGroupId` for its members and ends the host's intent with the same side effects as stopping it
+        (nearby removal, its pending requests → `cancelled (intent_ended)`, owner `intent.updated`). No `group.updated`
+        is emitted: group rooms start in Phase 6 (ADR 0032).
+      x-dev-only: true
+      x-required-claim: admin
+      responses:
+        "204":
+          description: Closed (also when it no longer existed).
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      x-error-codes: [UNAUTHENTICATED, FORBIDDEN]
 
   /v1/admin/circles/{circleId}:
     parameters:
@@ -2332,8 +2478,8 @@ components:
           example:
             error:
               code: VALIDATION_FAILED
-              message: amountInr must not be greater than 5000
-              details: { fields: { amountInr: max } }
+              message: cartValueInr must not be greater than 20000
+              details: { fields: { cartValueInr: max } }
     Unauthorized:
       description: Missing/invalid Firebase ID token, or App Check failed while enforced.
       headers:
@@ -2445,6 +2591,7 @@ components:
         - NOT_FOUND
         - FORBIDDEN
         - THROTTLED
+        - RATE_LIMITED
         - SERVICE_UNAVAILABLE
         - INTERNAL_ERROR
         # profile
@@ -2472,22 +2619,24 @@ components:
         # groups
         - ALREADY_IN_GROUP
         - GROUP_FULL
+        - NOT_MEMBER
         - NOT_HOST
         - NOT_JOINER
         - GROUP_NOT_OPEN
         - GROUP_NOT_ORDERED
-        - GROUP_READ_ONLY
         - HOST_CHANGE_LOCKED
+        - SHARE_REQUIRED
         - HOST_HAS_NO_UPI
         - PAYMENT_STATE_INVALID
+        - REMIND_TOO_SOON
         - PAYMENTS_NOT_SETTLED
+        - ITEMS_MISSING
         - ITEM_UNAVAILABLE_UNRESOLVED
         - NOT_ENOUGH_MEMBERS
         - ALREADY_RECEIVED
         - LEAVE_NOT_ALLOWED
         - GROUP_NOT_HOST_NEEDED
         - RATING_NOT_ALLOWED
-        - ALREADY_RATED
         # runs
         - RUN_TIME_INVALID
         - RUN_FULL
@@ -2570,7 +2719,6 @@ components:
     CircleType: { type: string, enum: [hostel, pg, society, flat, office] }
     MembershipRole: { type: string, enum: [member, admin] }
     VerifiedBy: { type: string, enum: [code, email, admin] }
-    IntentMode: { type: string, enum: [need_item, ordering] }
     Platform:
       {
         type: string,
@@ -2666,12 +2814,15 @@ components:
           payment_sent,
           payment_confirmed,
           payment_rejected,
+          payment_reminder,
           order_placed,
           item_unavailable,
           member_left,
           host_needed,
+          host_nudge,
           delivery_reminder,
           group_closed,
+          refund_due,
           rate_order,
           run_reminder,
           run_cancelled,
@@ -2972,6 +3123,12 @@ components:
             const: true,
             description: User confirms they are 18 or older.,
           }
+    DeviceUnregistration:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 4096 }
     DeviceRegistration:
       type: object
       additionalProperties: false
@@ -2983,7 +3140,18 @@ components:
     OrderHistoryItem:
       type: object
       required:
-        [id, closedAt, platform, origin, groupSize, role, myItem, feeSavedInr]
+        [
+          id,
+          closedAt,
+          platform,
+          origin,
+          groupSize,
+          role,
+          cartValueInr,
+          shareInr,
+          feeSavedInr,
+          coMembers,
+        ]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
         closedAt: { type: string, format: date-time }
@@ -2991,8 +3159,13 @@ components:
         origin: { $ref: "#/components/schemas/GroupOrigin" }
         groupSize: { type: integer, minimum: 2, maximum: 4 }
         role: { $ref: "#/components/schemas/MemberRole" }
-        myItem: { $ref: "#/components/schemas/ItemSnapshot" }
+        cartValueInr: { $ref: "#/components/schemas/Inr" }
+        shareInr: { $ref: "#/components/schemas/Inr" }
         feeSavedInr: { $ref: "#/components/schemas/Inr" }
+        coMembers:
+          type: array
+          description: First names of the other members active at close (ADR 0034 #5).
+          items: { type: string }
     OrderHistoryPage:
       type: object
       required: [items, nextBefore, totals]
@@ -3015,8 +3188,10 @@ components:
             origin: match
             groupSize: 3
             role: joiner
-            myItem: { name: Amul milk 500 ml, amountInr: 34 }
+            cartValueInr: 80
+            shareInr: 34
             feeSavedInr: 30
+            coMembers: [Neha, Kunal]
         nextBefore: null
         totals: { ordersPooled: 1, feesSavedInr: 30 }
 
@@ -3092,44 +3267,27 @@ components:
       additionalProperties: false
       required:
         [
-          mode,
           platform,
-          itemName,
-          amountInr,
+          cartValueInr,
+          freeDeliveryGapInr,
           radiusM,
           location,
         ]
       properties:
-        mode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string, minLength: 1, maxLength: 60 }
-        amountInr:
-          {
-            type: integer,
-            minimum: 1,
-            maximum: 5000,
-            description: Item value / share.,
-          }
         cartValueInr:
           {
             type: integer,
-            minimum: 0,
-            maximum: 20000,
-            description: "`ordering` only: current cart value.",
-          }
-        freeDeliveryThresholdInr:
-          {
-            type: integer,
             minimum: 1,
-            maximum: 2000,
-            description: "Optional. Free-delivery threshold the poster sees in their delivery app right now (varies: ₹99/₹199/₹499…). ADR 0026.",
+            maximum: 20000,
+            description: Current cart value in the delivery app (ADR 0033).,
           }
-        deliveryFeeInr:
+        freeDeliveryGapInr:
           {
             type: integer,
             minimum: 0,
-            maximum: 200,
-            description: "Optional. Delivery / small-cart fee the poster would pay alone. Credited as fees saved; default appConfig.defaultFeeSavedInr. ADR 0026.",
+            maximum: 2000,
+            description: Amount still needed for free delivery (the gap; ADR 0033).,
           }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location:
@@ -3142,23 +3300,8 @@ components:
       minProperties: 1
       properties:
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string, minLength: 1, maxLength: 60 }
-        amountInr: { type: integer, minimum: 1, maximum: 5000 }
-        cartValueInr: { type: integer, minimum: 0, maximum: 20000 }
-        freeDeliveryThresholdInr:
-          {
-            type: [integer, "null"],
-            minimum: 1,
-            maximum: 2000,
-            description: "`null` clears it.",
-          }
-        deliveryFeeInr:
-          {
-            type: [integer, "null"],
-            minimum: 0,
-            maximum: 200,
-            description: "`null` clears it.",
-          }
+        cartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        freeDeliveryGapInr: { type: integer, minimum: 0, maximum: 2000 }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         location:
           allOf: [{ $ref: "#/components/schemas/GeoPointInput" }]
@@ -3170,10 +3313,10 @@ components:
       required:
         [
           id,
-          mode,
+          groupId,
           platform,
-          itemName,
-          amountInr,
+          cartValueInr,
+          freeDeliveryGapInr,
           radiusM,
           status,
           expiresAt,
@@ -3186,15 +3329,11 @@ components:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
-            description: Set on a find-more intent.,
+            description: "Set while my intent is in an open group (it stays `active` until the group has 4 members, ADR 0033 #4), or on a find-more intent.",
           }
-        mode: { $ref: "#/components/schemas/IntentMode" }
         platform: { $ref: "#/components/schemas/Platform" }
-        itemName: { type: string }
-        amountInr: { $ref: "#/components/schemas/Inr" }
-        cartValueInr: { type: [integer, "null"] }
-        freeDeliveryThresholdInr: { type: [integer, "null"] }
-        deliveryFeeInr: { type: [integer, "null"] }
+        cartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        freeDeliveryGapInr: { type: integer, minimum: 0, maximum: 2000 }
         radiusM: { $ref: "#/components/schemas/RadiusM" }
         landmark: { type: [string, "null"] }
         status: { $ref: "#/components/schemas/IntentStatus" }
@@ -3204,58 +3343,65 @@ components:
       example:
         id: 65a1f0c2e4b0a1b2c3d4e5f6
         groupId: null
-        mode: need_item
         platform: blinkit
-        itemName: Amul milk 500 ml
-        amountInr: 34
-        cartValueInr: null
-        freeDeliveryThresholdInr: null
-        deliveryFeeInr: null
+        cartValueInr: 80
+        freeDeliveryGapInr: 119
         radiusM: 50
         landmark: Block C lobby
         status: active
         renewCount: 0
         expiresAt: "2026-12-08T21:30:00Z"
         createdAt: "2026-12-08T21:00:00Z"
+    NearbyPersonKind: { type: string, enum: [person, group] }
     NearbyPerson:
       type: object
       description: |
-        One visible live intent. Identical in `GET /v1/nearby` items and `nearby.changed.person`
+        One Nearby entry: a person's live intent (`kind: person`) or an open group shown as one blip (`kind: group`,
+        ADR 0033 #4). Always the viewer's platform. Identical in `GET /v1/nearby` items and `nearby.changed.person`
         (docs/realtime-events.md §3.1). Never coordinates or bearing — the radar derives positions locally.
+        Person-only fields (`user`, `landmark`, `circleName`) are null for a group; group-only fields (`groupId`,
+        `memberCount`) are null, `memberFirstNames` empty and `hasHost` false for a person.
       required:
         [
+          kind,
           intentId,
-          user,
-          mode,
           platform,
-          samePlatform,
-          itemName,
-          amountInr,
           cartValueInr,
           freeDeliveryGapInr,
+          closesMyGap,
           distanceM,
+          user,
           landmark,
           circleName,
+          groupId,
+          memberCount,
+          memberFirstNames,
+          hasHost,
           postedAt,
           expiresAt,
         ]
       properties:
-        intentId: { $ref: "#/components/schemas/ObjectId" }
-        user: { $ref: "#/components/schemas/PublicUser" }
-        mode: { $ref: "#/components/schemas/IntentMode" }
+        kind: { $ref: "#/components/schemas/NearbyPersonKind" }
+        intentId:
+          allOf: [{ $ref: "#/components/schemas/ObjectId" }]
+          description: The intent a request targets. For a group, one member's live intent.
         platform: { $ref: "#/components/schemas/Platform" }
-        samePlatform:
+        cartValueInr:
           {
-            type: boolean,
-            description: Compared with the viewer's current intent.,
+            type: integer,
+            minimum: 0,
+            description: "The person's cart value; for a group, the members' combined cart.",
           }
-        itemName: { type: string }
-        amountInr: { $ref: "#/components/schemas/Inr" }
-        cartValueInr: { type: [integer, "null"] }
         freeDeliveryGapInr:
           {
-            type: [integer, "null"],
-            description: "`freeDeliveryThresholdInr − cartValueInr` from the poster's own intent, when both are set and the gap is > 0; otherwise null (ADR 0026).",
+            type: integer,
+            minimum: 0,
+            description: "The person's gap; for a group, the remaining gap: highest member threshold (cart + gap) minus the combined cart, never below 0.",
+          }
+        closesMyGap:
+          {
+            type: boolean,
+            description: "`cartValueInr` ≥ the viewer's own gap. These entries sort first.",
           }
         distanceM:
           {
@@ -3263,13 +3409,42 @@ components:
             minimum: 5,
             maximum: 500,
             multipleOf: 5,
-            description: "Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
+            description: "Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8). For a group, the closest member.",
           }
-        landmark: { type: [string, "null"] }
+        user:
+          {
+            oneOf:
+              [{ $ref: "#/components/schemas/PublicUser" }, { type: "null" }],
+            description: Person only.,
+          }
+        landmark: { type: [string, "null"], description: Person only. }
         circleName:
           {
             type: [string, "null"],
             description: "Always null in v1 (circles are off, ADR 0031 #1); reserved for a shared circle in v2.",
+          }
+        groupId:
+          {
+            oneOf:
+              [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: Group only.,
+          }
+        memberCount:
+          {
+            type: [integer, "null"],
+            minimum: 1,
+            maximum: 3,
+            description: Group only. An open group has fewer than 4 members.,
+          }
+        memberFirstNames:
+          type: array
+          maxItems: 3
+          items: { type: string }
+          description: Group only (empty for a person). Up to 3 first names, for "Riya + 2".
+        hasHost:
+          {
+            type: boolean,
+            description: "Group only. `false`: a request joins immediately; `true`: it goes to the host (ADR 0033 #5).",
           }
         postedAt: { type: string, format: date-time }
         expiresAt: { type: string, format: date-time }
@@ -3286,11 +3461,9 @@ components:
         myIntent:
           id: 65a1f0c2e4b0a1b2c3d4e5f6
           groupId: null
-          mode: need_item
           platform: blinkit
-          itemName: Amul milk 500 ml
-          amountInr: 34
-          cartValueInr: null
+          cartValueInr: 80
+          freeDeliveryGapInr: 119
           radiusM: 50
           landmark: Block C lobby
           status: active
@@ -3298,7 +3471,29 @@ components:
           expiresAt: "2026-12-08T21:30:00Z"
           createdAt: "2026-12-08T21:00:00Z"
         items:
-          - intentId: 65a1f0c2e4b0a1b2c3d4e5f9
+          - kind: group
+            intentId: 65a1f0c2e4b0a1b2c3d4e5fa
+            platform: blinkit
+            cartValueInr: 150
+            freeDeliveryGapInr: 49
+            closesMyGap: true
+            distanceM: 20
+            user: null
+            landmark: null
+            circleName: null
+            groupId: 65a1f0c2e4b0a1b2c3d4e6f2
+            memberCount: 3
+            memberFirstNames: [Riya, Kunal, Aman]
+            hasHost: false
+            postedAt: "2026-12-08T20:50:00Z"
+            expiresAt: "2026-12-08T21:20:00Z"
+          - kind: person
+            intentId: 65a1f0c2e4b0a1b2c3d4e5f9
+            platform: blinkit
+            cartValueInr: 60
+            freeDeliveryGapInr: 139
+            closesMyGap: false
+            distanceM: 30
             user:
               {
                 id: 65a1f0c2e4b0a1b2c3d4e5f7,
@@ -3308,16 +3503,12 @@ components:
                 ratingDown: 0,
                 verifiedCircleName: ABES Boys Hostel B,
               }
-            mode: ordering
-            platform: blinkit
-            samePlatform: true
-            itemName: Weekly groceries
-            amountInr: 160
-            cartValueInr: 160
-            freeDeliveryGapInr: 39
-            distanceM: 30
             landmark: Block D
-            circleName: ABES Boys Hostel B
+            circleName: null
+            groupId: null
+            memberCount: null
+            memberFirstNames: []
+            hasHost: false
             postedAt: "2026-12-08T20:55:00Z"
             expiresAt: "2026-12-08T21:25:00Z"
         pendingOutgoing: 0
@@ -3332,13 +3523,41 @@ components:
     Request:
       type: object
       required:
-        [id, from, to, platform, item, distanceM, status, expiresAt, createdAt]
+        [
+          id,
+          from,
+          to,
+          platform,
+          fromCartValueInr,
+          fromGapInr,
+          distanceM,
+          groupId,
+          joinedImmediately,
+          status,
+          expiresAt,
+          createdAt,
+        ]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
         from: { $ref: "#/components/schemas/PublicUser" }
-        to: { $ref: "#/components/schemas/PublicUser" }
+        to:
+          allOf: [{ $ref: "#/components/schemas/PublicUser" }]
+          description: The receiver; for a group with a host, the host.
         platform: { $ref: "#/components/schemas/Platform" }
-        item: { $ref: "#/components/schemas/ItemSnapshot" }
+        fromCartValueInr:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 20000,
+            description: "Sender's cart value, snapshotted from their intent (ADR 0033). Item names are shared in the group.",
+          }
+        fromGapInr:
+          {
+            type: integer,
+            minimum: 0,
+            maximum: 2000,
+            description: "Sender's free-delivery gap, snapshotted from their intent.",
+          }
         distanceM:
           {
             type: integer,
@@ -3346,21 +3565,16 @@ components:
             multipleOf: 5,
             description: "Approximate, rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).",
           }
-        cartBeforeInr:
-          {
-            type: [integer, "null"],
-            description: Receiver's cart before this item (if known).,
-          }
-        cartAfterInr: { type: [integer, "null"] }
-        overFreeDeliveryInr:
-          {
-            type: [integer, "null"],
-            description: '> 0 when cartAfter crosses the receiver''s own intent threshold ("₹X over free delivery"); null when the receiver set no threshold (ADR 0026).',
-          }
         groupId:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: The group the request targets or joined; null for a person-to-person request until it is accepted.,
+          }
+        joinedImmediately:
+          {
+            type: boolean,
+            description: "`true` when the request joined a hostless group at once (stored as `accepted`, ADR 0033 #5).",
           }
         status: { $ref: "#/components/schemas/RequestStatus" }
         cancelReason:
@@ -3400,12 +3614,11 @@ components:
             verifiedCircleName: ABES Girls Hostel B,
           }
         platform: blinkit
-        item: { name: Amul milk 500 ml, amountInr: 34 }
+        fromCartValueInr: 80
+        fromGapInr: 119
         distanceM: 30
-        cartBeforeInr: 170
-        cartAfterInr: 204
-        overFreeDeliveryInr: 5
         groupId: null
+        joinedImmediately: false
         status: pending
         cancelReason: null
         expiresAt: "2026-12-08T21:05:00Z"
@@ -3434,6 +3647,18 @@ components:
         status: { $ref: "#/components/schemas/PaymentStatus" }
         sentAt: { type: [string, "null"], format: date-time }
         confirmedAt: { type: [string, "null"], format: date-time }
+    GroupItem:
+      type: object
+      additionalProperties: false
+      required: [name, quantity]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        quantity: { type: integer, minimum: 1, maximum: 99, default: 1 }
+        amountInr:
+          oneOf:
+            - { $ref: "#/components/schemas/Inr" }
+            - { type: "null" }
+          description: Optional line total in whole rupees (0–20 000; ADR 0034 #2).
     GroupMember:
       type: object
       required:
@@ -3441,7 +3666,9 @@ components:
           user,
           role,
           state,
-          item,
+          items,
+          cartValueInr,
+          gapInr,
           shareInr,
           payment,
           itemUnavailable,
@@ -3451,11 +3678,15 @@ components:
         user: { $ref: "#/components/schemas/PublicUser" }
         role: { $ref: "#/components/schemas/MemberRole" }
         state: { $ref: "#/components/schemas/MemberState" }
-        item:
-          {
-            oneOf:
-              [{ $ref: "#/components/schemas/ItemSnapshot" }, { type: "null" }],
-          }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/GroupItem" }
+        cartValueInr:
+          allOf: [{ $ref: "#/components/schemas/Inr" }]
+          description: Join-time cart value snapshot.
+        gapInr:
+          allOf: [{ $ref: "#/components/schemas/Inr" }]
+          description: Join-time free-delivery gap snapshot.
         shareInr: { $ref: "#/components/schemas/Inr" }
         payment: { $ref: "#/components/schemas/MemberPayment" }
         itemUnavailable: { type: boolean }
@@ -3487,10 +3718,11 @@ components:
           hostUpiId,
           meetingPoint,
           members,
+          cartValueInr,
+          remainingGapInr,
           orderPlacedAt,
           hostNeededSince,
           closedAt,
-          readOnlyUntil,
         ]
       properties:
         id: { $ref: "#/components/schemas/ObjectId" }
@@ -3518,7 +3750,7 @@ components:
           }
         hostUpiId:
           type: [string, "null"]
-          description: The host's UPI ID, pinned when the host is set (later profile edits do not change it). Present only for current active members; `null` for read-only viewers after close.
+          description: The host's UPI ID, pinned when the host is set (later profile edits do not change it). Present only for current active members.
         members:
           type: array
           maxItems: 8
@@ -3531,21 +3763,18 @@ components:
         freeDeliveryThresholdInr:
           {
             type: [integer, "null"],
-            description: "Copied from the receiving (host-side) intent when the group forms; null if not set (ADR 0026).",
+            description: "Highest member threshold (cart + gap at join time); raised as members join (ADR 0033 #4).",
           }
+        cartValueInr:
+          allOf: [{ $ref: "#/components/schemas/Inr" }]
+          description: Combined cart value of active members.
+        remainingGapInr:
+          allOf: [{ $ref: "#/components/schemas/Inr" }]
+          description: "`max(0, freeDeliveryThresholdInr - cartValueInr)`."
         totalInr: { $ref: "#/components/schemas/Inr" }
         hostNeededSince: { type: [string, "null"], format: date-time }
         orderPlacedAt: { type: [string, "null"], format: date-time }
-        findMoreIntentId:
-          {
-            oneOf:
-              [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
-          }
         closedAt: { type: [string, "null"], format: date-time }
-        readOnlyUntil:
-          type: [string, "null"]
-          format: date-time
-          description: "= purgeAt (closedAt + 48 h). Chat and group are deleted at this time; read-only while non-null."
         createdAt: { type: string, format: date-time }
       example:
         id: 65a1f0c2e4b0a1b2c3d4e5f8
@@ -3569,7 +3798,9 @@ components:
               }
             role: host
             state: active
-            item: { name: Weekly groceries, amountInr: 160 }
+            items: [{ name: Weekly groceries, quantity: 1, amountInr: 160 }]
+            cartValueInr: 160
+            gapInr: 39
             shareInr: 0
             payment:
               {
@@ -3593,7 +3824,9 @@ components:
               }
             role: joiner
             state: active
-            item: { name: Amul milk 500 ml, amountInr: 34 }
+            items: [{ name: Amul milk 500 ml, quantity: 1, amountInr: 34 }]
+            cartValueInr: 34
+            gapInr: 165
             shareInr: 34
             payment:
               {
@@ -3614,12 +3847,12 @@ components:
             setAt: "2026-12-08T21:06:00Z",
           }
         freeDeliveryThresholdInr: 199
+        cartValueInr: 194
+        remainingGapInr: 5
         totalInr: 194
         hostNeededSince: null
         orderPlacedAt: null
-        findMoreIntentId: null
         closedAt: null
-        readOnlyUntil: null
         createdAt: "2026-12-08T21:04:30Z"
     MeetingPointRequest:
       type: object
@@ -3628,13 +3861,18 @@ components:
       properties:
         label: { type: string, minLength: 1, maxLength: 60 }
         note: { type: string, maxLength: 120 }
-    MemberItemRequest:
+    MyItemsRequest:
       type: object
       additionalProperties: false
-      required: [item, shareInr]
+      required: [items]
       properties:
-        item: { $ref: "#/components/schemas/ItemSnapshot" }
-        shareInr: { type: integer, minimum: 0, maximum: 5000 }
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: "#/components/schemas/GroupItem" }
+        shareInr:
+          allOf: [{ $ref: "#/components/schemas/Inr" }]
+          description: Optional override; when omitted, the server uses the sum of `amountInr` (ADR 0034 #3).
     PaymentMarkRequest:
       type: object
       additionalProperties: false
@@ -3649,8 +3887,26 @@ components:
       required: [location]
       properties:
         location: { $ref: "#/components/schemas/GeoPointInput" }
-        radiusM: { $ref: "#/components/schemas/RadiusM" }
-        landmark: { type: string, maxLength: 80 }
+        landmark: { type: string, maxLength: 60 }
+    RatingPromptTarget:
+      type: object
+      required: [userId, firstName, avatar]
+      properties:
+        userId: { $ref: "#/components/schemas/ObjectId" }
+        firstName: { type: string }
+        avatar: { $ref: "#/components/schemas/Avatar" }
+    RatingPrompt:
+      type: object
+      required: [id, orderRef, platform, closedAt, expiresAt, targets]
+      properties:
+        id: { $ref: "#/components/schemas/ObjectId" }
+        orderRef: { type: string }
+        platform: { $ref: "#/components/schemas/Platform" }
+        closedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        targets:
+          type: array
+          items: { $ref: "#/components/schemas/RatingPromptTarget" }
     RatingsRequest:
       type: object
       additionalProperties: false
@@ -4095,7 +4351,7 @@ components:
     RtRequestIncoming:
       type: object
       x-realtime-event: request.incoming
-      description: Room `user:{receiverId}`.
+      description: Room `user:{receiverId}` (for a group with a host, the host). Same snapshot fields as `Request`.
       required:
         [
           requestId,
@@ -4103,10 +4359,8 @@ components:
           from,
           distanceM,
           platform,
-          item,
-          cartBeforeInr,
-          cartAfterInr,
-          overFreeDeliveryInr,
+          fromCartValueInr,
+          fromGapInr,
           groupId,
         ]
       properties:
@@ -4115,14 +4369,13 @@ components:
         from: { $ref: "#/components/schemas/PublicUser" }
         distanceM: { type: integer, minimum: 5, multipleOf: 5 }
         platform: { $ref: "#/components/schemas/Platform" }
-        item: { $ref: "#/components/schemas/ItemSnapshot" }
-        cartBeforeInr: { type: [integer, "null"] }
-        cartAfterInr: { type: [integer, "null"] }
-        overFreeDeliveryInr: { type: [integer, "null"] }
+        fromCartValueInr: { type: integer, minimum: 1, maximum: 20000 }
+        fromGapInr: { type: integer, minimum: 0, maximum: 2000 }
         groupId:
           {
             oneOf:
               [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+            description: Set when the request asks to join the receiver's group.,
           }
     RtCounterpart:
       type: object
@@ -4133,7 +4386,7 @@ components:
     RtRequestUpdated:
       type: object
       x-realtime-event: request.updated
-      description: Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason.
+      description: Room `user:{senderId}` (and `user:{receiverId}` for accepted/expired/cancelled). Never a decline reason. An immediate join into a hostless group (ADR 0033 #5) emits `accepted` with `groupId` to the requester and to the member whose intent was targeted.
       required: [requestId, status, counterpart]
       properties:
         requestId: { $ref: "#/components/schemas/ObjectId" }
@@ -4152,6 +4405,7 @@ components:
           host_needed,
           meeting_point_set,
           item_updated,
+          items_changed,
           item_unavailable,
           payment_updated,
           order_placed,
@@ -4161,7 +4415,7 @@ components:
     RtGroupUpdated:
       type: object
       x-realtime-event: group.updated
-      description: Room `group:{groupId}`. Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap.
+      description: "Room `group:{groupId}` (on close, sent to `user:` rooms with `deleted: true`). Full snapshot. Apply only if `version == local + 1`; ignore older; refetch on a gap."
       required: [groupId, version, change, group]
       properties:
         groupId: { $ref: "#/components/schemas/ObjectId" }
@@ -4182,6 +4436,12 @@ components:
                   [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
               }
         group: { $ref: "#/components/schemas/Group" }
+        deleted: { type: boolean }
+        ratingPromptId:
+          {
+            oneOf:
+              [{ $ref: "#/components/schemas/ObjectId" }, { type: "null" }],
+          }
     RtMessageCreated:
       type: object
       x-realtime-event: message.created
@@ -4307,10 +4567,8 @@ components:
             }
           distanceM: 30
           platform: blinkit
-          item: { name: Amul milk 500 ml, amountInr: 30 }
-          cartBeforeInr: 150
-          cartAfterInr: 180
-          overFreeDeliveryInr: null
+          fromCartValueInr: 60
+          fromGapInr: 139
           groupId: null
     RtRequestUpdatedEvent:
       x-realtime-event: request.updated

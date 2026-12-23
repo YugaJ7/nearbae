@@ -1,10 +1,11 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import type { Model, Types } from 'mongoose';
 
 import type { IntentEventsPort } from '../intents/intent-events.port';
 import type { Intent } from '../intents/intent.schema';
 import { toNearbyPersonDto, type NearbyAuthor } from '../nearby/nearby.mapper';
+import { NearbyEntriesService } from '../nearby/visibility/nearby-entries.service';
 import { NearbyVisibilityService } from '../nearby/visibility/nearby-visibility.service';
 import { USER_MODEL, type User } from '../users/user.schema';
 import { HANDSHAKE_CLOCK, type Clock } from './auth/socket-handshake';
@@ -43,6 +44,7 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     private readonly emitter: RealtimeEmitter,
     private readonly visibility: NearbyVisibilityService,
     private readonly registry: SocketConnectionRegistry,
+    private readonly entries: NearbyEntriesService,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
     @Optional() @Inject(HANDSHAKE_CLOCK) private readonly now: Clock = () => Date.now(),
   ) {}
@@ -64,6 +66,10 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
    * (smaller radius, moved away, …) get `removed` so they never keep a stale person.
    */
   async onIntentUpdated(intent: Intent, previous?: Intent): Promise<void> {
+    if (intent.groupId != null) {
+      await this.fanOutGroup(intent.groupId, previous !== undefined ? [previous] : []);
+      return;
+    }
     const stillVisibleTo = await this.fanOutNearbyPerson(intent, 'updated');
     if (previous !== undefined && stillVisibleTo !== null) {
       await this.fanOutNearbyRemoval(previous, stillVisibleTo);
@@ -77,16 +83,38 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
 
   async onIntentStopped(intent: Intent): Promise<void> {
     await this.fanOutNearbyRemoval(intent);
+    if (intent.groupId != null) await this.fanOutGroup(intent.groupId);
     this.emitOwnerIntentUpdated(intent, 'cancelled', 'cancelled');
   }
 
-  onIntentExpiring(intent: Intent, minutesLeft: number): void {
-    this.emitOwnerIntentUpdated(intent, 'expiring', 'active', minutesLeft);
+  /**
+   * An open group changed (match, join, member edit; ADR 0033 #4): its viewers get ONE group entry
+   * keyed by the group's anchor intent, and `removed` for every other member intent.
+   */
+  async onGroupChanged(groupId: Types.ObjectId): Promise<void> {
+    await this.fanOutGroup(groupId);
   }
 
-  async onIntentExpired(intent: Intent): Promise<void> {
+  /** `eventId` lets the matching FCM push share the socket event's id (realtime-events §5.4). */
+  onIntentExpiring(intent: Intent, minutesLeft: number, eventId?: string): void {
+    this.emitOwnerIntentUpdated(intent, 'expiring', 'active', minutesLeft, eventId);
+  }
+
+  /** The intent joined a group (ADR 0032): viewers drop it and the owner's live strip ends. */
+  async onIntentMatched(intent: Intent): Promise<void> {
     await this.fanOutNearbyRemoval(intent);
-    this.emitOwnerIntentUpdated(intent, 'expired', 'expired');
+    this.emitOwnerIntentUpdated(intent, 'matched', 'matched');
+  }
+
+  /** Hides one author from one viewer (a request from the viewer was declined or expired). */
+  removePersonFor(viewerUserId: string, authorIntentId: string): void {
+    this.enqueueNearby(viewerUserId, authorIntentId, { op: 'removed', intentId: authorIntentId });
+  }
+
+  async onIntentExpired(intent: Intent, eventId?: string): Promise<void> {
+    await this.fanOutNearbyRemoval(intent);
+    if (intent.groupId != null) await this.fanOutGroup(intent.groupId);
+    this.emitOwnerIntentUpdated(intent, 'expired', 'expired', undefined, eventId);
   }
 
   /** Returns every viewer id that can see `intent` now, or null when the lookup failed. */
@@ -94,6 +122,10 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     intent: Intent,
     op: 'added' | 'updated',
   ): Promise<ReadonlySet<string> | null> {
+    if (intent.groupId != null) {
+      await this.fanOutGroup(intent.groupId);
+      return null;
+    }
     try {
       const viewers = await this.visibility.viewersOf(intent, new Date(this.now()));
       const viewerIds = new Set(viewers.map((match) => match.viewerIntent.userId.toHexString()));
@@ -116,13 +148,9 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
       for (const match of liveViewers) {
         const viewerId = match.viewerIntent.userId.toHexString();
         const person = toNearbyPersonDto(
-          {
-            intent,
-            rawDistanceM: match.rawDistanceM,
-            distanceM: match.distanceM,
-            samePlatform: intent.platform === match.viewerIntent.platform,
-          },
+          { intent, distanceM: match.distanceM },
           author,
+          match.viewerIntent.freeDeliveryGapInr,
         );
         this.enqueueNearby(viewerId, intentId, { op, intentId, person });
       }
@@ -137,6 +165,45 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
         'Failed nearby fan-out',
       );
       return null;
+    }
+  }
+
+  /**
+   * Group entry to its audience, `removed` for member intents (and `extra` snapshots, e.g. a
+   * member's pre-edit position) to every viewer for whom that intent is not the group's anchor.
+   */
+  private async fanOutGroup(groupId: Types.ObjectId, extra: readonly Intent[] = []): Promise<void> {
+    try {
+      const now = new Date(this.now());
+      const audience = await this.entries.audienceOf(groupId, now);
+      const sources = [...(audience?.memberIntents ?? []), ...extra];
+      for (const source of sources) {
+        const sourceId = source._id.toHexString();
+        const viewers = await this.visibility.viewersOf(source, now, { forRemoval: true });
+        for (const match of viewers) {
+          const viewerId = match.viewerIntent.userId.toHexString();
+          if (audience?.viewers.get(viewerId)?.person.intentId === sourceId) continue;
+          if (this.registry.isConnected(viewerId)) {
+            this.enqueueNearby(viewerId, sourceId, { op: 'removed', intentId: sourceId });
+          }
+        }
+      }
+      for (const [viewerId, { person }] of audience?.viewers ?? []) {
+        if (!this.registry.isConnected(viewerId)) continue;
+        this.enqueueNearby(viewerId, person.intentId, {
+          op: 'updated',
+          intentId: person.intentId,
+          person,
+        });
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        {
+          groupId: groupId.toHexString(),
+          error: error instanceof Error ? error.message : 'unknown',
+        },
+        'Failed group fan-out',
+      );
     }
   }
 
@@ -174,6 +241,7 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     op: IntentUpdatedPayload['op'],
     status: IntentUpdatedPayload['status'],
     minutesLeft?: number,
+    eventId?: string,
   ): void {
     const payload: IntentUpdatedPayload = {
       op,
@@ -182,7 +250,7 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
       expiresAt: intent.expiresAt.toISOString(),
       ...(minutesLeft !== undefined ? { minutesLeft } : {}),
     };
-    this.emitter.emitToUser(intent.userId.toHexString(), 'intent.updated', payload);
+    this.emitter.emitToUser(intent.userId.toHexString(), 'intent.updated', payload, eventId);
   }
 
   /**

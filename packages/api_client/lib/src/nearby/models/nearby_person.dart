@@ -3,16 +3,18 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../auth/models/object_id.dart';
-import '../../intents/models/intent_mode.dart';
-import '../../system/models/inr.dart';
 import '../../system/models/platform.dart';
+import 'nearby_person_kind.dart';
 import 'public_user.dart';
 
 part 'nearby_person.freezed.dart';
 part 'nearby_person.g.dart';
 
-/// One visible live intent. Identical in `GET /v1/nearby` items and `nearby.changed.person`
+/// One Nearby entry: a person's live intent (`kind: person`) or an open group shown as one blip (`kind: group`,
+/// ADR 0033 #4). Always the viewer's platform. Identical in `GET /v1/nearby` items and `nearby.changed.person`
 /// (docs/realtime-events.md §3.1). Never coordinates or bearing — the radar derives positions locally.
+/// Person-only fields (`user`, `landmark`, `circleName`) are null for a group; group-only fields (`groupId`,
+/// `memberCount`) are null, `memberFirstNames` empty and `hasHost` false for a person.
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,
@@ -22,23 +24,19 @@ part 'nearby_person.g.dart';
 class const NearbyPerson({
   @JsonKey(
     required: true,
+    disallowNullValue: true,
+    fromJson: NearbyPerson._read_kind,
+    toJson: NearbyPerson._write_kind,
+  )
+  required final NearbyPersonKind kind,
+
+  /// The intent a request targets. For a group, one member's live intent.
+  @JsonKey(
+    required: true,
     fromJson: NearbyPerson._read_intentId,
     toJson: NearbyPerson._write_intentId,
   )
   required final ObjectId intentId,
-
-  /// What other users may see (same shape in REST and realtime, docs/realtime-events.md §3.0).
-  /// Never contains email, UPI ID, gender, Firebase uid or location.
-  @JsonKey(required: true, disallowNullValue: true)
-  required final PublicUser user,
-
-  @JsonKey(
-    required: true,
-    disallowNullValue: true,
-    fromJson: NearbyPerson._read_mode,
-    toJson: NearbyPerson._write_mode,
-  )
-  required final IntentMode mode,
 
   @JsonKey(
     required: true,
@@ -48,37 +46,29 @@ class const NearbyPerson({
   )
   required final Platform platform,
 
-  /// Compared with the viewer's current intent.
-  @JsonKey(required: true, disallowNullValue: true)
-  required final bool samePlatform,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final String itemName,
-
-  /// Whole rupees.
+  /// The person's cart value; for a group, the members' combined cart.
   @JsonKey(
     required: true,
-    fromJson: NearbyPerson._read_amountInr,
-    toJson: NearbyPerson._write_amountInr,
-  )
-  required final Inr amountInr,
-
-  @JsonKey(
-    required: true,
+    disallowNullValue: true,
     fromJson: NearbyPerson._read_cartValueInr,
     toJson: NearbyPerson._write_cartValueInr,
   )
-  required final int? cartValueInr,
+  required final int cartValueInr,
 
-  /// `freeDeliveryThresholdInr − cartValueInr` from the poster's own intent, when both are set and the gap is > 0; otherwise null (ADR 0026).
+  /// The person's gap; for a group, the remaining gap: highest member threshold (cart + gap) minus the combined cart, never below 0.
   @JsonKey(
     required: true,
+    disallowNullValue: true,
     fromJson: NearbyPerson._read_freeDeliveryGapInr,
     toJson: NearbyPerson._write_freeDeliveryGapInr,
   )
-  required final int? freeDeliveryGapInr,
+  required final int freeDeliveryGapInr,
 
-  /// Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8).
+  /// `cartValueInr` ≥ the viewer's own gap. These entries sort first.
+  @JsonKey(required: true, disallowNullValue: true)
+  required final bool closesMyGap,
+
+  /// Approximate distance rounded to 5 m up to 100 m, 10 m up to 200 m, 50 m beyond (minimum 5; ADR 0031 #8). For a group, the closest member.
   @JsonKey(
     required: true,
     disallowNullValue: true,
@@ -87,10 +77,37 @@ class const NearbyPerson({
   )
   required final int distanceM,
 
+  /// Person only.
+  @JsonKey(required: true) required final PublicUser? user,
+
+  /// Person only.
   @JsonKey(required: true) required final String? landmark,
 
   /// Always null in v1 (circles are off, ADR 0031 #1); reserved for a shared circle in v2.
   @JsonKey(required: true) required final String? circleName,
+
+  /// Group only.
+  @JsonKey(
+    required: true,
+    fromJson: NearbyPerson._read_groupId,
+    toJson: NearbyPerson._write_groupId,
+  )
+  required final ObjectId? groupId,
+
+  /// Group only. An open group has fewer than 4 members.
+  @JsonKey(
+    required: true,
+    fromJson: NearbyPerson._read_memberCount,
+    toJson: NearbyPerson._write_memberCount,
+  )
+  required final int? memberCount,
+
+  /// Group only (empty for a person). Up to 3 first names, for "Riya + 2".
+  @JsonKey(required: true, disallowNullValue: true)
+  required final List<String> memberFirstNames,
+
+  /// Group only. `false`: a request joins immediately; `true`: it goes to the host (ADR 0033 #5).
+  @JsonKey(required: true, disallowNullValue: true) required final bool hasHost,
 
   @JsonKey(
     required: true,
@@ -116,18 +133,20 @@ class const NearbyPerson({
   final Map<String, Object?> additionalProperties = const {},
 }) with _$NearbyPerson {
   static const _knownKeys = <String>{
+    "kind",
     "intentId",
-    "user",
-    "mode",
     "platform",
-    "samePlatform",
-    "itemName",
-    "amountInr",
     "cartValueInr",
     "freeDeliveryGapInr",
+    "closesMyGap",
     "distanceM",
+    "user",
     "landmark",
     "circleName",
+    "groupId",
+    "memberCount",
+    "memberFirstNames",
+    "hasHost",
     "postedAt",
     "expiresAt",
   };
@@ -135,20 +154,24 @@ class const NearbyPerson({
   factory NearbyPerson.fromJson(Map<String, Object?> json) =>
       _$NearbyPersonFromJson(json);
 
+  static NearbyPersonKind _read_kind(Object? value) =>
+      NearbyPersonKind.fromJson(value);
+  static Object? _write_kind(NearbyPersonKind value) => value.toJson();
   static ObjectId _read_intentId(Object? value) => ObjectId.fromJson(value);
   static Object? _write_intentId(ObjectId value) => value.toJson();
-  static IntentMode _read_mode(Object? value) => IntentMode.fromJson(value);
-  static Object? _write_mode(IntentMode value) => value.toJson();
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
-  static Inr _read_amountInr(Object? value) => Inr.fromJson(value);
-  static Object? _write_amountInr(Inr value) => value.toJson();
-  static int? _read_cartValueInr(Object? value) => value as int?;
-  static Object? _write_cartValueInr(int? value) => value;
-  static int? _read_freeDeliveryGapInr(Object? value) => value as int?;
-  static Object? _write_freeDeliveryGapInr(int? value) => value;
+  static int _read_cartValueInr(Object? value) => value as int;
+  static Object? _write_cartValueInr(int value) => value;
+  static int _read_freeDeliveryGapInr(Object? value) => value as int;
+  static Object? _write_freeDeliveryGapInr(int value) => value;
   static int _read_distanceM(Object? value) => value as int;
   static Object? _write_distanceM(int value) => value;
+  static ObjectId? _read_groupId(Object? value) =>
+      value == null ? null : ObjectId.fromJson(value);
+  static Object? _write_groupId(ObjectId? value) => value?.toJson();
+  static int? _read_memberCount(Object? value) => value as int?;
+  static Object? _write_memberCount(int? value) => value;
   static DateTime _read_postedAt(Object? value) =>
       DateTime.parse(value as String).toUtc();
   static Object? _write_postedAt(DateTime value) =>

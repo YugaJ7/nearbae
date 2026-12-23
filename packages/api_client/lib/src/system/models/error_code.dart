@@ -19,6 +19,7 @@ enum ErrorCodeValue {
   notFound("NOT_FOUND"),
   forbidden("FORBIDDEN"),
   throttled("THROTTLED"),
+  rateLimited("RATE_LIMITED"),
   serviceUnavailable("SERVICE_UNAVAILABLE"),
   internalError("INTERNAL_ERROR"),
   invalidUpiId("INVALID_UPI_ID"),
@@ -41,22 +42,24 @@ enum ErrorCodeValue {
   blocked("BLOCKED"),
   alreadyInGroup("ALREADY_IN_GROUP"),
   groupFull("GROUP_FULL"),
+  notMember("NOT_MEMBER"),
   notHost("NOT_HOST"),
   notJoiner("NOT_JOINER"),
   groupNotOpen("GROUP_NOT_OPEN"),
   groupNotOrdered("GROUP_NOT_ORDERED"),
-  groupReadOnly("GROUP_READ_ONLY"),
   hostChangeLocked("HOST_CHANGE_LOCKED"),
+  shareRequired("SHARE_REQUIRED"),
   hostHasNoUpi("HOST_HAS_NO_UPI"),
   paymentStateInvalid("PAYMENT_STATE_INVALID"),
+  remindTooSoon("REMIND_TOO_SOON"),
   paymentsNotSettled("PAYMENTS_NOT_SETTLED"),
+  itemsMissing("ITEMS_MISSING"),
   itemUnavailableUnresolved("ITEM_UNAVAILABLE_UNRESOLVED"),
   notEnoughMembers("NOT_ENOUGH_MEMBERS"),
   alreadyReceived("ALREADY_RECEIVED"),
   leaveNotAllowed("LEAVE_NOT_ALLOWED"),
   groupNotHostNeeded("GROUP_NOT_HOST_NEEDED"),
   ratingNotAllowed("RATING_NOT_ALLOWED"),
-  alreadyRated("ALREADY_RATED"),
   runTimeInvalid("RUN_TIME_INVALID"),
   runFull("RUN_FULL"),
   runAlreadyJoined("RUN_ALREADY_JOINED"),
@@ -102,6 +105,7 @@ sealed class ErrorCode {
   static const notFound = ErrorCodeKnown(ErrorCodeValue.notFound);
   static const forbidden = ErrorCodeKnown(ErrorCodeValue.forbidden);
   static const throttled = ErrorCodeKnown(ErrorCodeValue.throttled);
+  static const rateLimited = ErrorCodeKnown(ErrorCodeValue.rateLimited);
   static const serviceUnavailable = ErrorCodeKnown(
     ErrorCodeValue.serviceUnavailable,
   );
@@ -148,21 +152,24 @@ sealed class ErrorCode {
   static const blocked = ErrorCodeKnown(ErrorCodeValue.blocked);
   static const alreadyInGroup = ErrorCodeKnown(ErrorCodeValue.alreadyInGroup);
   static const groupFull = ErrorCodeKnown(ErrorCodeValue.groupFull);
+  static const notMember = ErrorCodeKnown(ErrorCodeValue.notMember);
   static const notHost = ErrorCodeKnown(ErrorCodeValue.notHost);
   static const notJoiner = ErrorCodeKnown(ErrorCodeValue.notJoiner);
   static const groupNotOpen = ErrorCodeKnown(ErrorCodeValue.groupNotOpen);
   static const groupNotOrdered = ErrorCodeKnown(ErrorCodeValue.groupNotOrdered);
-  static const groupReadOnly = ErrorCodeKnown(ErrorCodeValue.groupReadOnly);
   static const hostChangeLocked = ErrorCodeKnown(
     ErrorCodeValue.hostChangeLocked,
   );
+  static const shareRequired = ErrorCodeKnown(ErrorCodeValue.shareRequired);
   static const hostHasNoUpi = ErrorCodeKnown(ErrorCodeValue.hostHasNoUpi);
   static const paymentStateInvalid = ErrorCodeKnown(
     ErrorCodeValue.paymentStateInvalid,
   );
+  static const remindTooSoon = ErrorCodeKnown(ErrorCodeValue.remindTooSoon);
   static const paymentsNotSettled = ErrorCodeKnown(
     ErrorCodeValue.paymentsNotSettled,
   );
+  static const itemsMissing = ErrorCodeKnown(ErrorCodeValue.itemsMissing);
   static const itemUnavailableUnresolved = ErrorCodeKnown(
     ErrorCodeValue.itemUnavailableUnresolved,
   );
@@ -177,7 +184,6 @@ sealed class ErrorCode {
   static const ratingNotAllowed = ErrorCodeKnown(
     ErrorCodeValue.ratingNotAllowed,
   );
-  static const alreadyRated = ErrorCodeKnown(ErrorCodeValue.alreadyRated);
   static const runTimeInvalid = ErrorCodeKnown(ErrorCodeValue.runTimeInvalid);
   static const runFull = ErrorCodeKnown(ErrorCodeValue.runFull);
   static const runAlreadyJoined = ErrorCodeKnown(

@@ -3,8 +3,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../auth/models/object_id.dart';
-import '../../me/models/item_snapshot.dart';
 import '../../system/models/platform.dart';
+import 'item_snapshot.dart';
 
 part 'run_create_request.freezed.dart';
 part 'run_create_request.g.dart';

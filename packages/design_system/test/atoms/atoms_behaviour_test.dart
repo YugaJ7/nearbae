@@ -40,6 +40,30 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
+    testWidgets('tonal compact button meets 48 px height and calls onPressed', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        nbTestApp(
+          NbButton(
+            label: 'Ask',
+            variant: NbButtonVariant.tonal,
+            compact: true,
+            isExpanded: false,
+            onPressed: () => taps++,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ask'));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(
+        tester.getSize(find.byType(NbButton)).height,
+        greaterThanOrEqualTo(NbSizes.minTapTarget),
+      );
+    });
+
     testWidgets('exposes button semantics with its label', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
@@ -124,6 +148,25 @@ void main() {
     );
     await tester.enterText(find.byType(TextField), 'a@b.co');
     expect(text, 'a@b.co');
+  });
+
+  testWidgets('NbInput applies inputFormatters', (tester) async {
+    String? text;
+    await tester.pumpWidget(
+      nbTestApp(
+        NbInput(
+          hint: 'Amount',
+          onChanged: (v) => text = v,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '12ab3');
+    expect(text, '123');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).inputFormatters,
+      hasLength(1),
+    );
   });
 
   test('NbAvatar initial handles empty and lower-case names', () {

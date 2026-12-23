@@ -84,9 +84,11 @@ abstract class NearbyClient {
 
   /// People near my live intent
   ///
-  /// Requires my active intent. Applies the visibility rule (state-machines §1, ADR 0031): mutual radius, blocks both
-  /// ways, people already in a group with me, hidden-for-this-search, moderation. Sorted same platform first →
-  /// closest → most recent. Never returns coordinates.
+  /// Requires my active intent. **Same platform only** (ADR 0033 #2). Applies the visibility rule (state-machines §1,
+  /// ADR 0031): mutual radius, blocks both ways, people already in a group with me, hidden-for-this-search,
+  /// moderation. An open group (fewer than 4 members) appears as **one** `kind: group` entry; its members never
+  /// appear one by one. Sorted `closesMyGap` first (entry cart ≥ my gap), then closest, then most recent. Never
+  /// returns coordinates.
   @GET('/v1/nearby')
   Future<NearbyResponse> listNearby({
     @Extras()

@@ -1,4 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
+import { Types } from 'mongoose';
 
 import { AppException } from '../../common/errors/app-exception';
 import type { IdentityVerifier, VerifiedIdentity } from '../../firebase/identity-verifier';
@@ -21,7 +22,13 @@ const IDENTITY: VerifiedIdentity = {
 };
 
 function setup(
-  options: { enforce?: boolean; userStatus?: 'active' | 'suspended' | 'deleted' | null } = {},
+  options: {
+    enforce?: boolean;
+    userStatus?: 'active' | 'suspended' | 'deleted' | null;
+    activeGroupId?: Types.ObjectId | null;
+    /** Whether the active group still exists with the user as an active member. */
+    groupLive?: boolean;
+  } = {},
 ) {
   let now = 1_000_000;
   const verifyIdToken = jest.fn<
@@ -33,20 +40,28 @@ function setup(
   verifyAppCheckToken.mockResolvedValue(undefined);
   const verifier: IdentityVerifier = { verifyIdToken, verifyAppCheckToken };
   const status = options.userStatus === undefined ? 'active' : options.userStatus;
-  const user = status === null ? null : storedUser({ status });
+  const activeGroupId = options.activeGroupId ?? null;
+  const user = status === null ? null : storedUser({ status, activeGroupId });
   const users = {
     findByFirebaseUid: jest.fn().mockResolvedValue(user),
   } as unknown as jest.Mocked<UsersRepository>;
+  const groups = {
+    exists: jest.fn(() => ({
+      exec: () => Promise.resolve(options.groupLive === true ? { _id: activeGroupId } : null),
+    })),
+  };
   const auth = new SocketHandshakeAuthenticator(
     verifier,
     options.enforce ?? true,
     users,
     () => now,
+    groups as never,
   );
   return {
     auth,
     verifier: { verifyIdToken, verifyAppCheckToken },
     users,
+    groups,
     user,
     advance: (ms: number) => {
       now += ms;
@@ -71,9 +86,36 @@ describe('SocketHandshakeAuthenticator', () => {
     await expect(auth.authenticate(ok)).resolves.toEqual({
       userId: user?._id.toHexString(),
       tokenExpiresAt: IDENTITY.expiresAt,
+      activeGroupId: null,
     });
     expect(verifier.verifyIdToken).toHaveBeenCalledWith('id-token', { checkRevoked: true });
     expect(verifier.verifyAppCheckToken).toHaveBeenCalledWith('ac-token');
+  });
+
+  describe('activeGroupId', () => {
+    it('is not looked up when the user has no active group', async () => {
+      const { auth, groups } = setup();
+      await expect(auth.authenticate(ok)).resolves.toMatchObject({ activeGroupId: null });
+      expect(groups.exists).not.toHaveBeenCalled();
+    });
+
+    it('is returned while the user is an active member of that group', async () => {
+      const groupId = new Types.ObjectId();
+      const { auth, groups, user } = setup({ activeGroupId: groupId, groupLive: true });
+
+      await expect(auth.authenticate(ok)).resolves.toMatchObject({
+        activeGroupId: groupId.toHexString(),
+      });
+      expect(groups.exists).toHaveBeenCalledWith({
+        _id: groupId,
+        members: { $elemMatch: { userId: user?._id, state: 'active' } },
+      });
+    });
+
+    it('is dropped when stale (group gone or the user is no longer an active member)', async () => {
+      const { auth } = setup({ activeGroupId: new Types.ObjectId(), groupLive: false });
+      await expect(auth.authenticate(ok)).resolves.toMatchObject({ activeGroupId: null });
+    });
   });
 
   it.each([

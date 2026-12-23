@@ -17,15 +17,19 @@ import 'package:retrofit/retrofit.dart'
         ParseErrorLogger,
         Body,
         Headers,
-        Path,
         Query,
         Header;
 
 import '../auth/models/me.dart' show Me;
+import '../auth/models/object_id.dart' as models show ObjectId;
 import '../auth/models/user_settings.dart' show UserSettings;
 import 'models/device_registration.dart' show DeviceRegistration;
+import 'models/device_unregistration.dart' show DeviceUnregistration;
 import 'models/legal_acceptance_request.dart' show LegalAcceptanceRequest;
+import 'models/list_rating_prompts_response200.dart'
+    show ListRatingPromptsResponse200;
 import 'models/order_history_page.dart' show OrderHistoryPage;
+import 'models/ratings_request.dart' as models show RatingsRequest;
 import 'models/update_me_request.dart' show UpdateMeRequest;
 
 part 'me_client.g.dart';
@@ -806,27 +810,36 @@ abstract class MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) async {
     final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
+      method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
       headers: {
-        ...?options?.headers,
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
         'Accept': "application/json",
         if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
       },
     );
     await _transport.request<dynamic>(
-      "/v1/me/devices/" + token.toString(),
+      "/v1/me/devices/unregister",
       options: _options,
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }
 
   /// Unregister an FCM token (sign-out)
-  @DELETE('/v1/me/devices/{token}')
+  ///
+  /// The token travels in the body, never in a URL, so request logs never hold it (ADR 0032).
+  @POST('/v1/me/devices/unregister')
+  @Headers({'Content-Type': 'application/json'})
   Future<void> unregisterDevice({
     @Extras()
     Map<String, Object?> extra = const {
@@ -873,8 +886,9 @@ abstract class MeClient {
     /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
     @Header('X-Request-Id') String? xRequestId,
 
-    /// FCM registration token (URL-encoded).
-    @Path('token') required String token,
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    @Header('X-App-Version') String? xAppVersion,
+    @Body() required DeviceUnregistration body,
   });
   Future<OrderHistoryPage> _listMyOrdersWithOptions({
     Map<String, Object?> extra = const {
@@ -947,7 +961,7 @@ abstract class MeClient {
 
   /// Order history
   ///
-  /// From `orderHistory` (survives the 48 h group purge). Newest first.
+  /// From `orderHistory` (written on `completed` close; kept until account deletion, ADR 0034
   @GET('/v1/me/orders')
   Future<OrderHistoryPage> listMyOrders({
     @Extras()
@@ -1002,6 +1016,287 @@ abstract class MeClient {
     @Query('before') String? before,
     @Query('limit') int? limit,
   });
+  Future<ListRatingPromptsResponse200> _listRatingPromptsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+    String? xAppVersion,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/v1/me/rating-prompts",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ListRatingPromptsResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Open rating prompts
+  ///
+  /// Returns open post-order rating prompts (expire 24 h after group close, ADR 0034
+  @GET('/v1/me/rating-prompts')
+  Future<ListRatingPromptsResponse200> listRatingPrompts({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    @Header('X-Request-Id') String? xRequestId,
+
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    @Header('X-App-Version') String? xAppVersion,
+  });
+
+  /// Submit ratings for an open rating prompt
+  ///
+  /// Submits thumbs + tags for any subset of targets in the prompt and deletes the prompt (ADR 0034
+  Future<void> submitRatings({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    String? xRequestId,
+
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    String? xAppVersion,
+    required models.ObjectId promptId,
+    required models.RatingsRequest body,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((promptId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/v1/me/rating-prompts/" +
+          Uri.encodeComponent((promptId.toJson()).toString()),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Skip and dismiss an open rating prompt
+  ///
+  /// Deletes the rating prompt without submitting ratings (ADR 0034
+  Future<void> skipRatings({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    String? xRequestId,
+
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    String? xAppVersion,
+    required models.ObjectId promptId,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((promptId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/v1/me/rating-prompts/" +
+          Uri.encodeComponent((promptId.toJson()).toString()),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
 }
 
 class _MeClientWithOptions extends _MeClient {
@@ -1434,7 +1729,8 @@ class _MeClientWithOptions extends _MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) {
     return options == null
         ? super.unregisterDevice(
@@ -1442,14 +1738,16 @@ class _MeClientWithOptions extends _MeClient {
             cancelToken: cancelToken,
             options: options,
             xRequestId: xRequestId,
-            token: token,
+            xAppVersion: xAppVersion,
+            body: body,
           )
         : _unregisterDeviceWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
             xRequestId: xRequestId,
-            token: token,
+            xAppVersion: xAppVersion,
+            body: body,
           );
   }
 
@@ -1518,6 +1816,68 @@ class _MeClientWithOptions extends _MeClient {
             xAppVersion: xAppVersion,
             before: before,
             limit: limit,
+          );
+  }
+
+  @override
+  Future<ListRatingPromptsResponse200> listRatingPrompts({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+    String? xAppVersion,
+  }) {
+    return options == null
+        ? super.listRatingPrompts(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
+            xAppVersion: xAppVersion,
+          )
+        : _listRatingPromptsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
+            xAppVersion: xAppVersion,
           );
   }
 }

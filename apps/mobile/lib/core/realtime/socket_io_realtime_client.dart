@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:injectable/injectable.dart';
 import 'package:nearbae/core/config/app_env.dart';
 import 'package:nearbae/core/realtime/event_dedupe.dart';
@@ -126,6 +127,14 @@ class SocketIoRealtimeClient implements RealtimeClient {
       StreamController<NearbyChangedEvent>.broadcast();
   final StreamController<IntentUpdatedEvent> _intentUpdatedController =
       StreamController<IntentUpdatedEvent>.broadcast();
+  final StreamController<RequestIncomingEvent> _requestIncomingController =
+      StreamController<RequestIncomingEvent>.broadcast();
+  final StreamController<RequestUpdatedEvent> _requestUpdatedController =
+      StreamController<RequestUpdatedEvent>.broadcast();
+  final StreamController<GroupUpdatedEvent> _groupUpdatedController =
+      StreamController<GroupUpdatedEvent>.broadcast();
+  final StreamController<MessageCreatedEvent> _messageCreatedController =
+      StreamController<MessageCreatedEvent>.broadcast();
   final StreamController<SessionRevokedEvent> _sessionRevokedController =
       StreamController<SessionRevokedEvent>.broadcast();
   final StreamController<void> _onConnectedController =
@@ -165,6 +174,21 @@ class SocketIoRealtimeClient implements RealtimeClient {
   @override
   Stream<IntentUpdatedEvent> get intentUpdated =>
       _intentUpdatedController.stream;
+
+  @override
+  Stream<RequestIncomingEvent> get requestIncoming =>
+      _requestIncomingController.stream;
+
+  @override
+  Stream<RequestUpdatedEvent> get requestUpdated =>
+      _requestUpdatedController.stream;
+
+  @override
+  Stream<GroupUpdatedEvent> get groupUpdated => _groupUpdatedController.stream;
+
+  @override
+  Stream<MessageCreatedEvent> get messageCreated =>
+      _messageCreatedController.stream;
 
   @override
   Stream<SessionRevokedEvent> get sessionRevoked =>
@@ -223,6 +247,10 @@ class SocketIoRealtimeClient implements RealtimeClient {
       _connectionStateController.close(),
       _nearbyChangedController.close(),
       _intentUpdatedController.close(),
+      _requestIncomingController.close(),
+      _requestUpdatedController.close(),
+      _groupUpdatedController.close(),
+      _messageCreatedController.close(),
       _sessionRevokedController.close(),
       _onConnectedController.close(),
       _unauthenticatedController.close(),
@@ -267,6 +295,38 @@ class SocketIoRealtimeClient implements RealtimeClient {
           _intentUpdatedController,
         );
       })
+      ..on(RtEventNameValue.requestIncoming.value, (raw) {
+        _dispatchEvent(
+          raw,
+          RequestIncomingEvent.fromJson,
+          (e) => e.eventId,
+          _requestIncomingController,
+        );
+      })
+      ..on(RtEventNameValue.requestUpdated.value, (raw) {
+        _dispatchEvent(
+          raw,
+          RequestUpdatedEvent.fromJson,
+          (e) => e.eventId,
+          _requestUpdatedController,
+        );
+      })
+      ..on(RtEventNameValue.groupUpdated.value, (raw) {
+        _dispatchEvent(
+          raw,
+          GroupUpdatedEvent.fromJson,
+          (e) => e.eventId,
+          _groupUpdatedController,
+        );
+      })
+      ..on(RtEventNameValue.messageCreated.value, (raw) {
+        _dispatchEvent(
+          raw,
+          MessageCreatedEvent.fromJson,
+          (e) => e.eventId,
+          _messageCreatedController,
+        );
+      })
       ..on(RtEventNameValue.sessionRevoked.value, (raw) {
         _dispatchEvent(
           raw,
@@ -290,8 +350,13 @@ class SocketIoRealtimeClient implements RealtimeClient {
       final event = fromJson(Map<String, Object?>.from(raw));
       if (!_dedupe.checkAndAdd(eventIdOf(event))) return;
       controller.add(event);
-    } on Object {
+    } on Object catch (error) {
       // Drop malformed payloads without logging payload contents.
+      if (kDebugMode) {
+        debugPrint(
+          'Dropped malformed realtime event ($T): ${error.runtimeType}',
+        );
+      }
     }
   }
 

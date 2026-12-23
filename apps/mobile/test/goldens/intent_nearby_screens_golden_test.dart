@@ -22,6 +22,8 @@ import 'package:nearbae/features/nearby/domain/nearby_person.dart';
 import 'package:nearbae/features/nearby/domain/nearby_repository.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_state_views.dart';
+import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 import '../helpers/golden_app.dart';
 
@@ -42,10 +44,9 @@ final _now = DateTime.utc(2026, 12, 14, 18, 30);
 LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
     LiveIntent(
       id: 'intent-1',
-      mode: IntentMode.needItem,
       platform: DeliveryPlatform.blinkit,
-      itemName: 'Cold coffee',
-      amountInr: 58,
+      cartValueInr: 140,
+      freeDeliveryGapInr: 59,
       radiusM: RadiusM.m50,
       status: status,
       renewCount: 0,
@@ -55,34 +56,30 @@ LiveIntent _sampleIntent({IntentStatus status = IntentStatus.active}) =>
 
 List<NearbyPerson> _samplePeople() => [
   NearbyPerson(
-    intentId: 'p1',
-    userId: 'u1',
-    firstName: 'Riya M.',
-    mode: IntentMode.ordering,
+    kind: NearbyEntryKind.group,
+    intentId: 'g1',
     platform: DeliveryPlatform.blinkit,
-    samePlatform: true,
-    itemName: 'Milk & bread',
-    amountInr: 95,
-    distanceM: 28,
-    ratingUp: 5,
-    ratingDown: 0,
+    cartValueInr: 110,
     freeDeliveryGapInr: 39,
+    closesMyGap: true,
+    distanceM: 28,
+    groupId: 'grp-1',
+    memberCount: 3,
+    memberFirstNames: const ['Riya', 'Kunal', 'Neha'],
     createdAt: _now,
     expiresAt: _now.add(const Duration(minutes: 30)),
   ),
   NearbyPerson(
+    kind: NearbyEntryKind.person,
     intentId: 'p2',
     userId: 'u2',
     firstName: 'Kunal S.',
-    mode: IntentMode.ordering,
-    platform: DeliveryPlatform.zepto,
-    samePlatform: false,
-    itemName: 'Snacks',
-    amountInr: 120,
+    platform: DeliveryPlatform.blinkit,
+    cartValueInr: 120,
+    freeDeliveryGapInr: 52,
+    closesMyGap: false,
     distanceM: 42,
     ratingUp: 3,
-    ratingDown: 0,
-    freeDeliveryGapInr: 52,
     createdAt: _now,
     expiresAt: _now.add(const Duration(minutes: 30)),
   ),
@@ -92,8 +89,8 @@ Widget _buildIntentSheetEditing() {
   final repo = _GoldenIntentRepo();
   final loc = _GoldenLocationService();
   final cubit = IntentSheetCubit.forTesting(repo, loc)
-    ..setItemName('Cold coffee')
-    ..setAmountInr(58)
+    ..setCartValueInr(140)
+    ..setFreeDeliveryGapInr(59)
     ..setLandmark('Main gate');
   return Scaffold(
     body: BlocProvider<IntentSheetCubit>.value(
@@ -115,8 +112,8 @@ Widget _buildIntentSheetFallback() {
         landmark: 'Hostel C gate',
       ),
     )
-    ..setItemName('Cold coffee')
-    ..setAmountInr(58);
+    ..setCartValueInr(140)
+    ..setFreeDeliveryGapInr(59);
   unawaited(cubit.submit());
   return Scaffold(
     body: BlocProvider<IntentSheetCubit>.value(
@@ -142,8 +139,8 @@ Widget _buildIntentSheetThrottled() {
     ),
   );
   final cubit = IntentSheetCubit.forTesting(repo, loc)
-    ..setItemName('Cold coffee')
-    ..setAmountInr(58);
+    ..setCartValueInr(140)
+    ..setFreeDeliveryGapInr(59);
   unawaited(cubit.submit());
   return Scaffold(
     body: BlocProvider<IntentSheetCubit>.value(
@@ -225,10 +222,9 @@ void main() {
     registerFallbackValue(const GeoPoint(lat: 0, lng: 0));
     registerFallbackValue(
       const IntentDraft(
-        mode: IntentMode.needItem,
         platform: DeliveryPlatform.blinkit,
-        itemName: 'x',
-        amountInr: 10,
+        cartValueInr: 140,
+        freeDeliveryGapInr: 59,
         radiusM: RadiusM.m50,
         location: GeoPoint(lat: 0, lng: 0),
       ),
@@ -274,6 +270,22 @@ void main() {
           _buildNearbyScenario(listResult: const Err(NetworkFailure())),
       'server_waking': () => _buildNearbyScenario(
         listResult: const Err(ServerUnavailableFailure()),
+      ),
+      'request_ended': () => ScreenScaffold(
+        header: Row(
+          children: [
+            Expanded(
+              child: Text('Nearby', style: NbTypography.standard.displayScreen),
+            ),
+            const SizedBox(width: NbSpacing.sm),
+            const NbChip(
+              label: 'Within 50 m',
+              isSelected: true,
+              onSelected: _noop,
+            ),
+          ],
+        ),
+        body: const NearbyRequestEndedView(radiusM: RadiusM.m50, onBack: _noop),
       ),
     },
   );

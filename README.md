@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 4 — intent & nearby radar (v1 loop, ADR 0031)
+**Status:** Phase 6 — group order (ADR 0034): group screen at `/groups/:groupId` (split, UPI/cash payments, host cart list with "Open {platform}", items, meeting point, chat), rating at `/ratings/:promptId`, order history at `/orders`
 
 ## Repository layout
 
@@ -71,6 +71,16 @@ python apps/mobile/tool/gen_launcher_icons.py  # Launcher + notification icons f
 3. On **Home**, **long-press the title** to open the dev menu (debug and profile builds only; it moves to Settings → version once Settings exists).
 4. Use the dev menu to inspect every Nearby state, set a location override, check the API URL and socket status, or tap the seed button.
 5. `POST /v1/dev/seed` creates fake users and live intents around a point, and `DELETE /v1/dev/seed` removes all seed data. Both endpoints require a staff admin (`admin` claim and UID in `ADMIN_UIDS`).
+
+Passing `autoRespond` to `POST /v1/dev/seed` makes seeded users automatically accept or decline incoming requests after a random delay between `minDelayS` and `maxDelayS` according to `acceptRatio`. The `autoRespond` configuration is held in memory and cleared by `DELETE /v1/dev/seed`. Since Phase 6 the app can leave (before ordering) and close (`host_needed`) groups; the dev-only `POST /v1/dev/groups/{groupId}/close` route (same guard as `/v1/dev/seed`) still closes any group directly so matched users can post again.
+
+## Push notifications (local)
+
+1. Set `FIREBASE_SERVICE_ACCOUNT_BASE64` in your git-ignored `apps/server/.env` (base64-encoded Firebase service account JSON; never commit or paste secret values).
+2. In the Firebase console for `nearbae-in`, ensure the **Cloud Messaging API (V1)** is enabled.
+3. Run your local MongoDB instance as a replica set because accepting a request uses a multi-document transaction (MongoDB Atlas already is; locally, e.g. `mongod --replSet rs0` then `rs.initiate()`).
+4. On Android 13+, the app requests notification permission right after onboarding completes (and once on next launch for users who already finished onboarding).
+5. On physical test phones, disable battery optimisation for Nearbae so background FCM pushes are not delayed or suppressed.
 
 ## Releasing
 

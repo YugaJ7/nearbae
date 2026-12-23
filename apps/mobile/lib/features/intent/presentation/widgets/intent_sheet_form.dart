@@ -11,30 +11,20 @@ class IntentSheetForm extends StatefulWidget {
   const new({
     required this.state,
     required this.isBusy,
-    required this.onModeChanged,
     required this.onPlatformChanged,
-    required this.onItemNameChanged,
-    required this.onAmountChanged,
     required this.onCartValueChanged,
-    required this.onThresholdChanged,
-    required this.onDeliveryFeeChanged,
+    required this.onGapChanged,
     required this.onLandmarkChanged,
-    required this.onRadiusChanged,
     required this.onMoveLocationChanged,
     super.key,
   });
 
   final IntentSheetState state;
   final bool isBusy;
-  final ValueChanged<IntentMode> onModeChanged;
   final ValueChanged<DeliveryPlatform> onPlatformChanged;
-  final ValueChanged<String> onItemNameChanged;
-  final ValueChanged<int?> onAmountChanged;
   final ValueChanged<int?> onCartValueChanged;
-  final ValueChanged<int?> onThresholdChanged;
-  final ValueChanged<int?> onDeliveryFeeChanged;
+  final ValueChanged<int?> onGapChanged;
   final ValueChanged<String> onLandmarkChanged;
-  final ValueChanged<RadiusM> onRadiusChanged;
   final ValueChanged<bool> onMoveLocationChanged;
 
   @override
@@ -42,29 +32,19 @@ class IntentSheetForm extends StatefulWidget {
 }
 
 class _IntentSheetFormState extends State<IntentSheetForm> {
-  late final TextEditingController _itemController;
-  late final TextEditingController _amountController;
   late final TextEditingController _cartValueController;
-  late final TextEditingController _thresholdController;
-  late final TextEditingController _deliveryFeeController;
+  late final TextEditingController _gapController;
   late final TextEditingController _landmarkController;
 
   @override
   void initState() {
     super.initState();
     final s = widget.state;
-    _itemController = TextEditingController(text: s.itemName);
-    _amountController = TextEditingController(
-      text: s.amountInr?.toString() ?? '',
-    );
     _cartValueController = TextEditingController(
       text: s.cartValueInr?.toString() ?? '',
     );
-    _thresholdController = TextEditingController(
-      text: s.freeDeliveryThresholdInr?.toString() ?? '',
-    );
-    _deliveryFeeController = TextEditingController(
-      text: s.deliveryFeeInr?.toString() ?? '',
+    _gapController = TextEditingController(
+      text: s.freeDeliveryGapInr?.toString() ?? '',
     );
     _landmarkController = TextEditingController(text: s.landmark);
   }
@@ -72,14 +52,8 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
   @override
   void didUpdateWidget(IntentSheetForm oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncController(_itemController, widget.state.itemName);
-    _syncIntController(_amountController, widget.state.amountInr);
     _syncIntController(_cartValueController, widget.state.cartValueInr);
-    _syncIntController(
-      _thresholdController,
-      widget.state.freeDeliveryThresholdInr,
-    );
-    _syncIntController(_deliveryFeeController, widget.state.deliveryFeeInr);
+    _syncIntController(_gapController, widget.state.freeDeliveryGapInr);
     _syncController(_landmarkController, widget.state.landmark);
   }
 
@@ -106,11 +80,8 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
 
   @override
   void dispose() {
-    _itemController.dispose();
-    _amountController.dispose();
     _cartValueController.dispose();
-    _thresholdController.dispose();
-    _deliveryFeeController.dispose();
+    _gapController.dispose();
     _landmarkController.dispose();
     super.dispose();
   }
@@ -147,17 +118,6 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
           ],
         ),
         const SizedBox(height: NbSpacing.lg),
-        _SectionLabel(l10n.intent_sheet_mode_label),
-        const SizedBox(height: NbSpacing.sm),
-        NbChoiceChipGroup<IntentMode>(
-          options: [
-            (IntentMode.needItem, l10n.intent_sheet_mode_need_item),
-            (IntentMode.ordering, l10n.intent_sheet_mode_ordering),
-          ],
-          selected: state.mode,
-          onSelected: widget.isBusy ? null : widget.onModeChanged,
-        ),
-        const SizedBox(height: NbSpacing.lg),
         _SectionLabel(l10n.intent_sheet_platform_label),
         const SizedBox(height: NbSpacing.sm),
         NbPlatformChipGroup(
@@ -174,77 +134,40 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
           },
         ),
         const SizedBox(height: NbSpacing.lg),
-        _SectionLabel(l10n.intent_sheet_item_label),
+        _SectionLabel(l10n.intent_sheet_cart_label),
         const SizedBox(height: NbSpacing.sm),
-        NbInput(
-          hint: l10n.intent_sheet_item_hint,
-          controller: _itemController,
+        NbUnderlineField(
+          hint: l10n.intent_sheet_cart_hint,
+          controller: _cartValueController,
           isEnabled: !widget.isBusy,
-          maxLength: IntentSheetCubit.maxItemNameLength,
-          textInputAction: TextInputAction.next,
-          errorText: invalid?.itemNameInvalid == true
-              ? l10n.intent_sheet_item_error
-              : null,
-          onChanged: widget.onItemNameChanged,
-        ),
-        const SizedBox(height: NbSpacing.lg),
-        _SectionLabel(l10n.intent_sheet_amount_label),
-        const SizedBox(height: NbSpacing.sm),
-        NbInput(
-          hint: l10n.intent_sheet_amount_hint,
-          controller: _amountController,
-          isEnabled: !widget.isBusy,
+          prefixText: '₹',
+          aside: l10n.intent_sheet_cart_aside,
+          semanticsLabel: l10n.intent_sheet_cart_label,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
-          errorText: invalid?.amountInvalid == true
-              ? l10n.intent_sheet_amount_error
+          errorText: invalid?.cartValueInvalid == true
+              ? l10n.intent_sheet_cart_error
               : null,
-          onChanged: (v) => widget.onAmountChanged(_parseOptionalInt(v)),
+          onChanged: (v) => widget.onCartValueChanged(_parseOptionalInt(v)),
         ),
-        if (state.mode == IntentMode.ordering) ...[
-          const SizedBox(height: NbSpacing.lg),
-          _SectionLabel(l10n.intent_sheet_cart_value_label),
-          const SizedBox(height: NbSpacing.sm),
-          NbInput(
-            hint: l10n.intent_sheet_cart_value_hint,
-            controller: _cartValueController,
-            isEnabled: !widget.isBusy,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            errorText: invalid?.cartValueInvalid == true
-                ? l10n.intent_sheet_cart_value_error
-                : null,
-            onChanged: (v) => widget.onCartValueChanged(_parseOptionalInt(v)),
-          ),
-          const SizedBox(height: NbSpacing.lg),
-          _SectionLabel(l10n.intent_sheet_threshold_label),
-          const SizedBox(height: NbSpacing.sm),
-          NbInput(
-            hint: l10n.intent_sheet_threshold_hint,
-            controller: _thresholdController,
-            isEnabled: !widget.isBusy,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            errorText: invalid?.thresholdInvalid == true
-                ? l10n.intent_sheet_cart_value_error
-                : null,
-            onChanged: (v) => widget.onThresholdChanged(_parseOptionalInt(v)),
-          ),
-          const SizedBox(height: NbSpacing.lg),
-          _SectionLabel(l10n.intent_sheet_delivery_fee_label),
-          const SizedBox(height: NbSpacing.sm),
-          NbInput(
-            hint: l10n.intent_sheet_delivery_fee_hint,
-            controller: _deliveryFeeController,
-            isEnabled: !widget.isBusy,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            errorText: invalid?.deliveryFeeInvalid == true
-                ? l10n.intent_sheet_cart_value_error
-                : null,
-            onChanged: (v) => widget.onDeliveryFeeChanged(_parseOptionalInt(v)),
-          ),
-        ],
+        const SizedBox(height: NbSpacing.lg),
+        _SectionLabel(l10n.intent_sheet_gap_label),
+        const SizedBox(height: NbSpacing.sm),
+        NbUnderlineField(
+          hint: l10n.intent_sheet_gap_hint,
+          controller: _gapController,
+          isEnabled: !widget.isBusy,
+          prefixText: '₹',
+          aside: l10n.intent_sheet_gap_aside,
+          semanticsLabel: l10n.intent_sheet_gap_label,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.next,
+          size: NbUnderlineFieldSize.medium,
+          errorText: invalid?.freeDeliveryGapInvalid == true
+              ? l10n.intent_sheet_gap_error
+              : null,
+          onChanged: (v) => widget.onGapChanged(_parseOptionalInt(v)),
+        ),
         const SizedBox(height: NbSpacing.lg),
         _SectionLabel(l10n.intent_sheet_landmark_label),
         const SizedBox(height: NbSpacing.sm),
@@ -253,18 +176,9 @@ class _IntentSheetFormState extends State<IntentSheetForm> {
           controller: _landmarkController,
           isEnabled: !widget.isBusy,
           leadingIcon: NbIcons.mapPin,
+          maxLength: IntentSheetCubit.maxLandmarkLength,
           textInputAction: TextInputAction.done,
           onChanged: widget.onLandmarkChanged,
-        ),
-        const SizedBox(height: NbSpacing.lg),
-        _SectionLabel(l10n.intent_sheet_radius_label),
-        const SizedBox(height: NbSpacing.sm),
-        NbChoiceChipGroup<RadiusM>(
-          options: [
-            for (final r in RadiusM.values) (r, formatRangeStep(l10n, r)),
-          ],
-          selected: state.radiusM,
-          onSelected: widget.isBusy ? null : widget.onRadiusChanged,
         ),
         if (state.isEditing) ...[
           const SizedBox(height: NbSpacing.lg),
@@ -292,7 +206,7 @@ class _SectionLabel extends StatelessWidget {
     final t = context.nbText;
     return Text(
       text.toUpperCase(),
-      style: t.captionSmall.copyWith(color: c.textMuted),
+      style: t.monoOverline.copyWith(color: c.textMuted),
     );
   }
 }

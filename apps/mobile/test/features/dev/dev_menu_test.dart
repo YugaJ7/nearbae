@@ -54,10 +54,9 @@ void main() {
     registerFallbackValue(const api.DevSeedRequest(lat: 0, lng: 0, count: 5));
     registerFallbackValue(
       const IntentDraft(
-        mode: IntentMode.needItem,
         platform: DeliveryPlatform.blinkit,
-        itemName: 'Coffee',
-        amountInr: 50,
+        cartValueInr: 140,
+        freeDeliveryGapInr: 59,
         location: GeoPoint(lat: 12.9716, lng: 77.5946),
         radiusM: RadiusM.m50,
       ),
@@ -121,10 +120,9 @@ void main() {
         (_) async => Ok(
           LiveIntent(
             id: 'i1',
-            mode: IntentMode.needItem,
             platform: DeliveryPlatform.blinkit,
-            itemName: 'Coffee',
-            amountInr: 50,
+            cartValueInr: 140,
+            freeDeliveryGapInr: 59,
             radiusM: RadiusM.m50,
             status: IntentStatus.active,
             renewCount: 0,
@@ -136,8 +134,8 @@ void main() {
       locationOverride.set(const GeoPoint(lat: 12.9716, lng: 77.5946));
       final sheetCubit =
           IntentSheetCubit(intentRepo, locationService, locationOverride)
-            ..setItemName('Coffee')
-            ..setAmountInr(50);
+            ..setCartValueInr(140)
+            ..setFreeDeliveryGapInr(59);
 
       await sheetCubit.submit();
       verifyNever(() => locationService.currentFix());

@@ -24,6 +24,10 @@ import 'package:nearbae/core/di/firebase_module.dart' as _i231;
 import 'package:nearbae/core/di/links_module.dart' as _i731;
 import 'package:nearbae/core/di/network_module.dart' as _i229;
 import 'package:nearbae/core/network/auth_interceptor.dart' as _i425;
+import 'package:nearbae/core/platform/upi_launcher.dart' as _i803;
+import 'package:nearbae/core/push/api_device_token_repository.dart' as _i874;
+import 'package:nearbae/core/push/device_token_repository.dart' as _i200;
+import 'package:nearbae/core/push/push_service.dart' as _i407;
 import 'package:nearbae/core/realtime/event_dedupe.dart' as _i517;
 import 'package:nearbae/core/realtime/realtime_client.dart' as _i226;
 import 'package:nearbae/core/realtime/realtime_lifecycle_controller.dart'
@@ -53,6 +57,17 @@ import 'package:nearbae/features/dev/data/dev_seed_repository.dart' as _i779;
 import 'package:nearbae/features/dev/domain/location_override.dart' as _i554;
 import 'package:nearbae/features/dev/presentation/cubit/dev_menu_cubit.dart'
     as _i896;
+import 'package:nearbae/features/group/data/api_chat_repository.dart' as _i197;
+import 'package:nearbae/features/group/data/api_group_repository.dart' as _i98;
+import 'package:nearbae/features/group/data/delivery_app_launcher.dart'
+    as _i1004;
+import 'package:nearbae/features/group/data/hydrated_outbox_store.dart'
+    as _i892;
+import 'package:nearbae/features/group/domain/chat_outbox.dart' as _i960;
+import 'package:nearbae/features/group/domain/chat_repository.dart' as _i961;
+import 'package:nearbae/features/group/domain/group_repository.dart' as _i372;
+import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart'
+    as _i630;
 import 'package:nearbae/features/intent/data/api_intent_repository.dart'
     as _i997;
 import 'package:nearbae/features/intent/domain/intent_repository.dart'
@@ -69,11 +84,34 @@ import 'package:nearbae/features/location/domain/location_service.dart'
     as _i225;
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart'
     as _i902;
+import 'package:nearbae/features/match/data/api_match_repository.dart' as _i430;
+import 'package:nearbae/features/match/domain/match_repository.dart' as _i103;
+import 'package:nearbae/features/match/presentation/cubit/match_cubit.dart'
+    as _i928;
 import 'package:nearbae/features/nearby/data/api_nearby_repository.dart'
     as _i797;
 import 'package:nearbae/features/nearby/domain/nearby_repository.dart' as _i386;
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart'
     as _i949;
+import 'package:nearbae/features/orders/data/api_orders_repository.dart'
+    as _i230;
+import 'package:nearbae/features/orders/domain/orders_repository.dart' as _i941;
+import 'package:nearbae/features/orders/presentation/cubit/order_history_cubit.dart'
+    as _i114;
+import 'package:nearbae/features/ratings/data/api_ratings_repository.dart'
+    as _i806;
+import 'package:nearbae/features/ratings/domain/ratings_repository.dart'
+    as _i445;
+import 'package:nearbae/features/ratings/presentation/cubit/rating_cubit.dart'
+    as _i634;
+import 'package:nearbae/features/requests/data/api_requests_repository.dart'
+    as _i227;
+import 'package:nearbae/features/requests/domain/requests_repository.dart'
+    as _i935;
+import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart'
+    as _i17;
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart'
+    as _i148;
 import 'package:nearbae/features/session/data/api_session_repository.dart'
     as _i761;
 import 'package:nearbae/features/session/domain/session_repository.dart'
@@ -107,8 +145,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i934.ServerStatusCubit>(() => _i934.ServerStatusCubit());
     gh.lazySingleton<_i554.LocationOverride>(() => _i554.LocationOverride());
     gh.lazySingleton<_i959.GeolocatorAdapter>(() => _i959.GeolocatorAdapter());
+    gh.lazySingleton<_i803.AndroidIntentRunner>(
+      () => const _i803.AndroidIntentPlusRunner(),
+    );
+    gh.lazySingleton<_i407.LocalNotificationsClient>(
+      () => const _i407.FlutterLocalNotificationsClient(),
+    );
     gh.lazySingleton<_i453.SettingsRepository>(
       () => _i649.ApiSettingsRepository(),
+    );
+    gh.lazySingleton<_i407.PushMessagingClient>(
+      () => const _i407.FirebasePushMessagingClient(),
     );
     gh.lazySingleton<_i1017.SocketFactory>(
       () => const _i1017.SocketIoSocketFactory(),
@@ -129,12 +176,19 @@ extension GetItInjectableX on _i174.GetIt {
       ),
       dispose: (i) => i.dispose(),
     );
+    gh.lazySingleton<_i960.OutboxStore>(() => _i892.HydratedOutboxStore());
     gh.lazySingleton<_i115.AuthRepository>(
       () => _i632.FirebaseAuthRepository(
         gh<_i59.FirebaseAuth>(),
         gh<_i116.GoogleSignIn>(),
         gh<_i532.AppEnv>(),
       ),
+    );
+    gh.lazySingleton<_i1004.DeliveryAppLauncher>(
+      () => _i1004.DeliveryAppLauncher(gh<_i803.AndroidIntentRunner>()),
+    );
+    gh.lazySingleton<_i803.UpiLauncher>(
+      () => _i803.AndroidUpiLauncher(gh<_i803.AndroidIntentRunner>()),
     );
     gh.lazySingleton<_i642.RealtimeLifecycleController>(
       () => _i642.RealtimeLifecycleController(
@@ -147,6 +201,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i225.LocationService>(
       () => _i341.GeolocatorLocationService(gh<_i959.GeolocatorAdapter>()),
+    );
+    gh.lazySingleton<_i803.PlatformAppLauncher>(
+      () => _i803.AndroidPlatformAppLauncher(gh<_i803.AndroidIntentRunner>()),
     );
     gh.lazySingleton<_i361.Dio>(
       () => networkModule.dio(
@@ -162,14 +219,44 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i583.NearbaeApiClient>(
       () => apiModule.nearbaeApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i372.GroupRepository>(
+      () => _i98.ApiGroupRepository(
+        gh<_i583.NearbaeApiClient>(),
+        gh<_i226.RealtimeClient>(),
+      ),
+    );
+    gh.lazySingleton<_i935.RequestsRepository>(
+      () => _i227.ApiRequestsRepository(gh<_i583.NearbaeApiClient>()),
+    );
     gh.lazySingleton<_i987.CirclesRepository>(
       () => _i1049.ApiCirclesRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.factory<_i17.IncomingRequestCubit>(
+      () => _i17.IncomingRequestCubit(
+        gh<_i935.RequestsRepository>(),
+        gh<_i226.RealtimeClient>(),
+      ),
+    );
+    gh.factory<_i148.OutgoingRequestsCubit>(
+      () => _i148.OutgoingRequestsCubit(
+        gh<_i935.RequestsRepository>(),
+        gh<_i226.RealtimeClient>(),
+      ),
+    );
+    gh.lazySingleton<_i961.ChatRepository>(
+      () => _i197.ApiChatRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i941.OrdersRepository>(
+      () => _i230.ApiOrdersRepository(gh<_i583.NearbaeApiClient>()),
     );
     gh.lazySingleton<_i1050.IntentRepository>(
       () => _i997.ApiIntentRepository(gh<_i583.NearbaeApiClient>()),
     );
     gh.lazySingleton<_i779.DevSeedRepository>(
       () => _i779.DevSeedRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.lazySingleton<_i103.MatchRepository>(
+      () => _i430.ApiMatchRepository(gh<_i583.NearbaeApiClient>()),
     );
     gh.lazySingleton<_i386.NearbyRepository>(
       () => _i797.ApiNearbyRepository(gh<_i583.NearbaeApiClient>()),
@@ -183,12 +270,27 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i583.LegalClient>(
       () => apiModule.legalClient(gh<_i583.NearbaeApiClient>()),
     );
+    gh.lazySingleton<_i200.DeviceTokenRepository>(
+      () => _i874.ApiDeviceTokenRepository(
+        gh<_i583.MeClient>(),
+        gh<_i645.AppInfo>(),
+      ),
+    );
+    gh.lazySingleton<_i445.RatingsRepository>(
+      () => _i806.ApiRatingsRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.factory<_i114.OrderHistoryCubit>(
+      () => _i114.OrderHistoryCubit(gh<_i941.OrdersRepository>()),
+    );
     gh.factory<_i949.NearbyBloc>(
       () => _i949.NearbyBloc(
         gh<_i386.NearbyRepository>(),
         gh<_i1050.IntentRepository>(),
         gh<_i226.RealtimeClient>(),
       ),
+    );
+    gh.factory<_i928.MatchCubit>(
+      () => _i928.MatchCubit(gh<_i103.MatchRepository>()),
     );
     gh.lazySingleton<_i58.SessionRepository>(
       () => _i761.ApiSessionRepository(
@@ -225,6 +327,18 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i633.JoinCircleCubit>(
       () => _i633.JoinCircleCubit(gh<_i987.CirclesRepository>()),
     );
+    gh.factory<_i630.GroupBloc>(
+      () => _i630.GroupBloc(
+        gh<_i372.GroupRepository>(),
+        gh<_i226.RealtimeClient>(),
+        gh<_i803.UpiLauncher>(),
+        gh<_i225.LocationService>(),
+        gh<_i445.RatingsRepository>(),
+      ),
+    );
+    gh.factory<_i634.RatingCubit>(
+      () => _i634.RatingCubit(gh<_i445.RatingsRepository>()),
+    );
     gh.factory<_i896.DevMenuCubit>(
       () => _i896.DevMenuCubit(
         gh<_i532.AppEnv>(),
@@ -233,6 +347,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i225.LocationService>(),
         gh<_i779.DevSeedRepository>(),
       ),
+    );
+    gh.lazySingleton<_i407.PushService>(
+      () => _i407.PushService(
+        messaging: gh<_i407.PushMessagingClient>(),
+        localNotifications: gh<_i407.LocalNotificationsClient>(),
+        deviceTokenRepository: gh<_i200.DeviceTokenRepository>(),
+        eventDedupe: gh<_i517.EventDedupe>(),
+      ),
+      dispose: (i) => i.dispose(),
     );
     return this;
   }

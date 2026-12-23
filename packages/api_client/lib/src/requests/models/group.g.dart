@@ -20,10 +20,11 @@ Group _$GroupFromJson(Map<String, dynamic> json) {
       'hostUpiId',
       'members',
       'meetingPoint',
+      'cartValueInr',
+      'remainingGapInr',
       'hostNeededSince',
       'orderPlacedAt',
       'closedAt',
-      'readOnlyUntil',
     ],
     disallowNullValues: const [
       'version',
@@ -53,16 +54,14 @@ Group _$GroupFromJson(Map<String, dynamic> json) {
     freeDeliveryThresholdInr: Group._read_freeDeliveryThresholdInr(
       json['freeDeliveryThresholdInr'],
     ),
+    cartValueInr: Group._read_cartValueInr(json['cartValueInr']),
+    remainingGapInr: Group._read_remainingGapInr(json['remainingGapInr']),
     totalInr: !json.containsKey('totalInr')
         ? null
         : Group._read_totalInr(json['totalInr']),
     hostNeededSince: Group._read_hostNeededSince(json['hostNeededSince']),
     orderPlacedAt: Group._read_orderPlacedAt(json['orderPlacedAt']),
-    findMoreIntentId: !json.containsKey('findMoreIntentId')
-        ? null
-        : Group._read_findMoreIntentId(json['findMoreIntentId']),
     closedAt: Group._read_closedAt(json['closedAt']),
-    readOnlyUntil: Group._read_readOnlyUntil(json['readOnlyUntil']),
     createdAt: Group._read_createdAt(json['createdAt']),
     additionalProperties: Group._extras(json, 'additionalProperties') == null
         ? const {}
@@ -85,13 +84,12 @@ Map<String, dynamic> _$GroupToJson(Group instance) => <String, dynamic>{
   'freeDeliveryThresholdInr': ?Group._write_freeDeliveryThresholdInr(
     instance.freeDeliveryThresholdInr,
   ),
+  'cartValueInr': Group._write_cartValueInr(instance.cartValueInr),
+  'remainingGapInr': Group._write_remainingGapInr(instance.remainingGapInr),
   if (instance.totalInr case final $value?)
     'totalInr': Group._write_totalInr($value),
   'hostNeededSince': Group._write_hostNeededSince(instance.hostNeededSince),
   'orderPlacedAt': Group._write_orderPlacedAt(instance.orderPlacedAt),
-  if (instance.findMoreIntentId case final $value?)
-    'findMoreIntentId': Group._write_findMoreIntentId($value),
   'closedAt': Group._write_closedAt(instance.closedAt),
-  'readOnlyUntil': Group._write_readOnlyUntil(instance.readOnlyUntil),
   'createdAt': ?Group._write_createdAt(instance.createdAt),
 };

@@ -29,10 +29,9 @@ LiveIntent _makeIntent({
   int renewCount = 0,
 }) => LiveIntent(
   id: _intentId,
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Amul milk 500 ml',
-  amountInr: 34,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   status: status,
   renewCount: renewCount,

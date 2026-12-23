@@ -9,11 +9,10 @@ import '../intents/models/intent.dart' as models show Intent;
 import '../requests/models/group.dart' as models show Group;
 import 'models/find_more_request.dart' as models show FindMoreRequest;
 import 'models/meeting_point_request.dart' as models show MeetingPointRequest;
-import 'models/member_item_request.dart' as models show MemberItemRequest;
 import 'models/message.dart' as models show Message;
 import 'models/message_page.dart' as models show MessagePage;
+import 'models/my_items_request.dart' as models show MyItemsRequest;
 import 'models/payment_mark_request.dart' as models show PaymentMarkRequest;
-import 'models/ratings_request.dart' as models show RatingsRequest;
 import 'models/send_message_request.dart' as models show SendMessageRequest;
 
 class GroupsClient {
@@ -23,7 +22,7 @@ class GroupsClient {
 
   /// Full group snapshot
   ///
-  /// Current active members only (after close, the members active at close, read-only until purge). Anyone else, including members who left, gets 404. Refetched after every socket reconnect or version gap.
+  /// Current active members only. The group is deleted at close; after close every caller gets 404 (ADR 0034
   Future<models.Group> getGroup({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -189,7 +188,7 @@ class GroupsClient {
 
   /// Send a chat message
   ///
-  /// Idempotent on `clientMessageId` (a repeat returns the stored message with 200). Rejected once the group is closed (read-only).
+  /// Idempotent on `clientMessageId` (a repeat returns the stored message with 200). Text body 1–1000 chars, max 20 messages per minute per user (`RATE_LIMITED`; ADR 0034
   Future<models.Message> sendMessage({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -438,10 +437,12 @@ class GroupsClient {
     return models.Group.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Edit my item and share
+  /// Replace my item list and optional share
   ///
-  /// Also how a joiner replaces an unavailable item. Changing `shareInr` after settlement resets my payment to `pending`.
-  Future<models.Group> updateMyItem({
+  /// Replaces the caller's whole item list (up to 50 items; ADR 0034 #2–3). Clears `itemUnavailable`.
+  /// When `shareInr` is omitted the server uses the sum of `amountInr`. Changing `shareInr` after settlement
+  /// resets the caller's payment to `pending` (state-machines §4).
+  Future<models.Group> setMyItems({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {
@@ -489,7 +490,7 @@ class GroupsClient {
     /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
     String? xAppVersion,
     required models.ObjectId groupId,
-    required models.MemberItemRequest body,
+    required models.MyItemsRequest body,
   }) async {
     if (const {
       '',
@@ -499,7 +500,7 @@ class GroupsClient {
       throw ArgumentError('Invalid path segment.');
     }
     final _options = (options ?? Options()).copyWith(
-      method: "PATCH",
+      method: "PUT",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
       contentType: "application/json",
@@ -516,7 +517,7 @@ class GroupsClient {
     final response = await _transport.request<dynamic>(
       "/v1/groups/" +
           Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/members/me/item",
+          "/members/me/items",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,
@@ -805,9 +806,100 @@ class GroupsClient {
     return models.Group.fromJson(response.data as Map<String, Object?>);
   }
 
+  /// Host: send a payment reminder push to a joiner
+  ///
+  /// Target payment must be `pending` or `cash_proposed`. Sends a push to that joiner at most once per 5 min
+  /// per target (`REMIND_TOO_SOON`, 429). No state change and no `version` bump (ADR 0034 #8).
+  Future<void> remindPayment({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    String? xRequestId,
+
+    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
+    String? xAppVersion,
+    required models.ObjectId groupId,
+    required models.ObjectId userId,
+  }) async {
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {
+      '',
+      '.',
+      '..',
+    }.contains(Uri.encodeComponent((userId.toJson()).toString()))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {
+        ...?options?.headers,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+        if (xAppVersion != null) "X-App-Version": xAppVersion,
+      },
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/v1/groups/" +
+          Uri.encodeComponent((groupId.toJson()).toString()) +
+          "/members/" +
+          Uri.encodeComponent((userId.toJson()).toString()) +
+          "/payment/remind",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
   /// Host: a joiner's item is out of stock
   ///
-  /// The joiner then edits the item (replace) or leaves; the host must refund outside the app (reminder shown).
+  /// Allowed only in `open` before ordering (ADR 0034
   Future<models.Group> markItemUnavailable({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -898,7 +990,7 @@ class GroupsClient {
 
   /// Host: order placed in the platform app
   ///
-  /// Only when every active joiner is `confirmed` or `cash_agreed` and no unavailable item is unresolved.
+  /// Only when every active joiner has at least one item (`ITEMS_MISSING`; ADR 0034
   Future<models.Group> markOrderPlaced({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1060,7 +1152,9 @@ class GroupsClient {
 
   /// Leave the group
   ///
-  /// Before `ordered`: anyone (host leaving → `host_needed`). After `ordered`: only a joiner whose item is unavailable.
+  /// Before `ordered`: anyone. The host leaving → `host_needed`, even with 1 joiner left; the last joiner leaving
+  /// closes the group (`not_enough_members`). A host holding a UPI payment is reminded to refund it outside the app.
+  /// After `ordered`: nobody can leave (`LEAVE_NOT_ALLOWED`, ADR 0034 #11).
   Future<models.Group> leaveGroup({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1139,9 +1233,11 @@ class GroupsClient {
     return models.Group.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Host: search for another person (group < 4)
+  /// Member: re-post my intent for this group (group < 4)
   ///
-  /// Creates a group-linked `ordering` intent owned by the host; it is cancelled automatically when the group fills or leaves `open`.
+  /// Any active member whose own intent has ended may re-post it for the group while `host_needed` or `open` and
+  /// fewer than 4 active members (ADR 0034 #9). Cart and gap come from the member's join snapshot; ended automatically
+  /// on `ordered` or group close.
   Future<models.Intent> findMore({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1228,7 +1324,7 @@ class GroupsClient {
   /// Member: close a group that has no host (before order placed)
   ///
   /// Allowed only while the group is `host_needed` (the "Host dropped out → Close" choice in SPEC §12); any active member may call it. Closes as `host_left` with no fees credited and no `orderHistory`. Kept (rather than removed) so members need not wait for the 10-minute host-dropout job. There is NO close after the order is placed: an ordered group closes only when every active member has marked received (ADR 0023, human decision 2026-12-08). Added beyond SPEC §6.3 (state-machines §3).
-  Future<models.Group> closeGroup({
+  Future<void> closeGroup({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {
@@ -1294,99 +1390,13 @@ class GroupsClient {
         if (xRequestId != null) "X-Request-Id": xRequestId,
         if (xAppVersion != null) "X-App-Version": xAppVersion,
       },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/v1/groups/" +
-          Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/close",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.Group.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Rate the other members after close
-  ///
-  /// Only while the group is `closed` and not yet purged; one rating per (rater, target); tags only on positive ratings.
-  Future<void> rateMembers({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {
-          "url": "https://{service}.onrender.com",
-          "description":
-              "Render free web service (single environment — ADR 0014)",
-          "variables": {
-            "service": {
-              "default": "nearbae-api",
-              "description":
-                  "Render service name (final name chosen in Phase 1).",
-            },
-          },
-        },
-        {
-          "url": "http://localhost:3000",
-          "description": "Local development server",
-        },
-      ],
-      "openapi.security": [
-        {"firebaseIdToken": [], "appCheck": []},
-        {"firebaseIdToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "firebaseIdToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "Firebase ID token (JWT)",
-          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
-        },
-        "appCheck": {
-          "type": "apiKey",
-          "name": "X-Firebase-AppCheck",
-          "in": "header",
-          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
-    String? xRequestId,
-
-    /// App semver, compared with `minSupportedVersion` (426 `UPDATE_REQUIRED` when lower).
-    String? xAppVersion,
-    required models.ObjectId groupId,
-    required models.RatingsRequest body,
-  }) async {
-    if (const {
-      '',
-      '.',
-      '..',
-    }.contains(Uri.encodeComponent((groupId.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-        if (xRequestId != null) "X-Request-Id": xRequestId,
-        if (xAppVersion != null) "X-App-Version": xAppVersion,
-      },
       validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>(
       "/v1/groups/" +
           Uri.encodeComponent((groupId.toJson()).toString()) +
-          "/ratings",
+          "/close",
       options: _options,
-      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
   }

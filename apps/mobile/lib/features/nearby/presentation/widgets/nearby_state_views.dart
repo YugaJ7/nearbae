@@ -6,6 +6,7 @@ import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/live_intent_cubit.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Skeleton loading view for [NearbyInitial] and [NearbyLoading].
@@ -49,26 +50,45 @@ class NearbyScanningView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.nbColors;
+    final t = context.nbText;
     final l10n = context.l10n;
 
-    return StateScreen(
-      illustration: Column(
+    // Scrolls so status text and button stay reachable at 360 px / 1.3× text.
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          NbRadarPing(child: NbIcon(NbIcons.locateFixed, color: c.textAccent)),
+          NearbyRadarCard(radiusM: radiusM),
           const SizedBox(height: NbSpacing.lg),
-          NbRangeIndicator(
-            rangeM: radiusM.metres,
-            isWidening: true,
-            rangeLabel: formatRangeWithin(l10n, radiusM),
-            wideningLabel: l10n.nearby_scanning_widening,
+          Center(
+            child: NbRangeIndicator(
+              rangeM: radiusM.metres,
+              isWidening: true,
+              rangeLabel: formatRangeWithin(l10n, radiusM),
+              wideningLabel: l10n.nearby_scanning_widening,
+            ),
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.nearby_scanning_title(radiusM.metres),
+              style: t.displayScreen.copyWith(color: c.textPrimary),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.md),
+          Text(
+            l10n.nearby_scanning_body,
+            style: t.bodyDefault.copyWith(color: c.textMuted),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          NbButton(
+            label: l10n.nearby_wait_in_background,
+            onPressed: onWaitInBackground,
           ),
         ],
       ),
-      title: l10n.nearby_scanning_title(radiusM.metres),
-      body: l10n.nearby_scanning_body,
-      primaryLabel: l10n.nearby_wait_in_background,
-      onPrimary: onWaitInBackground,
     );
   }
 }
@@ -87,16 +107,43 @@ class NearbyNobodyNearbyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.nbColors;
+    final t = context.nbText;
     final l10n = context.l10n;
 
-    return StateScreen(
-      icon: NbIcons.users,
-      title: l10n.nearby_nobody_title,
-      body: l10n.nearby_nobody_body,
-      primaryLabel: l10n.nearby_wait_in_background,
-      onPrimary: onWaitInBackground,
-      secondaryLabel: l10n.common_retry,
-      onSecondary: onRetry,
+    // Scrolls so status text and buttons stay reachable at 360 px / 1.3× text.
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const NearbyRadarCard(radiusM: RadiusM.m500),
+          const SizedBox(height: NbSpacing.xl),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.nearby_nobody_title,
+              style: t.displayScreen.copyWith(color: c.textPrimary),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.md),
+          Text(
+            l10n.nearby_nobody_body,
+            style: t.bodyDefault.copyWith(color: c.textMuted),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          NbButton(
+            label: l10n.nearby_wait_in_background,
+            onPressed: onWaitInBackground,
+          ),
+          const SizedBox(height: NbSpacing.md),
+          NbButton(
+            label: l10n.common_retry,
+            variant: NbButtonVariant.secondary,
+            onPressed: onRetry,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -216,14 +263,19 @@ class NearbyServerWakingView extends StatelessWidget {
 /// Blocked state view for [NearbyBlocked].
 class NearbyBlockedView extends StatelessWidget {
   /// Creates a [NearbyBlockedView].
-  const new({required this.reason, super.key});
+  const new({required this.reason, this.onOpenGroup, super.key});
 
   final NearbyBlockedReason reason;
+
+  /// Opens the user's current group (shown for `alreadyInGroup`).
+  final VoidCallback? onOpenGroup;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
+    final canOpenGroup =
+        reason == NearbyBlockedReason.alreadyInGroup && onOpenGroup != null;
     final body = switch (reason) {
       NearbyBlockedReason.intentNotActive => l10n.error_intent_not_active,
       NearbyBlockedReason.alreadyInGroup =>
@@ -238,6 +290,151 @@ class NearbyBlockedView extends StatelessWidget {
       icon: NbIcons.triangleAlert,
       title: l10n.nearby_blocked_title,
       body: body,
+      primaryLabel: canOpenGroup ? l10n.group_open_active : null,
+      onPrimary: canOpenGroup ? onOpenGroup : null,
+    );
+  }
+}
+
+/// State view shown after an outgoing request declines or expires with no
+/// other pending requests, while still searching nearby.
+class NearbyRequestEndedView extends StatelessWidget {
+  /// Creates a [NearbyRequestEndedView].
+  const new({required this.radiusM, required this.onBack, super.key});
+
+  /// Aspect ratio matching the ~342×317 map card in the design reference.
+  static const double _mapAspectRatio = 342 / 317;
+
+  /// Active scan radius in metres.
+  final RadiusM radiusM;
+
+  /// Called when the user taps "Back to Nearby".
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nbColors;
+    final t = context.nbText;
+    final l10n = context.l10n;
+
+    // Scrolls so the button stays reachable at 1.3× text and on short screens.
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.bgSurface,
+              borderRadius: NbRadius.all(NbRadius.lg),
+              border: Border.all(color: c.borderDefault),
+            ),
+            child: ClipRRect(
+              borderRadius: NbRadius.all(NbRadius.lg),
+              child: Stack(
+                children: [
+                  NbMapBackdrop(
+                    aspectRatio: _mapAspectRatio,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.bgAccent,
+                          borderRadius: NbRadius.all(NbRadius.full),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NbSpacing.xl,
+                            vertical: NbSpacing.md,
+                          ),
+                          child: Text(
+                            l10n.nearby_radar_you,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.bodyStrong.copyWith(
+                              color: c.textOnInverse,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: NbSpacing.md,
+                    left: NbSpacing.md,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.bgSurface,
+                          borderRadius: NbRadius.all(NbRadius.full),
+                          border: Border.all(color: c.borderDefault),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: NbSpacing.md,
+                            vertical: NbSpacing.xs,
+                          ),
+                          child: Text(
+                            l10n.nearby_radar_approx_badge,
+                            style: t.captionSmall.copyWith(color: c.textMuted),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.lg),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: c.bgSelected,
+              borderRadius: NbRadius.all(NbRadius.md),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: NbSpacing.lg,
+                vertical: NbSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  NbIcon(
+                    NbIcons.check,
+                    size: NbSizes.iconSm,
+                    color: c.textSuccess,
+                  ),
+                  const SizedBox(width: NbSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      l10n.nearby_request_ended_banner,
+                      style: t.bodyStrong.copyWith(color: c.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          Semantics(
+            header: true,
+            child: Text(
+              l10n.nearby_request_ended_title,
+              style: t.displayScreen.copyWith(color: c.textPrimary),
+            ),
+          ),
+          const SizedBox(height: NbSpacing.md),
+          Text(
+            l10n.nearby_request_ended_body,
+            style: t.bodyDefault.copyWith(color: c.textMuted),
+          ),
+          const SizedBox(height: NbSpacing.xl),
+          NbButton(
+            label: l10n.nearby_request_ended_back,
+            variant: NbButtonVariant.secondary,
+            onPressed: onBack,
+          ),
+        ],
+      ),
     );
   }
 }

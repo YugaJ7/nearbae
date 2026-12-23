@@ -10,8 +10,9 @@ void main() {
   final expiresAt = DateTime.utc(2026, 12, 14, 10, 35);
 
   group('ApiNearbyPersonMapper', () {
-    test('maps all fields and preserves server distanceM', () {
+    test('maps person entry and preserves server distanceM', () {
       final dto = api.NearbyPerson(
+        kind: api.NearbyPersonKind.person,
         intentId: const api.ObjectId('507f1f77bcf86cd799439011'),
         user: const api.PublicUser(
           id: api.ObjectId('507f1f77bcf86cd799439099'),
@@ -21,16 +22,17 @@ void main() {
           ratingDown: 1,
           verifiedCircleName: null,
         ),
-        mode: api.IntentMode.ordering,
         platform: api.Platform.blinkit,
-        samePlatform: true,
-        itemName: 'Bread',
-        amountInr: const api.Inr(45),
         cartValueInr: 150,
         freeDeliveryGapInr: 49,
+        closesMyGap: true,
         distanceM: 35,
         landmark: 'Gate 2',
         circleName: null,
+        groupId: null,
+        memberCount: null,
+        memberFirstNames: const [],
+        hasHost: false,
         postedAt: postedAt,
         expiresAt: expiresAt,
       );
@@ -38,17 +40,15 @@ void main() {
       expect(
         dto.toDomain(),
         NearbyPerson(
+          kind: NearbyEntryKind.person,
           intentId: '507f1f77bcf86cd799439011',
           userId: '507f1f77bcf86cd799439099',
           firstName: 'Aarav',
           avatarColor: AvatarColorId.teal,
-          mode: IntentMode.ordering,
           platform: DeliveryPlatform.blinkit,
-          samePlatform: true,
-          itemName: 'Bread',
-          amountInr: 45,
           cartValueInr: 150,
           freeDeliveryGapInr: 49,
+          closesMyGap: true,
           distanceM: 35,
           landmark: 'Gate 2',
           ratingUp: 12,
@@ -59,8 +59,48 @@ void main() {
       );
     });
 
+    test('maps group entry with null user and group fields', () {
+      final dto = api.NearbyPerson(
+        kind: api.NearbyPersonKind.group,
+        intentId: const api.ObjectId('507f1f77bcf86cd799439013'),
+        user: null,
+        platform: api.Platform.blinkit,
+        cartValueInr: 110,
+        freeDeliveryGapInr: 89,
+        closesMyGap: true,
+        distanceM: 25,
+        landmark: null,
+        circleName: null,
+        groupId: const api.ObjectId('507f1f77bcf86cd799439055'),
+        memberCount: 3,
+        memberFirstNames: const ['Riya', 'Kunal', 'Neha'],
+        hasHost: false,
+        postedAt: postedAt,
+        expiresAt: expiresAt,
+      );
+
+      expect(
+        dto.toDomain(),
+        NearbyPerson(
+          kind: NearbyEntryKind.group,
+          intentId: '507f1f77bcf86cd799439013',
+          platform: DeliveryPlatform.blinkit,
+          cartValueInr: 110,
+          freeDeliveryGapInr: 89,
+          closesMyGap: true,
+          distanceM: 25,
+          groupId: '507f1f77bcf86cd799439055',
+          memberCount: 3,
+          memberFirstNames: const ['Riya', 'Kunal', 'Neha'],
+          createdAt: postedAt,
+          expiresAt: expiresAt,
+        ),
+      );
+    });
+
     test('maps null optionals and unsupported avatar to null', () {
       final dto = api.NearbyPerson(
+        kind: api.NearbyPersonKind.person,
         intentId: const api.ObjectId('507f1f77bcf86cd799439012'),
         user: const api.PublicUser(
           id: api.ObjectId('507f1f77bcf86cd799439098'),
@@ -70,16 +110,17 @@ void main() {
           ratingDown: 0,
           verifiedCircleName: null,
         ),
-        mode: api.IntentMode.needItem,
         platform: api.Platform.zepto,
-        samePlatform: false,
-        itemName: 'Curd',
-        amountInr: const api.Inr(30),
-        cartValueInr: null,
-        freeDeliveryGapInr: null,
+        cartValueInr: 80,
+        freeDeliveryGapInr: 0,
+        closesMyGap: false,
         distanceM: 120,
         landmark: null,
         circleName: 'Kaveri Hostel',
+        groupId: null,
+        memberCount: null,
+        memberFirstNames: const [],
+        hasHost: false,
         postedAt: postedAt,
         expiresAt: expiresAt,
       );
@@ -87,39 +128,54 @@ void main() {
       final result = dto.toDomain();
       expect(result.photoUrl, isNull);
       expect(result.avatarColor, isNull);
-      expect(result.cartValueInr, isNull);
-      expect(result.freeDeliveryGapInr, isNull);
+      expect(result.cartValueInr, 80);
+      expect(result.freeDeliveryGapInr, 0);
+      expect(result.closesMyGap, isFalse);
       expect(result.landmark, isNull);
       expect(result.circleName, 'Kaveri Hostel');
       expect(result.distanceM, 120);
     });
 
-    test('throws FormatException on unknown mode or platform', () {
-      final dto = api.NearbyPerson(
+    test('throws FormatException on unknown kind or platform', () {
+      final unknownKind = api.NearbyPerson(
+        kind: const api.NearbyPersonKindUnknown('unknown'),
         intentId: const api.ObjectId('507f1f77bcf86cd799439012'),
-        user: const api.PublicUser(
-          id: api.ObjectId('507f1f77bcf86cd799439098'),
-          name: 'Priya',
-          avatar: api.Avatar(type: api.AvatarType.initial, value: 'blue'),
-          ratingUp: 0,
-          ratingDown: 0,
-          verifiedCircleName: null,
-        ),
-        mode: const api.IntentModeUnknown('unknown'),
+        user: null,
         platform: api.Platform.zepto,
-        samePlatform: false,
-        itemName: 'Curd',
-        amountInr: const api.Inr(30),
-        cartValueInr: null,
-        freeDeliveryGapInr: null,
+        cartValueInr: 80,
+        freeDeliveryGapInr: 20,
+        closesMyGap: false,
         distanceM: 120,
         landmark: null,
         circleName: null,
+        groupId: null,
+        memberCount: null,
+        memberFirstNames: const [],
+        hasHost: false,
+        postedAt: postedAt,
+        expiresAt: expiresAt,
+      );
+      final unknownPlatform = api.NearbyPerson(
+        kind: api.NearbyPersonKind.person,
+        intentId: const api.ObjectId('507f1f77bcf86cd799439012'),
+        user: null,
+        platform: const api.PlatformUnknown('future'),
+        cartValueInr: 80,
+        freeDeliveryGapInr: 20,
+        closesMyGap: false,
+        distanceM: 120,
+        landmark: null,
+        circleName: null,
+        groupId: null,
+        memberCount: null,
+        memberFirstNames: const [],
+        hasHost: false,
         postedAt: postedAt,
         expiresAt: expiresAt,
       );
 
-      expect(dto.toDomain, throwsFormatException);
+      expect(unknownKind.toDomain, throwsFormatException);
+      expect(unknownPlatform.toDomain, throwsFormatException);
     });
   });
 }

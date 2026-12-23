@@ -19,6 +19,8 @@ const ORIGIN = { lat: 28.6331, lng: 77.4465 };
 const NEAR_30M = { lat: 28.6334, lng: 77.4465 };
 /** ~78 m north of ORIGIN after 4-decimal coordinate rounding. */
 const FAR_70M = { lat: 28.6338, lng: 77.4465 };
+// ~44 m north of ORIGIN.
+const FAR_45M = { lat: 28.6335, lng: 77.4465 };
 
 function expectNoLocationSecrets(body: unknown): void {
   const serialized = JSON.stringify(body);
@@ -77,24 +79,18 @@ describe('GET /v1/nearby (e2e)', () => {
   async function postIntent(
     token: string,
     overrides: {
-      readonly mode?: 'need_item' | 'ordering';
       readonly platform?: 'blinkit' | 'zepto';
-      readonly itemName?: string;
-      readonly amountInr?: number;
       readonly cartValueInr?: number;
-      readonly freeDeliveryThresholdInr?: number;
+      readonly freeDeliveryGapInr?: number;
       readonly radiusM?: 50 | 100 | 200 | 500;
       readonly location?: { readonly lat: number; readonly lng: number };
     } = {},
   ): Promise<void> {
     await auth(request(server).post('/v1/intents'), token)
       .send({
-        mode: overrides.mode ?? 'need_item',
         platform: overrides.platform ?? 'blinkit',
-        itemName: overrides.itemName ?? 'Milk 500 ml',
-        amountInr: overrides.amountInr ?? 34,
-        cartValueInr: overrides.cartValueInr,
-        freeDeliveryThresholdInr: overrides.freeDeliveryThresholdInr,
+        cartValueInr: overrides.cartValueInr ?? 34,
+        freeDeliveryGapInr: overrides.freeDeliveryGapInr ?? 165,
         radiusM: overrides.radiusM ?? 50,
         location: overrides.location ?? ORIGIN,
         landmark: 'Block C lobby',
@@ -119,20 +115,16 @@ describe('GET /v1/nearby (e2e)', () => {
     const tokenB = await createUser('nearby-b', 'Neha');
 
     await postIntent(tokenA, {
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Amul milk',
-      amountInr: 34,
+      cartValueInr: 80,
+      freeDeliveryGapInr: 119,
       radiusM: 50,
       location: ORIGIN,
     });
     await postIntent(tokenB, {
-      mode: 'ordering',
       platform: 'blinkit',
-      itemName: 'Order at ₹140',
-      amountInr: 140,
       cartValueInr: 140,
-      freeDeliveryThresholdInr: 199,
+      freeDeliveryGapInr: 59,
       radiusM: 50,
       location: NEAR_30M,
     });
@@ -141,15 +133,21 @@ describe('GET /v1/nearby (e2e)', () => {
     expectNoLocationSecrets(resA.body);
     const bodyA = resA.body as NearbyResponseDto;
     expect(bodyA.pendingOutgoing).toBe(0);
-    expect(bodyA.myIntent.itemName).toBe('Amul milk');
+    expect(bodyA.myIntent.cartValueInr).toBe(80);
+    expect(bodyA.myIntent.freeDeliveryGapInr).toBe(119);
     expect(bodyA.items).toHaveLength(1);
     expect(bodyA.items[0]).toMatchObject({
+      kind: 'person',
       user: { name: 'Neha', verifiedCircleName: null },
-      mode: 'ordering',
       platform: 'blinkit',
-      samePlatform: true,
+      cartValueInr: 140,
       freeDeliveryGapInr: 59,
+      closesMyGap: true,
       circleName: null,
+      groupId: null,
+      memberCount: null,
+      memberFirstNames: [],
+      hasHost: false,
     });
     expect(bodyA.items[0]?.distanceM).toBeGreaterThanOrEqual(5);
     expect(bodyA.items[0]?.distanceM).toBeLessThanOrEqual(50);
@@ -158,8 +156,30 @@ describe('GET /v1/nearby (e2e)', () => {
     expectNoLocationSecrets(resB.body);
     const bodyB = resB.body as NearbyResponseDto;
     expect(bodyB.items).toHaveLength(1);
-    expect(bodyB.items[0]?.user.name).toBe('Asha');
-    expect(bodyB.items[0]?.freeDeliveryGapInr).toBeNull();
+    expect(bodyB.items[0]?.user?.name).toBe('Asha');
+    expect(bodyB.items[0]?.freeDeliveryGapInr).toBe(119);
+    // Asha's ₹80 cart covers Neha's ₹59 gap.
+    expect(bodyB.items[0]?.closesMyGap).toBe(true);
+  });
+
+  it('shows only the same platform, best fit (cart ≥ my gap) first', async () => {
+    const tokenA = await createUser('nearby-plat-a', 'Asha');
+    const tokenB = await createUser('nearby-plat-b', 'Neha');
+    const tokenC = await createUser('nearby-plat-c', 'Riya');
+    const tokenD = await createUser('nearby-plat-d', 'Kunal');
+
+    await postIntent(tokenA, { cartValueInr: 80, freeDeliveryGapInr: 100, location: ORIGIN });
+    // Closer, but cannot close my ₹100 gap.
+    await postIntent(tokenB, { cartValueInr: 40, location: NEAR_30M });
+    // Farther (still in 50 m), closes my gap.
+    await postIntent(tokenC, { cartValueInr: 150, radiusM: 100, location: FAR_45M });
+    // Different platform: never shown.
+    await postIntent(tokenD, { platform: 'zepto', location: NEAR_30M });
+
+    const res = await auth(request(server).get('/v1/nearby'), tokenA).expect(200);
+    const items = (res.body as NearbyResponseDto).items;
+    expect(items.map((i) => i.user?.name)).toEqual(['Riya', 'Neha']);
+    expect(items.map((i) => i.closesMyGap)).toEqual([true, false]);
   });
 
   it('hides two users ~70 m apart when radius is 50 m', async () => {

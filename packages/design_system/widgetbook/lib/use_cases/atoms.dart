@@ -34,6 +34,14 @@ List<WidgetbookComponent> atomComponents() => [
           ),
           SizedBox(height: NbSpacing.md),
           NbButton(
+            label: 'Ask',
+            onPressed: noop,
+            variant: NbButtonVariant.tonal,
+            compact: true,
+            isExpanded: false,
+          ),
+          SizedBox(height: NbSpacing.md),
+          NbButton(
             label: 'Edit',
             onPressed: noop,
             variant: NbButtonVariant.text,

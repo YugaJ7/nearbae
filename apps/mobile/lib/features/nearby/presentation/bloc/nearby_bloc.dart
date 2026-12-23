@@ -224,7 +224,7 @@ final class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
 
     switch (result) {
       case Ok<List<NearbyPerson>, AppFailure>(:final value):
-        _people = _sortPeople(value);
+        _people = List<NearbyPerson>.unmodifiable(value);
         if (_people.isEmpty) {
           _emitEmptyAndScheduleWiden(emit);
         } else {
@@ -302,8 +302,8 @@ final class NearbyBloc extends Bloc<NearbyEvent, NearbyState> {
   List<NearbyPerson> _sortPeople(List<NearbyPerson> input) {
     final sorted = List<NearbyPerson>.of(input)
       ..sort((a, b) {
-        if (a.samePlatform != b.samePlatform) {
-          return a.samePlatform ? -1 : 1;
+        if (a.closesMyGap != b.closesMyGap) {
+          return a.closesMyGap ? -1 : 1;
         }
         final dist = a.distanceM.compareTo(b.distanceM);
         if (dist != 0) return dist;

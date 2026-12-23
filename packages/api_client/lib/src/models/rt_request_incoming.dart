@@ -3,14 +3,13 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../auth/models/object_id.dart';
-import '../me/models/item_snapshot.dart';
 import '../nearby/models/public_user.dart';
 import '../system/models/platform.dart';
 
 part 'rt_request_incoming.freezed.dart';
 part 'rt_request_incoming.g.dart';
 
-/// Room `user:{receiverId}`.
+/// Room `user:{receiverId}` (for a group with a host, the host). Same snapshot fields as `Request`.
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,
@@ -54,30 +53,23 @@ class const RtRequestIncoming({
   )
   required final Platform platform,
 
-  @JsonKey(required: true, disallowNullValue: true)
-  required final ItemSnapshot item,
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: RtRequestIncoming._read_fromCartValueInr,
+    toJson: RtRequestIncoming._write_fromCartValueInr,
+  )
+  required final int fromCartValueInr,
 
   @JsonKey(
     required: true,
-    fromJson: RtRequestIncoming._read_cartBeforeInr,
-    toJson: RtRequestIncoming._write_cartBeforeInr,
+    disallowNullValue: true,
+    fromJson: RtRequestIncoming._read_fromGapInr,
+    toJson: RtRequestIncoming._write_fromGapInr,
   )
-  required final int? cartBeforeInr,
+  required final int fromGapInr,
 
-  @JsonKey(
-    required: true,
-    fromJson: RtRequestIncoming._read_cartAfterInr,
-    toJson: RtRequestIncoming._write_cartAfterInr,
-  )
-  required final int? cartAfterInr,
-
-  @JsonKey(
-    required: true,
-    fromJson: RtRequestIncoming._read_overFreeDeliveryInr,
-    toJson: RtRequestIncoming._write_overFreeDeliveryInr,
-  )
-  required final int? overFreeDeliveryInr,
-
+  /// Set when the request asks to join the receiver's group.
   @JsonKey(
     required: true,
     fromJson: RtRequestIncoming._read_groupId,
@@ -98,10 +90,8 @@ class const RtRequestIncoming({
     "from",
     "distanceM",
     "platform",
-    "item",
-    "cartBeforeInr",
-    "cartAfterInr",
-    "overFreeDeliveryInr",
+    "fromCartValueInr",
+    "fromGapInr",
     "groupId",
   };
 
@@ -118,12 +108,10 @@ class const RtRequestIncoming({
   static Object? _write_distanceM(int value) => value;
   static Platform _read_platform(Object? value) => Platform.fromJson(value);
   static Object? _write_platform(Platform value) => value.toJson();
-  static int? _read_cartBeforeInr(Object? value) => value as int?;
-  static Object? _write_cartBeforeInr(int? value) => value;
-  static int? _read_cartAfterInr(Object? value) => value as int?;
-  static Object? _write_cartAfterInr(int? value) => value;
-  static int? _read_overFreeDeliveryInr(Object? value) => value as int?;
-  static Object? _write_overFreeDeliveryInr(int? value) => value;
+  static int _read_fromCartValueInr(Object? value) => value as int;
+  static Object? _write_fromCartValueInr(int value) => value;
+  static int _read_fromGapInr(Object? value) => value as int;
+  static Object? _write_fromGapInr(int value) => value;
   static ObjectId? _read_groupId(Object? value) =>
       value == null ? null : ObjectId.fromJson(value);
   static Object? _write_groupId(ObjectId? value) => value?.toJson();

@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 import 'package:nearbae_widgetbook/use_cases/atoms.dart';
+import 'package:nearbae_widgetbook/use_cases/bottom_nav_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/circles_use_cases.dart';
+import 'package:nearbae_widgetbook/use_cases/countdown_ring_use_cases.dart';
+import 'package:nearbae_widgetbook/use_cases/group_order_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/molecules.dart';
 import 'package:nearbae_widgetbook/use_cases/radar_use_cases.dart';
 import 'package:nearbae_widgetbook/use_cases/templates.dart';
@@ -31,11 +34,17 @@ class NearbaeWidgetbook extends StatelessWidget {
             ...moleculeComponents(),
             ...circlesComponents(),
             ...radarMoleculeComponents(),
+            ...groupOrderMoleculeComponents(),
           ],
         ),
         WidgetbookCategory(
           name: 'Organisms',
-          children: radarOrganismComponents(),
+          children: [
+            ...bottomNavOrganismComponents(),
+            ...radarOrganismComponents(),
+            ...countdownRingOrganismComponents(),
+            ...groupOrderOrganismComponents(),
+          ],
         ),
         WidgetbookCategory(name: 'Templates', children: templateComponents()),
       ],

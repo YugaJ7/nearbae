@@ -7,6 +7,7 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         IntentStatusUnknown,
         IntentStatusValue,
         NearbyPerson,
+        RtCounterpart,
         RtEnvelopeV,
         RtEnvelopeVKnown,
         RtEnvelopeVUnknown,
@@ -15,18 +16,35 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         RtEventNameKnown,
         RtEventNameUnknown,
         RtEventNameValue,
+        RtGroupChangeKind,
+        RtGroupChangeKindKnown,
+        RtGroupChangeKindUnknown,
+        RtGroupChangeKindValue,
+        RtGroupUpdated,
+        RtGroupUpdatedChange,
+        RtGroupUpdatedEvent,
         RtIntentUpdated,
         RtIntentUpdatedEvent,
         RtIntentUpdatedOp,
         RtIntentUpdatedOpKnown,
         RtIntentUpdatedOpUnknown,
         RtIntentUpdatedOpValue,
+        RtMessageCreated,
+        RtMessageCreatedEvent,
         RtNearbyChanged,
         RtNearbyChangedEvent,
         RtNearbyOp,
         RtNearbyOpKnown,
         RtNearbyOpUnknown,
         RtNearbyOpValue,
+        RtRequestIncoming,
+        RtRequestIncomingEvent,
+        RtRequestUpdated,
+        RtRequestUpdatedEvent,
+        RtRequestUpdatedStatus,
+        RtRequestUpdatedStatusKnown,
+        RtRequestUpdatedStatusUnknown,
+        RtRequestUpdatedStatusValue,
         RtSessionRevoked,
         RtSessionRevokedEvent,
         RtSessionRevokedReason,
@@ -54,3 +72,15 @@ typedef IntentUpdatedEvent = RtIntentUpdatedEvent;
 
 /// Typed `session.revoked` event (envelope + payload).
 typedef SessionRevokedEvent = RtSessionRevokedEvent;
+
+/// Typed `request.incoming` event (envelope + payload).
+typedef RequestIncomingEvent = RtRequestIncomingEvent;
+
+/// Typed `request.updated` event (envelope + payload).
+typedef RequestUpdatedEvent = RtRequestUpdatedEvent;
+
+/// Typed `group.updated` event (envelope + payload).
+typedef GroupUpdatedEvent = RtGroupUpdatedEvent;
+
+/// Typed `message.created` event (envelope + payload).
+typedef MessageCreatedEvent = RtMessageCreatedEvent;

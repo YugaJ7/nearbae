@@ -12,6 +12,7 @@ Me _buildMe({
   Avatar avatar = const Avatar(type: AvatarType.initial, value: 'teal'),
   String? upiId = 'asha@upi',
   bool verified = true,
+  String? activeGroupId,
 }) => Me(
   id: ObjectId(id),
   email: email,
@@ -38,10 +39,20 @@ Me _buildMe({
   ),
   status: UserStatus.active,
   verified: verified,
+  activeGroupId: activeGroupId == null ? null : ObjectId(activeGroupId),
 );
 
 void main() {
   group('MeMapper', () {
+    test('maps the active group id, null when in no group', () {
+      const groupId = '507f1f77bcf86cd799439022';
+      expect(
+        _buildMe(activeGroupId: groupId).toDomain().activeGroupId,
+        groupId,
+      );
+      expect(_buildMe().toDomain().activeGroupId, isNull);
+    });
+
     test('maps every populated field accurately', () {
       final user = _buildMe().toDomain();
 
@@ -55,6 +66,8 @@ void main() {
           gender: ProfileGender.female,
           upiId: 'asha@upi',
           verified: true,
+          feesSavedInr: 120,
+          ordersPooled: 3,
         ),
       );
     });

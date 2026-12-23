@@ -548,7 +548,8 @@ class _MeClient extends MeClient {
     CancelToken? cancelToken,
     Options? options,
     String? xRequestId,
-    required String token,
+    String? xAppVersion,
+    required DeviceUnregistration body,
   }) async {
     final _extra = <String, dynamic>{};
     _extra.addAll(extra);
@@ -556,15 +557,23 @@ class _MeClient extends MeClient {
     queryParameters.removeWhere((k, v) => v == null);
     final _headers = <String, dynamic>{
       r'Accept': 'application/json',
+      r'Content-Type': 'application/json',
       r'X-Request-Id': xRequestId,
+      r'X-App-Version': xAppVersion,
     };
     _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
+    final _data = <String, dynamic>{};
+    _data.addAll(body.toJson());
     final _options = _setStreamType<void>(
-      Options(method: 'DELETE', headers: _headers, extra: _extra)
+      Options(
+            method: 'POST',
+            headers: _headers,
+            extra: _extra,
+            contentType: 'application/json',
+          )
           .compose(
             _dio.options,
-            '/v1/me/devices/${token}',
+            '/v1/me/devices/unregister',
             queryParameters: queryParameters,
             data: _data,
             cancelToken: cancelToken,
@@ -650,6 +659,84 @@ class _MeClient extends MeClient {
     late OrderHistoryPage _value;
     try {
       _value = OrderHistoryPage.fromJson(_result.data!);
+    } on Object catch (e, s) {
+      errorLogger?.logError(e, s, _options, response: _result);
+      rethrow;
+    }
+    return _value;
+  }
+
+  @override
+  Future<ListRatingPromptsResponse200> listRatingPrompts({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+    String? xAppVersion,
+  }) async {
+    final _extra = <String, dynamic>{};
+    _extra.addAll(extra);
+    final queryParameters = <String, dynamic>{};
+    queryParameters.removeWhere((k, v) => v == null);
+    final _headers = <String, dynamic>{
+      r'Accept': 'application/json',
+      r'X-Request-Id': xRequestId,
+      r'X-App-Version': xAppVersion,
+    };
+    _headers.removeWhere((k, v) => v == null);
+    const Map<String, dynamic>? _data = null;
+    final _options = _setStreamType<ListRatingPromptsResponse200>(
+      Options(method: 'GET', headers: _headers, extra: _extra)
+          .compose(
+            _dio.options,
+            '/v1/me/rating-prompts',
+            queryParameters: queryParameters,
+            data: _data,
+            cancelToken: cancelToken,
+          )
+          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
+    );
+    final _result = await _dio.fetch<Map<String, Object?>>(_options);
+    late ListRatingPromptsResponse200 _value;
+    try {
+      _value = ListRatingPromptsResponse200.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

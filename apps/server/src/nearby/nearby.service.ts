@@ -1,31 +1,23 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
 
 import { AppException } from '../common/errors/app-exception';
 import { toIntentDto } from '../intents/intent.mapper';
 import { IntentsRepository } from '../intents/intents.repository';
-import { USER_MODEL, type User } from '../users/user.schema';
-import {
-  toNearbyPersonDto,
-  type NearbyAuthor,
-  type NearbyPersonDto,
-  type NearbyResponseDto,
-} from './nearby.mapper';
-import { NearbyVisibilityService } from './visibility/nearby-visibility.service';
+import type { User } from '../users/user.schema';
+import type { NearbyResponseDto } from './nearby.mapper';
+import { NearbyEntriesService } from './visibility/nearby-entries.service';
 
 export const NEARBY_LIMIT_DEFAULT = 20;
 export const NEARBY_LIMIT_MAX = 50;
 
-/** Serves `GET /v1/nearby` using `NearbyVisibilityService` and author public profiles. */
+/** Serves `GET /v1/nearby`: same-platform people and open groups (ADR 0033 #2, #4). */
 @Injectable()
 export class NearbyService {
   private readonly logger = new Logger(NearbyService.name);
 
   constructor(
     private readonly intents: IntentsRepository,
-    private readonly visibility: NearbyVisibilityService,
-    @InjectModel(USER_MODEL) private readonly users: Model<User>,
+    private readonly entries: NearbyEntriesService,
   ) {}
 
   async listNearby(viewer: User, limit: number = NEARBY_LIMIT_DEFAULT): Promise<NearbyResponseDto> {
@@ -39,43 +31,13 @@ export class NearbyService {
       );
     }
 
-    const visible = await this.visibility.visibleTo(viewerIntent, now);
-    const capped = visible.slice(0, limit);
-    const items = await this.mapVisibleIntents(capped);
-
-    this.logger.debug(`Listed ${items.length} nearby intents for user ${viewer._id.toString()}`);
+    const items = (await this.entries.listFor(viewerIntent, now)).slice(0, limit);
+    this.logger.debug({ count: items.length }, 'Listed nearby entries');
 
     return {
       myIntent: toIntentDto(viewerIntent),
       items,
       pendingOutgoing: 0,
     };
-  }
-
-  private async mapVisibleIntents(
-    visible: readonly Awaited<ReturnType<NearbyVisibilityService['visibleTo']>>[number][],
-  ): Promise<NearbyPersonDto[]> {
-    if (visible.length === 0) {
-      return [];
-    }
-
-    const authorIds = visible.map((entry) => entry.intent.userId);
-    const authors = await this.users
-      .find({ _id: { $in: authorIds } }, { name: 1, avatar: 1, stats: 1 })
-      .lean<NearbyAuthor[]>()
-      .exec();
-
-    const authorById = new Map<string, NearbyAuthor>(
-      authors.map((author) => [author._id.toString(), author]),
-    );
-
-    const items: NearbyPersonDto[] = [];
-    for (const entry of visible) {
-      const author = authorById.get(entry.intent.userId.toString());
-      if (author !== undefined) {
-        items.push(toNearbyPersonDto(entry, author));
-      }
-    }
-    return items;
   }
 }

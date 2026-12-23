@@ -19,10 +19,10 @@ api.Intent _apiIntent({
   int renewCount = 0,
 }) => api.Intent(
   id: const api.ObjectId(_intentId),
-  mode: api.IntentMode.needItem,
+  groupId: null,
   platform: api.Platform.blinkit,
-  itemName: 'Amul milk 500 ml',
-  amountInr: const api.Inr(34),
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: radiusM,
   status: api.IntentStatus.active,
   renewCount: renewCount,
@@ -31,10 +31,9 @@ api.Intent _apiIntent({
 );
 
 const _draft = IntentDraft(
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Amul milk 500 ml',
-  amountInr: 34,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   location: GeoPoint(lat: 28.633149, lng: 77.446561),
   landmark: 'Block C lobby',
@@ -68,10 +67,9 @@ void main() {
   setUpAll(() {
     registerFallbackValue(
       const api.IntentCreateRequest(
-        mode: api.IntentMode.needItem,
         platform: api.Platform.blinkit,
-        itemName: 'fallback',
-        amountInr: 10,
+        cartValueInr: 140,
+        freeDeliveryGapInr: 59,
         radiusM: api.RadiusM.field50,
         location: api.GeoPointInput(lat: 28.6, lng: 77.4),
       ),
@@ -175,10 +173,10 @@ void main() {
       when(() => intentsClient.getMyIntent()).thenAnswer(
         (_) async => api.Intent(
           id: const api.ObjectId(_intentId),
-          mode: api.IntentMode.needItem,
+          groupId: null,
           platform: const api.PlatformUnknown('future_app'),
-          itemName: 'Milk',
-          amountInr: const api.Inr(30),
+          cartValueInr: 140,
+          freeDeliveryGapInr: 59,
           radiusM: api.RadiusM.field50,
           status: api.IntentStatus.active,
           renewCount: 0,
@@ -275,8 +273,8 @@ void main() {
       expect(captured?.radiusM, api.RadiusM.field200);
       expect(captured?.location, isNull);
       expect(captured?.platform, isNull);
-      expect(captured?.itemName, isNull);
-      expect(captured?.amountInr, isNull);
+      expect(captured?.cartValueInr, isNull);
+      expect(captured?.freeDeliveryGapInr, isNull);
       expect(result, isA<Ok<LiveIntent, AppFailure>>());
       expect(
         (result as Ok<LiveIntent, AppFailure>).value.radiusM,

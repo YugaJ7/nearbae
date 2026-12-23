@@ -1087,6 +1087,12 @@ abstract class AppLocalizations {
   /// **'Loading'**
   String get common_loading_label;
 
+  /// Title of a full-screen state shown while the free-tier server starts up (any screen).
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae is waking up'**
+  String get common_server_waking_title;
+
   /// Error message when the user's authentication session has expired or is missing.
   ///
   /// In en, this message translates to:
@@ -1998,6 +2004,1629 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Intent sheet statuses'**
   String get dev_gallery_sheet_section;
+
+  /// Android notification channel name for nearby order alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby orders'**
+  String get notif_channel_nearby_orders_name;
+
+  /// Android notification channel description for nearby order alerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone nearby is ordering, or your search is ending'**
+  String get notif_channel_nearby_orders_description;
+
+  /// Android notification channel name for join requests and answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get notif_channel_requests_name;
+
+  /// Android notification channel description for join requests and answers.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests to join an order and their answers'**
+  String get notif_channel_requests_description;
+
+  /// Android notification channel name for order and payment updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updates'**
+  String get notif_channel_order_updates_name;
+
+  /// Android notification channel description for order and payment updates.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments, order placed and delivery'**
+  String get notif_channel_order_updates_description;
+
+  /// Android notification channel name for scheduled order run reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Order runs'**
+  String get notif_channel_order_runs_name;
+
+  /// Android notification channel description for scheduled order run reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled order run reminders'**
+  String get notif_channel_order_runs_description;
+
+  /// Android notification channel name for group chat messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get notif_channel_messages_name;
+
+  /// Android notification channel description for group chat messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat messages'**
+  String get notif_channel_messages_description;
+
+  /// Android notification channel name for important account notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get notif_channel_system_name;
+
+  /// Android notification channel description for important account notices.
+  ///
+  /// In en, this message translates to:
+  /// **'Important account notices'**
+  String get notif_channel_system_description;
+
+  /// Generic lock-screen public notification text when private details are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'New activity on Nearbae'**
+  String get notif_public_generic;
+
+  /// Title on the notification permission rationale screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Know when someone says yes'**
+  String get push_permission_title;
+
+  /// Body copy on the notification permission rationale screen.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll notify you when someone nearby wants to join your order or accepts yours. You can change this anytime.'**
+  String get push_permission_body;
+
+  /// Primary button label to grant notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get push_permission_allow;
+
+  /// Secondary button label to defer notification permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get push_permission_not_now;
+
+  /// Button label to ask a nearby person to join an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get requests_ask_button;
+
+  /// Accessibility label for the Ask button on a nearby person card.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {name} to join'**
+  String requests_ask_semantic(String name);
+
+  /// Title shown on an outgoing pending request sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get requests_sent_title;
+
+  /// Status text while waiting for a neighbour to answer a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}…'**
+  String requests_sent_waiting(String name);
+
+  /// Button label to cancel an outgoing pending request.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel request'**
+  String get requests_sent_cancel;
+
+  /// Countdown label showing seconds remaining on a pending request.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s left'**
+  String requests_sent_seconds_left(int seconds);
+
+  /// Message shown when the user already has 3 outgoing pending requests.
+  ///
+  /// In en, this message translates to:
+  /// **'You can ask up to 3 people at a time'**
+  String get requests_slots_full;
+
+  /// Toast shown when an outgoing request is declined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} couldn\'t take it. Still searching nearby…'**
+  String requests_declined_toast(String name);
+
+  /// Toast shown when an outgoing request expires without an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} didn\'t answer in time. Still searching nearby…'**
+  String requests_expired_toast(String name);
+
+  /// Title on the incoming join request screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Request to join'**
+  String get requests_incoming_title;
+
+  /// Body text when someone asks to add an item to the user's active order.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to add 1 item ({amount}) to your order'**
+  String requests_incoming_add_body(String name, String amount);
+
+  /// Body text when two users needing items can order together on a platform.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to order together on {platform}'**
+  String requests_incoming_together_body(String name, String platform);
+
+  /// Cart value preview showing before and after amounts when accepting a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cart: {before} → {after}'**
+  String requests_incoming_cart(String before, String after);
+
+  /// Badge text showing how much the combined cart exceeds the free delivery threshold.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} over free delivery'**
+  String requests_incoming_over_free_delivery(String amount);
+
+  /// Primary button label to accept an incoming join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get requests_incoming_accept;
+
+  /// Secondary button label to decline an incoming join request.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get requests_incoming_decline;
+
+  /// Toast shown when tapping an expired incoming request notification.
+  ///
+  /// In en, this message translates to:
+  /// **'This request has expired'**
+  String get requests_incoming_expired_toast;
+
+  /// Error message when the user tries to send a fourth concurrent request.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have 3 requests waiting'**
+  String get requests_error_limit;
+
+  /// Error message when request sending is rate-limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Try again in {minutes} min'**
+  String requests_error_rate(int minutes);
+
+  /// Error message when the target person's intent is no longer active.
+  ///
+  /// In en, this message translates to:
+  /// **'This person is no longer available'**
+  String get requests_error_not_available;
+
+  /// Error message when a user already in a group tries to send or accept a request.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already in a group'**
+  String get requests_error_in_group;
+
+  /// Error message when the target group has reached maximum capacity.
+  ///
+  /// In en, this message translates to:
+  /// **'That group is full'**
+  String get requests_error_group_full;
+
+  /// Error message when acting on an expired request.
+  ///
+  /// In en, this message translates to:
+  /// **'This request has expired'**
+  String get requests_error_expired;
+
+  /// Error message when the user already has a pending request to the same person.
+  ///
+  /// In en, this message translates to:
+  /// **'You already asked this person'**
+  String get requests_error_already_pending;
+
+  /// Headline on the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Match found!'**
+  String get match_title;
+
+  /// Subtitle on the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} can order together'**
+  String match_body(String name);
+
+  /// Summary line showing platform and each person's share on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · you {mine} · {name} {theirs}'**
+  String match_amounts(
+    String platform,
+    String mine,
+    String name,
+    String theirs,
+  );
+
+  /// Primary button label on the match screen to open the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Open group'**
+  String get match_open_group;
+
+  /// Accessibility announcement for the match celebration screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Match found with {name}'**
+  String match_semantic(String name);
+
+  /// Thumbs-up rating count shown on a matched member's card.
+  ///
+  /// In en, this message translates to:
+  /// **'👍 {count}'**
+  String match_member_rating_up(int count);
+
+  /// Screen-reader label for the thumbs-up rating count on a matched member's card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} thumbs up'**
+  String match_member_rating_up_semantic(int count);
+
+  /// Label above the cart-value field in the post sheet (ADR 0033).
+  ///
+  /// In en, this message translates to:
+  /// **'Cart value'**
+  String get intent_sheet_cart_label;
+
+  /// Hint in the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 140'**
+  String get intent_sheet_cart_hint;
+
+  /// Error under the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your cart value (₹1–₹20,000).'**
+  String get intent_sheet_cart_error;
+
+  /// Muted note right of the cart-value field.
+  ///
+  /// In en, this message translates to:
+  /// **'In your cart'**
+  String get intent_sheet_cart_aside;
+
+  /// Label above the field for the amount still needed to reach free delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed for free delivery'**
+  String get intent_sheet_gap_label;
+
+  /// Hint in the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 59'**
+  String get intent_sheet_gap_hint;
+
+  /// Error under the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount from ₹0 to ₹2,000.'**
+  String get intent_sheet_gap_error;
+
+  /// Muted note right of the needed-for-free-delivery field.
+  ///
+  /// In en, this message translates to:
+  /// **'More to add'**
+  String get intent_sheet_gap_aside;
+
+  /// Live intent strip summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · cart {cart} · needs {gap}'**
+  String intent_strip_cart_summary(String platform, String cart, String gap);
+
+  /// Cart value of a nearby person or group.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart {amount}'**
+  String nearby_person_cart(String amount);
+
+  /// Amount a nearby person or group still needs for free delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to free delivery'**
+  String nearby_person_gap(String amount);
+
+  /// Shown when a nearby person or group needs nothing more.
+  ///
+  /// In en, this message translates to:
+  /// **'Free delivery reached'**
+  String get nearby_person_gap_done;
+
+  /// Badge on a nearby entry whose cart covers the amount you still need.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes your gap'**
+  String get nearby_person_closes_gap;
+
+  /// Name of an open group on the radar and list: first member plus the number of others.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} + {count}'**
+  String nearby_group_name(String name, int count);
+
+  /// Member count of an open group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}} in group'**
+  String nearby_group_members(int count);
+
+  /// Button on an open group entry to join or ask to join it.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get nearby_group_join;
+
+  /// Screen-reader label of an open group entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Group of {count} on {platform}, cart {amount}, about {meters} metres away'**
+  String nearby_group_semantic(
+    int count,
+    String platform,
+    String amount,
+    int meters,
+  );
+
+  /// Sort note above the nearby list (entries that close your gap first).
+  ///
+  /// In en, this message translates to:
+  /// **'Best fit first'**
+  String get nearby_results_best_fit;
+
+  /// Body of an incoming request (ADR 0033).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to order together on {platform}. Their cart is {cart} and needs {gap} more.'**
+  String requests_incoming_cart_body(
+    String name,
+    String platform,
+    String cart,
+    String gap,
+  );
+
+  /// Toast after joining a hostless group immediately.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined the group'**
+  String get requests_joined_group_toast;
+
+  /// Combined cart line on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Together {amount} on {platform}'**
+  String match_together_total(String amount, String platform);
+
+  /// Cart value of a member on the match screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart {amount}'**
+  String match_member_cart(String amount);
+
+  /// Bottom navigation tab: Home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get nav_home;
+
+  /// Bottom navigation tab: Nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby'**
+  String get nav_nearby;
+
+  /// Bottom navigation tab: Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get nav_profile;
+
+  /// Home greeting before noon
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}.'**
+  String home_greeting_morning(String name);
+
+  /// Home greeting from noon to 5 pm
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}.'**
+  String home_greeting_afternoon(String name);
+
+  /// Home greeting after 5 pm
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}.'**
+  String home_greeting_evening(String name);
+
+  /// Name used in the Home greeting when the user has no display name
+  ///
+  /// In en, this message translates to:
+  /// **'there'**
+  String get home_greeting_name_fallback;
+
+  /// Overline above the total delivery fees the user saved
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees saved'**
+  String get home_savings_overline;
+
+  /// Caption under the savings total
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No pooled orders yet} =1{Across 1 pooled order} other{Across {count} pooled orders}}'**
+  String home_savings_caption(int count);
+
+  /// Screen-reader label for the savings total
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery fees saved: {amount}'**
+  String home_savings_semantic(String amount);
+
+  /// Profile tab title
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile_title;
+
+  /// Section label for the theme choice on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get profile_appearance_label;
+
+  /// Section label for account details on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profile_account_label;
+
+  /// Log out button on Profile
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get profile_logout;
+
+  /// Banner after the user's request was declined or expired
+  ///
+  /// In en, this message translates to:
+  /// **'Request ended. Still searching nearby…'**
+  String get nearby_request_ended_banner;
+
+  /// Headline after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for the next order'**
+  String get nearby_request_ended_title;
+
+  /// Body text after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll show neighbours here as soon as someone nearby posts.'**
+  String get nearby_request_ended_body;
+
+  /// Button that returns to the Nearby list after a request ended
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Nearby'**
+  String get nearby_request_ended_back;
+
+  /// Muted aside next to the item field in the intent sheet
+  ///
+  /// In en, this message translates to:
+  /// **'1 item'**
+  String get intent_sheet_item_aside;
+
+  /// Muted aside next to the share amount in the intent sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated amount'**
+  String get intent_sheet_share_aside;
+
+  /// Group chat app bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} group'**
+  String group_title(String platform);
+
+  /// Member count under the group title.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String group_members_count(int count);
+
+  /// Status line while the group has no host.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a host to start'**
+  String get group_status_host_needed;
+
+  /// Status line while the group is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Settle payments, then the host orders'**
+  String get group_status_open;
+
+  /// Status line after the order is placed.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered · waiting for delivery'**
+  String get group_status_ordered;
+
+  /// Button to become the host of the group.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ll order'**
+  String get group_become_host;
+
+  /// Accessibility label for the become-host button.
+  ///
+  /// In en, this message translates to:
+  /// **'Become the host and place the order'**
+  String get group_become_host_semantic;
+
+  /// Button to close a group that has no host.
+  ///
+  /// In en, this message translates to:
+  /// **'Close group'**
+  String get group_close;
+
+  /// Confirm dialog title for closing a hostless group.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this group?'**
+  String get group_close_confirm_title;
+
+  /// Confirm dialog body for closing a hostless group.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone leaves and the chat is deleted.'**
+  String get group_close_confirm_body;
+
+  /// Menu action and button to leave the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get group_leave;
+
+  /// Confirm dialog title for leaving the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this group?'**
+  String get group_leave_confirm_title;
+
+  /// Confirm dialog body for leaving; refunds happen outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'If you already paid, ask the host to refund you outside the app.'**
+  String get group_leave_confirm_body;
+
+  /// Confirm dialog body when the host leaves; refunds happen outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'If anyone already paid you, refund them outside the app.'**
+  String get group_leave_confirm_host_body;
+
+  /// Shown when leaving is not allowed after ordering.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t leave after the order is placed.'**
+  String get group_leave_ordered_blocked;
+
+  /// Button to post the intent again so more people can join.
+  ///
+  /// In en, this message translates to:
+  /// **'Find more people'**
+  String get group_find_more;
+
+  /// Label shown when the group has 4 members.
+  ///
+  /// In en, this message translates to:
+  /// **'Group is full (4 people)'**
+  String get group_full;
+
+  /// Badge next to the host's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get group_host_label;
+
+  /// Badge next to the current user's name.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get group_you_label;
+
+  /// Banner title when the group has no host.
+  ///
+  /// In en, this message translates to:
+  /// **'No host yet'**
+  String get group_host_needed_title;
+
+  /// Banner body when the group has no host.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone needs to place the order. The group closes in {minutes} min without a host.'**
+  String group_host_needed_body(int minutes);
+
+  /// Banner title when the host dropped out.
+  ///
+  /// In en, this message translates to:
+  /// **'The host left'**
+  String get group_host_left_title;
+
+  /// Shown when the group no longer exists (404).
+  ///
+  /// In en, this message translates to:
+  /// **'This group has ended'**
+  String get group_deleted;
+
+  /// Section title for the user's own items.
+  ///
+  /// In en, this message translates to:
+  /// **'Your items'**
+  String get group_items_title;
+
+  /// Button to add an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Add item'**
+  String get group_items_add;
+
+  /// Field label for the item name.
+  ///
+  /// In en, this message translates to:
+  /// **'Item name'**
+  String get group_items_name_label;
+
+  /// Field label for the item quantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get group_items_quantity_label;
+
+  /// Field label for the optional item price.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (optional)'**
+  String get group_items_amount_label;
+
+  /// Accessibility label for removing an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {item}'**
+  String group_items_remove(String item);
+
+  /// Empty state for the user's item list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add what you want from {platform}'**
+  String group_items_empty(String platform);
+
+  /// Button to save the item list.
+  ///
+  /// In en, this message translates to:
+  /// **'Save items'**
+  String get group_items_save;
+
+  /// Label for the amount the joiner pays the host.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share'**
+  String get group_share_label;
+
+  /// Button to override the share amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit share'**
+  String get group_share_edit;
+
+  /// Helper text under the share field.
+  ///
+  /// In en, this message translates to:
+  /// **'What you\'ll pay the host for your items'**
+  String get group_share_hint;
+
+  /// Quantity suffix on an item row.
+  ///
+  /// In en, this message translates to:
+  /// **'×{quantity}'**
+  String group_quantity_times(int quantity);
+
+  /// Pay sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {host}'**
+  String group_pay_title(String host);
+
+  /// Amount to pay, in rupees.
+  ///
+  /// In en, this message translates to:
+  /// **'₹{amount}'**
+  String group_pay_amount(int amount);
+
+  /// Button to pay the host with a UPI app.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with UPI'**
+  String get group_pay_upi;
+
+  /// Button to choose cash on handover.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay in cash'**
+  String get group_pay_cash;
+
+  /// Shown when the host has no UPI ID.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} has no UPI ID. Pay in cash at handover.'**
+  String group_pay_no_upi(String host);
+
+  /// Shown when the share is 0 and payment is not possible.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your items and share first'**
+  String get group_pay_share_required;
+
+  /// Sheet title after returning from the UPI app.
+  ///
+  /// In en, this message translates to:
+  /// **'Did your payment go through?'**
+  String get group_pay_did_it_go_through;
+
+  /// Confirms the UPI payment was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I paid'**
+  String get group_pay_yes_paid;
+
+  /// Payment did not go through.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get group_pay_not_yet;
+
+  /// Fallback title when no UPI app opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay manually'**
+  String get group_pay_fallback_title;
+
+  /// Fallback body when no UPI app handles the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the UPI ID and amount into any UPI app.'**
+  String get group_pay_fallback_body;
+
+  /// Button to copy the host's UPI ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy UPI ID'**
+  String get group_pay_copy_upi;
+
+  /// Button to copy the amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy amount'**
+  String get group_pay_copy_amount;
+
+  /// Toast after copying.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get group_pay_copied;
+
+  /// Payment status: not paid yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment pending'**
+  String get group_payment_pending;
+
+  /// Payment status: joiner said they paid.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent · waiting for host'**
+  String get group_payment_sent;
+
+  /// Payment status: host confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get group_payment_confirmed;
+
+  /// Payment status: joiner chose cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash · waiting for host'**
+  String get group_payment_cash_proposed;
+
+  /// Payment status: host agreed to cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash agreed'**
+  String get group_payment_cash_agreed;
+
+  /// Note that the app never claims a payment succeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the host can confirm a payment.'**
+  String get group_payment_never_claim;
+
+  /// Host confirm-payment prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you receive ₹{amount} from {name}?'**
+  String group_host_confirm_title(int amount, String name);
+
+  /// Host confirms the payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, received'**
+  String get group_host_confirm_yes;
+
+  /// Host says the payment did not arrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Not received'**
+  String get group_host_confirm_no;
+
+  /// Host agrees to cash on handover.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree to cash'**
+  String get group_host_agree_cash;
+
+  /// Host rejects cash.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for UPI'**
+  String get group_host_reject_cash;
+
+  /// Host reminds a joiner to pay.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind'**
+  String get group_host_remind;
+
+  /// Toast after a payment reminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder sent'**
+  String get group_host_reminded;
+
+  /// Shown when reminding again within 5 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'You reminded them a moment ago'**
+  String get group_host_remind_too_soon;
+
+  /// Host screen title for placing the order.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the order'**
+  String get group_place_title;
+
+  /// Section title listing everyone's items.
+  ///
+  /// In en, this message translates to:
+  /// **'Items to add'**
+  String get group_place_items_to_add;
+
+  /// Button that opens the platform app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {platform}'**
+  String group_place_open_app(String platform);
+
+  /// Host button after ordering in the platform app.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark order placed'**
+  String get group_place_mark_placed;
+
+  /// Shown when the order can't be placed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for payments and items'**
+  String get group_place_not_ready;
+
+  /// Host action and badge for an unavailable item.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get group_place_out_of_stock;
+
+  /// Joiner banner when the host marked their item unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'{item} is out of stock'**
+  String group_item_unavailable_title(String item);
+
+  /// Joiner guidance for an unavailable item.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a replacement or leave. The host refunds you outside the app.'**
+  String get group_item_unavailable_body;
+
+  /// Button to edit items after an unavailable item.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a replacement'**
+  String get group_item_unavailable_replace;
+
+  /// Chat system message when a joiner who already paid the host leaves; name is the joiner's first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left after paying. Host, please refund them outside the app.'**
+  String group_system_refund_due(String name);
+
+  /// Status title after the host placed the order.
+  ///
+  /// In en, this message translates to:
+  /// **'Order placed'**
+  String get group_ordered_title;
+
+  /// Label for the public meeting point.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point'**
+  String get group_meeting_point_label;
+
+  /// Hint for the meeting point field.
+  ///
+  /// In en, this message translates to:
+  /// **'A public place, e.g. hostel gate'**
+  String get group_meeting_point_hint;
+
+  /// Button to set the meeting point.
+  ///
+  /// In en, this message translates to:
+  /// **'Set meeting point'**
+  String get group_meeting_point_set;
+
+  /// Quick reply chip.
+  ///
+  /// In en, this message translates to:
+  /// **'On my way'**
+  String get group_quick_on_my_way;
+
+  /// Quick reply chip.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m at the gate'**
+  String get group_quick_at_gate;
+
+  /// Quick reply chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Order arrived'**
+  String get group_quick_arrived;
+
+  /// Button to mark items received.
+  ///
+  /// In en, this message translates to:
+  /// **'I got my items'**
+  String get group_mark_received;
+
+  /// Shown after marking received.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {count, plural, =1{1 person} other{{count} people}} to mark received'**
+  String group_received_waiting(int count);
+
+  /// Badge for a member who marked received.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get group_received_done;
+
+  /// Chat composer hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message the group…'**
+  String get group_chat_hint;
+
+  /// Accessibility label of the send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get group_chat_send;
+
+  /// Shown under a message that failed to send.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to retry'**
+  String get group_chat_failed;
+
+  /// Shown under a message waiting in the outbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get group_chat_pending;
+
+  /// Empty chat hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi and agree who orders'**
+  String get group_chat_empty;
+
+  /// Shown when the chat rate limit is hit.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow down a little'**
+  String get group_chat_too_fast;
+
+  /// System message: group created.
+  ///
+  /// In en, this message translates to:
+  /// **'Group created. Pick a host and add your items.'**
+  String get group_system_group_created;
+
+  /// System message: host changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is the host now'**
+  String group_system_host_changed(String name);
+
+  /// System message: member joined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined'**
+  String group_system_member_joined(String name);
+
+  /// System message: member left.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left'**
+  String group_system_member_left(String name);
+
+  /// System message: order placed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} placed the order'**
+  String group_system_order_placed(String name);
+
+  /// System message: share changed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} changed their share. Check the split and settle any difference.'**
+  String group_system_share_changed(String name);
+
+  /// System message: item unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'An item of {name}\'s is out of stock'**
+  String group_system_item_unavailable(String name);
+
+  /// Chat system message when the host sets the meeting point; label is the place name the host typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting point: {label}'**
+  String group_system_meeting_point_set(String label);
+
+  /// Chat system message when the host confirms a member's UPI or cash payment; name is that member's first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s payment is confirmed'**
+  String group_system_payment_confirmed(String name);
+
+  /// Chat system message when a host who already received payments leaves; name is the departed host's first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left after being paid. Ask them to refund you outside the app.'**
+  String group_system_refund_reminder(String name);
+
+  /// Chat system message after the host marks a paid joiner's item out of stock; name is the joiner's first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already paid. If they swap or drop the item, settle the difference outside the app.'**
+  String group_system_refund_item_unavailable(String name);
+
+  /// Fallback for an unknown system message.
+  ///
+  /// In en, this message translates to:
+  /// **'Group updated'**
+  String get group_system_unknown;
+
+  /// Error: payments not settled.
+  ///
+  /// In en, this message translates to:
+  /// **'Every payment must be confirmed first'**
+  String get group_error_not_settled;
+
+  /// Error: a joiner has no items.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone needs to add their items'**
+  String get group_error_items_missing;
+
+  /// Error: host change locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone already paid this host, so the host can\'t change'**
+  String get group_error_host_locked;
+
+  /// Generic group action error.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get group_error_generic;
+
+  /// Top bar title of the group screen
+  ///
+  /// In en, this message translates to:
+  /// **'Order group'**
+  String get group_page_title;
+
+  /// Screen reader label for the group overflow menu button
+  ///
+  /// In en, this message translates to:
+  /// **'More group options'**
+  String get group_menu_semantic;
+
+  /// Status stepper step: a host is picked
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get group_step_host;
+
+  /// Status stepper step: everyone paid
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get group_step_paid;
+
+  /// Status stepper step: order placed
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered'**
+  String get group_step_ordered;
+
+  /// Status stepper step: items received
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get group_step_received;
+
+  /// Group subtitle for the host
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re hosting · {count} of {max} people'**
+  String group_subtitle_hosting(int count, int max);
+
+  /// Overline of the per-member split card
+  ///
+  /// In en, this message translates to:
+  /// **'Order split'**
+  String get group_split_overline;
+
+  /// Member count badge on the split card, e.g. 2 of 4
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String group_split_count(int count, int max);
+
+  /// Role label of a member who is not the host
+  ///
+  /// In en, this message translates to:
+  /// **'Joiner'**
+  String get group_role_joiner;
+
+  /// Split row subtitle: role and the member's item names
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {items}'**
+  String group_member_detail(String role, String items);
+
+  /// Payment badge: not paid yet
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get group_badge_unpaid;
+
+  /// Payment badge: joiner says they paid, host has not confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get group_badge_sent;
+
+  /// Payment badge: host confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get group_badge_paid;
+
+  /// Payment badge: paying in cash
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get group_badge_cash;
+
+  /// Overline of the host's items-to-add card
+  ///
+  /// In en, this message translates to:
+  /// **'Add to your {platform} cart'**
+  String group_cart_overline(String platform);
+
+  /// Who an item block in the host's cart list belongs to
+  ///
+  /// In en, this message translates to:
+  /// **'for {name}'**
+  String group_cart_for(String name);
+
+  /// Button opening the item editor
+  ///
+  /// In en, this message translates to:
+  /// **'Edit items'**
+  String get group_items_edit;
+
+  /// Button in the items sheet that drops the typed share override and goes back to the automatic sum of item prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Use item total'**
+  String get group_items_use_total;
+
+  /// Item name validation error
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1–60 characters'**
+  String get group_items_name_invalid;
+
+  /// Item quantity validation error
+  ///
+  /// In en, this message translates to:
+  /// **'1–99'**
+  String get group_items_quantity_invalid;
+
+  /// Item price validation error
+  ///
+  /// In en, this message translates to:
+  /// **'Whole rupees, up to 20000'**
+  String get group_items_amount_invalid;
+
+  /// Shown when the item limit is reached
+  ///
+  /// In en, this message translates to:
+  /// **'You can add up to 50 items'**
+  String get group_items_limit;
+
+  /// Share override validation error
+  ///
+  /// In en, this message translates to:
+  /// **'Enter ₹1 to ₹20,000'**
+  String get group_share_invalid;
+
+  /// Explains the default share
+  ///
+  /// In en, this message translates to:
+  /// **'Total of your item prices: ₹{amount}'**
+  String group_share_auto(int amount);
+
+  /// Shown when the host has not set a meeting point
+  ///
+  /// In en, this message translates to:
+  /// **'No meeting point yet'**
+  String get group_meeting_point_none;
+
+  /// Label of the optional meeting point note field
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get group_meeting_point_note_label;
+
+  /// Meeting point validation error
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1–60 characters'**
+  String get group_meeting_point_invalid;
+
+  /// Generic save button in group sheets
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get group_save;
+
+  /// Primary pay button for a joiner
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {host} ₹{amount} via UPI'**
+  String group_pay_upi_cta(String host, int amount);
+
+  /// Transaction note sent to the UPI app with a group payment (shown to payer and payee in their UPI history).
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae order'**
+  String get group_upi_note;
+
+  /// Hint above the host's order buttons when ready
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone has paid. Place the order in {platform} first.'**
+  String group_place_ready(String platform);
+
+  /// Shown when the delivery app cannot be opened
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open {platform}'**
+  String group_place_open_failed(String platform);
+
+  /// Confirmation after Find more people
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for more people nearby'**
+  String get group_find_more_posted;
+
+  /// Shown when Find more needs location
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to find more people'**
+  String get group_location_required;
+
+  /// Group action failed because the device is offline
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Try again when you\'re back online.'**
+  String get group_offline;
+
+  /// Group action failed because the server is starting
+  ///
+  /// In en, this message translates to:
+  /// **'The server is waking up. Try again in a moment.'**
+  String get group_server_waking;
+
+  /// Overline of the handover card after ordering
+  ///
+  /// In en, this message translates to:
+  /// **'Your items'**
+  String get group_handover_title;
+
+  /// Handover instructions with a meeting point
+  ///
+  /// In en, this message translates to:
+  /// **'Pick them up from {host} at {place}. Mark them received after the handover.'**
+  String group_handover_body(String host, String place);
+
+  /// Handover instructions without a meeting point
+  ///
+  /// In en, this message translates to:
+  /// **'Pick them up from {host}. Mark them received after the handover.'**
+  String group_handover_body_no_place(String host);
+
+  /// Group ended because everyone received
+  ///
+  /// In en, this message translates to:
+  /// **'Order complete. Thanks for pooling!'**
+  String get group_ended_completed;
+
+  /// Group ended because too few members remained
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone else left, so the group closed.'**
+  String get group_ended_not_enough;
+
+  /// Shown after the user leaves
+  ///
+  /// In en, this message translates to:
+  /// **'You left the group.'**
+  String get group_ended_left;
+
+  /// Button on the group-ended screen
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get group_ended_home;
+
+  /// Loads older chat messages
+  ///
+  /// In en, this message translates to:
+  /// **'Show earlier messages'**
+  String get group_chat_load_older;
+
+  /// Chat bubble header: sender and time
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {time}'**
+  String group_chat_sender_time(String name, String time);
+
+  /// Screen reader label for a member row the host can act on
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {name}'**
+  String group_member_actions_semantic(String name);
+
+  /// Host action for a member's item
+  ///
+  /// In en, this message translates to:
+  /// **'Mark item out of stock'**
+  String get group_mark_out_of_stock;
+
+  /// Rating screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate your order'**
+  String get rating_title;
+
+  /// Rating screen subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was ordering with them?'**
+  String get rating_subtitle;
+
+  /// Thumbs up label.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get rating_thumbs_up;
+
+  /// Thumbs down label.
+  ///
+  /// In en, this message translates to:
+  /// **'Not good'**
+  String get rating_thumbs_down;
+
+  /// Rating tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid on time'**
+  String get rating_tag_paid_on_time;
+
+  /// Rating tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy handover'**
+  String get rating_tag_easy_handover;
+
+  /// Rating tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly'**
+  String get rating_tag_friendly;
+
+  /// Submit ratings button.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get rating_submit;
+
+  /// Skip rating button.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get rating_skip;
+
+  /// Toast after submitting ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for rating'**
+  String get rating_thanks;
+
+  /// Shown when the prompt no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This rating has expired'**
+  String get rating_expired;
+
+  /// Accessibility label for a member rating row.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {name}'**
+  String rating_semantic_member(String name);
+
+  /// Order history screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Order history'**
+  String get orders_title;
+
+  /// Empty order history.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pooled orders will show up here'**
+  String get orders_empty;
+
+  /// Fee saved on an order.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved ₹{amount}'**
+  String orders_saved(int amount);
+
+  /// Co-members on a past order.
+  ///
+  /// In en, this message translates to:
+  /// **'With {names}'**
+  String orders_with(String names);
+
+  /// Role label: host.
+  ///
+  /// In en, this message translates to:
+  /// **'You ordered'**
+  String get orders_role_host;
+
+  /// Role label: joiner.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined'**
+  String get orders_role_joiner;
+
+  /// The user's share on a past order.
+  ///
+  /// In en, this message translates to:
+  /// **'Your share ₹{amount}'**
+  String orders_share(int amount);
+
+  /// Group size on a past order.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people'**
+  String orders_group_size(int count);
+
+  /// Button on Home and on 'already in a group' states that opens the user's current group.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your group'**
+  String get group_open_active;
+
+  /// Text button for a joiner who paid by UPI earlier but has not marked it yet.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve already paid'**
+  String get group_pay_already_paid;
+
+  /// Snack when a UPI payment cannot be marked because the host or the amount changed meanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'The host or your share changed. Check who and how much to pay.'**
+  String get group_pay_changed;
+
+  /// Snack when a host action targets a member who just left.
+  ///
+  /// In en, this message translates to:
+  /// **'That person has left the group'**
+  String get group_member_gone;
+
+  /// Error when the item prices add up to more than the allowed share.
+  ///
+  /// In en, this message translates to:
+  /// **'Your total can\'t be more than ₹20,000'**
+  String get group_share_total_invalid;
 }
 
 class _AppLocalizationsDelegate

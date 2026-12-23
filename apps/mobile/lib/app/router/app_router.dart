@@ -12,6 +12,8 @@ import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/core/platform/mail_app_launcher.dart';
+import 'package:nearbae/core/push/push_service.dart';
+import 'package:nearbae/core/realtime/realtime_client.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
@@ -34,6 +36,13 @@ import 'package:nearbae/features/circles/presentation/pages/request_circle_page.
 import 'package:nearbae/features/circles/presentation/pages/verify_circle_page.dart';
 import 'package:nearbae/features/dev/presentation/cubit/dev_menu_cubit.dart';
 import 'package:nearbae/features/dev/presentation/pages/dev_menu_page.dart';
+import 'package:nearbae/features/group/data/delivery_app_launcher.dart';
+import 'package:nearbae/features/group/data/group_chat_stream.dart';
+import 'package:nearbae/features/group/domain/chat_outbox.dart';
+import 'package:nearbae/features/group/domain/chat_repository.dart';
+import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart';
+import 'package:nearbae/features/group/presentation/chat/chat_bloc.dart';
+import 'package:nearbae/features/group/presentation/pages/group_page.dart';
 import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/intent_sheet_cubit.dart';
@@ -45,12 +54,26 @@ import 'package:nearbae/features/legal/presentation/pages/legal_document_page.da
 import 'package:nearbae/features/location/domain/location_service.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
 import 'package:nearbae/features/location/presentation/pages/set_location_page.dart';
+import 'package:nearbae/features/match/presentation/cubit/match_cubit.dart';
+import 'package:nearbae/features/match/presentation/pages/match_page.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
+import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
+import 'package:nearbae/features/orders/presentation/cubit/order_history_cubit.dart';
+import 'package:nearbae/features/orders/presentation/pages/order_history_page.dart';
+import 'package:nearbae/features/profile/presentation/pages/profile_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.dart';
+import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
+import 'package:nearbae/features/push_permission/presentation/pages/push_permission_page.dart';
+import 'package:nearbae/features/ratings/presentation/cubit/rating_cubit.dart';
+import 'package:nearbae/features/ratings/presentation/pages/rating_page.dart';
+import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
+import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
+import 'package:nearbae/features/requests/presentation/pages/incoming_request_page.dart';
+import 'package:nearbae/features/requests/presentation/widgets/incoming_request_listener.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
@@ -79,6 +102,8 @@ GoRouter createAppRouter({
   CircleOnboardingCubit? circleOnboardingCubit,
   LocationCubit? locationCubit,
   PendingInviteCubit? pendingInviteCubit,
+  PushPermissionStatusCubit? pushPermissionStatusCubit,
+  PushService? pushService,
   Listenable? refreshListenable,
   OpenMailApp openMail = openMailApp,
   String initialLocation = AppRoutes.splash,
@@ -122,6 +147,10 @@ GoRouter createAppRouter({
       final pendingCode =
           pendingInviteCubit?.state ??
           _maybeRead<PendingInviteCubit>(context)?.state;
+      final pushPermissionPrompted =
+          pushPermissionStatusCubit?.state ??
+          _maybeRead<PushPermissionStatusCubit>(context)?.state ??
+          true;
       return resolveOnboardingRedirect(
         location: state.uri.path,
         session: sessionBloc.state,
@@ -131,6 +160,7 @@ GoRouter createAppRouter({
         hasLocation: hasLocation,
         locationSkipped: locationSkipped,
         pendingInviteCode: pendingCode,
+        pushPermissionPrompted: pushPermissionPrompted,
       );
     },
     routes: [
@@ -547,51 +577,203 @@ GoRouter createAppRouter({
           );
         },
       ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            _MainShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) {
+                  Widget buildHome(BuildContext homeContext) => HomePage(
+                    circlesEnabled: isCirclesEnabled,
+                    onOpenDevMenu: isDevToolsEnabled
+                        ? () => unawaited(homeContext.push(AppRoutes.devMenu))
+                        : null,
+                    onOpenNearby: () => _openNearbyFromHome(homeContext),
+                    onStartSearching: () =>
+                        unawaited(_startSearchingFromHome(homeContext)),
+                    onEditIntent: (intent) =>
+                        unawaited(_editIntentFromHome(homeContext, intent)),
+                  );
+
+                  if (!getIt.isRegistered<LiveIntentCubit>()) {
+                    return Builder(builder: buildHome);
+                  }
+
+                  return BlocProvider<LiveIntentCubit>(
+                    create: (_) {
+                      final cubit = getIt<LiveIntentCubit>();
+                      unawaited(cubit.load());
+                      return cubit;
+                    },
+                    child: Builder(builder: buildHome),
+                  );
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.nearby,
+                builder: (context, state) {
+                  final renewOnOpen = state.uri.queryParameters['renew'] == '1';
+                  return MultiBlocProvider(
+                    providers: [
+                      BlocProvider<LiveIntentCubit>(
+                        create: (_) {
+                          final cubit = getIt<LiveIntentCubit>();
+                          unawaited(cubit.load());
+                          return cubit;
+                        },
+                      ),
+                      BlocProvider<NearbyBloc>(
+                        create: (_) => getIt<NearbyBloc>(),
+                      ),
+                      BlocProvider<OutgoingRequestsCubit>(
+                        create: (_) {
+                          final cubit = getIt<OutgoingRequestsCubit>();
+                          unawaited(cubit.loadPending());
+                          return cubit;
+                        },
+                      ),
+                    ],
+                    child: _NearbyRouteScope(renewOnOpen: renewOnOpen),
+                  );
+                },
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: AppRoutes.home,
+        path: AppRoutes.incomingRequest,
         builder: (context, state) {
-          Widget buildHome(BuildContext homeContext) => HomePage(
-            circlesEnabled: isCirclesEnabled,
-            onOpenDevMenu: isDevToolsEnabled
-                ? () => unawaited(homeContext.push(AppRoutes.devMenu))
-                : null,
-            onOpenNearby: () => _openNearbyFromHome(homeContext),
-            onStartSearching: () =>
-                unawaited(_startSearchingFromHome(homeContext)),
-            onEditIntent: (intent) =>
-                unawaited(_editIntentFromHome(homeContext, intent)),
-          );
-
-          if (!getIt.isRegistered<LiveIntentCubit>()) {
-            return Builder(builder: buildHome);
-          }
-
-          return BlocProvider<LiveIntentCubit>(
+          final requestId = state.pathParameters['requestId'] ?? '';
+          return BlocProvider<IncomingRequestCubit>(
             create: (_) {
-              final cubit = getIt<LiveIntentCubit>();
-              unawaited(cubit.load());
+              final cubit = getIt<IncomingRequestCubit>();
+              unawaited(cubit.load(requestId));
               return cubit;
             },
-            child: Builder(builder: buildHome),
+            child: IncomingRequestPage(requestId: requestId),
           );
         },
       ),
       GoRoute(
-        path: AppRoutes.nearby,
+        path: AppRoutes.match,
         builder: (context, state) {
-          final renewOnOpen = state.uri.queryParameters['renew'] == '1';
+          final groupId = state.pathParameters['groupId'] ?? '';
+          return BlocProvider<MatchCubit>(
+            key: ValueKey(groupId),
+            create: (_) {
+              // Home offers "Open your group" from the session.
+              sessionBloc.add(const SessionRefreshRequested());
+              final cubit = getIt<MatchCubit>();
+              unawaited(cubit.load(groupId));
+              return cubit;
+            },
+            child: MatchPage(groupId: groupId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.group,
+        builder: (context, state) {
+          final groupId = state.pathParameters['groupId'] ?? '';
+          final userId = switch (sessionBloc.state) {
+            SessionReady(:final user) => user.id,
+            _ => '',
+          };
+          final realtime = getIt<RealtimeClient>();
           return MultiBlocProvider(
+            key: ValueKey(groupId),
             providers: [
-              BlocProvider<LiveIntentCubit>(
-                create: (_) {
-                  final cubit = getIt<LiveIntentCubit>();
-                  unawaited(cubit.load());
-                  return cubit;
-                },
+              BlocProvider<GroupBloc>(
+                create: (_) => getIt<GroupBloc>()
+                  ..add(
+                    GroupEvent.started(groupId: groupId, currentUserId: userId),
+                  ),
               ),
-              BlocProvider<NearbyBloc>(create: (_) => getIt<NearbyBloc>()),
+              BlocProvider<ChatBloc>(
+                create: (_) => ChatBloc(
+                  chatRepository: getIt<ChatRepository>(),
+                  outboxStore: getIt<OutboxStore>(),
+                  groupId: groupId,
+                  myUserId: userId,
+                  incoming: groupChatMessages(realtime, groupId),
+                  reconnected: realtime.onConnected,
+                )..add(const ChatEvent.load()),
+              ),
             ],
-            child: _NearbyRouteScope(renewOnOpen: renewOnOpen),
+            // Entering or ending a group changes the session's active group
+            // and savings, which Home shows.
+            child: BlocListener<GroupBloc, GroupState>(
+              listenWhen: (previous, current) =>
+                  previous.runtimeType != current.runtimeType &&
+                  (current is GroupReady || current is GroupEnded),
+              listener: (_, _) =>
+                  sessionBloc.add(const SessionRefreshRequested()),
+              child: GroupPage(
+                groupId: groupId,
+                currentUserId: userId,
+                deliveryAppLauncher: getIt<DeliveryAppLauncher>(),
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.rating,
+        builder: (context, state) {
+          final promptId = state.pathParameters['promptId'] ?? '';
+          return BlocProvider<RatingCubit>(
+            key: ValueKey(promptId),
+            create: (_) {
+              final cubit = getIt<RatingCubit>();
+              unawaited(cubit.load(promptId));
+              return cubit;
+            },
+            child: RatingPage(promptId: promptId),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (context, state) => BlocProvider<OrderHistoryCubit>(
+          create: (_) {
+            final cubit = getIt<OrderHistoryCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const OrderHistoryPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.pushPermission,
+        builder: (context, state) {
+          final statusCubit =
+              pushPermissionStatusCubit ??
+              _maybeRead<PushPermissionStatusCubit>(context);
+          final resolvedPushService =
+              pushService ??
+              (getIt.isRegistered<PushService>() ? getIt<PushService>() : null);
+          return PushPermissionPage(
+            onAllow: () => unawaited(() async {
+              await resolvedPushService?.requestPermission();
+              statusCubit?.markPrompted();
+            }()),
+            onNotNow: () => statusCubit?.markPrompted(),
           );
         },
       ),
@@ -709,14 +891,39 @@ Future<void> openMailOrExplain(
 }
 
 void _openNearbyFromHome(BuildContext context) {
-  final liveCubit = _maybeRead<LiveIntentCubit>(context);
-  unawaited(
-    context.push(AppRoutes.nearby).then((_) {
-      if (context.mounted && liveCubit != null && !liveCubit.isClosed) {
-        unawaited(liveCubit.load());
-      }
-    }),
-  );
+  context.go(AppRoutes.nearby);
+}
+
+class _MainShell extends StatelessWidget {
+  const new({required this.navigationShell});
+
+  final StatefulNavigationShell navigationShell;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.nbColors;
+    final currentIndex = navigationShell.currentIndex;
+
+    return Scaffold(
+      // Mounted once for all tabs: the indexed stack keeps every branch alive,
+      // so a listener per page would push the incoming screen twice.
+      body: IncomingRequestListener(child: navigationShell),
+      bottomNavigationBar: NbBottomNav(
+        currentIndex: currentIndex,
+        activeColor: currentIndex == 0 ? colors.textPrimary : colors.bgAccent,
+        onTap: (index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == currentIndex,
+        ),
+        items: [
+          NbBottomNavItem(icon: NbIcons.home, label: l10n.nav_home),
+          NbBottomNavItem(icon: NbIcons.mapPin, label: l10n.nav_nearby),
+          NbBottomNavItem(icon: NbIcons.user, label: l10n.nav_profile),
+        ],
+      ),
+    );
+  }
 }
 
 Future<void> _startSearchingFromHome(BuildContext context) async {
@@ -741,6 +948,32 @@ Future<void> _editIntentFromHome(
   }
 }
 
+/// Longest wait for the profile that names the user's current group.
+const Duration _activeGroupLookupTimeout = Duration(seconds: 10);
+
+/// Opens the group the user is in, asking the server which one when the
+/// session does not know it yet. Goes Home when there is none any more.
+Future<void> _openActiveGroup(BuildContext context) async {
+  final session = context.read<SessionBloc>();
+  String? activeGroupId() => switch (session.state) {
+    SessionReady(:final user) => user.activeGroupId,
+    _ => null,
+  };
+  if (activeGroupId() == null) {
+    final refreshed = Completer<void>();
+    session.add(SessionRefreshRequested(completer: refreshed));
+    // The event is dropped while another refresh runs, hence the timeout.
+    await refreshed.future.timeout(_activeGroupLookupTimeout, onTimeout: () {});
+    if (!context.mounted) return;
+  }
+  final groupId = activeGroupId();
+  if (groupId == null) {
+    context.go(AppRoutes.home);
+    return;
+  }
+  unawaited(context.push(AppRoutes.group.replaceFirst(':groupId', groupId)));
+}
+
 Future<LiveIntent?> _openIntentSheet(
   BuildContext context, {
   LiveIntent? editing,
@@ -755,10 +988,10 @@ Future<LiveIntent?> _openIntentSheet(
     cubit.initForEdit(editing, savedLocation: savedLocation);
   } else if (postAgainFrom != null) {
     cubit
-      ..initForCreate(mode: postAgainFrom.mode, savedLocation: savedLocation)
+      ..initForCreate(savedLocation: savedLocation)
       ..setPlatform(postAgainFrom.platform)
-      ..setItemName(postAgainFrom.itemName)
-      ..setAmountInr(postAgainFrom.amountInr)
+      ..setCartValueInr(postAgainFrom.cartValueInr)
+      ..setFreeDeliveryGapInr(postAgainFrom.freeDeliveryGapInr)
       ..setRadiusM(postAgainFrom.radiusM);
   } else {
     cubit.initForCreate(savedLocation: savedLocation);
@@ -773,6 +1006,10 @@ Future<LiveIntent?> _openIntentSheet(
         child: IntentSheet(
           onClose: () => Navigator.of(sheetContext).pop(),
           onSubmitted: (intent) => Navigator.of(sheetContext).pop(intent),
+          onOpenGroup: () {
+            Navigator.of(sheetContext).pop();
+            unawaited(_openActiveGroup(context));
+          },
           onOpenAppSettings: () => unawaited(
             locationService?.openAppSettings() ?? Future<void>.value(),
           ),
@@ -885,8 +1122,17 @@ class _NearbyRouteScopeState extends State<_NearbyRouteScope> {
         }
       },
       child: NearbyPage(
-        onPersonTap: (_) =>
-            NbSnackBar.show(context, context.l10n.nearby_requests_phase5_stub),
+        hasOutgoingRequests: true,
+        onPersonTap: (person) => unawaited(
+          showNearbyPersonAskSheet(
+            context,
+            person,
+            onAsk: () => unawaited(
+              context.read<OutgoingRequestsCubit>().ask(person.intentId),
+            ),
+          ),
+        ),
+        onOpenGroup: () => unawaited(_openActiveGroup(context)),
         onCreateIntent: () => unawaited(_openCreateOrPostAgain(context)),
         onEditIntent: (intent) => unawaited(_openEdit(context, intent)),
         onPostAgain: (previous) =>

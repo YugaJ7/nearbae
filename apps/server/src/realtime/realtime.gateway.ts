@@ -16,7 +16,7 @@ import {
 } from './auth/socket-handshake';
 import { SocketConnectionRegistry } from './auth/socket-connection-registry';
 import { RealtimeEmitter } from './realtime-emitter';
-import { userRoom, type SocketAuthData } from './realtime.types';
+import { groupRoom, userRoom, type SocketAuthData } from './realtime.types';
 
 const MAX_TIMEOUT_MS = 2_147_483_647;
 const CUSTOM_EVENT_LOG_INTERVAL_MS = 10_000;
@@ -69,6 +69,7 @@ export class RealtimeGateway
     }
 
     void client.join(userRoom(auth.userId));
+    if (auth.activeGroupId != null) void client.join(groupRoom(auth.activeGroupId));
     const evicted = this.registry.add(auth.userId, client.id);
     for (const evictedId of evicted) {
       const oldSocket = this.namespace?.sockets.get(evictedId);
@@ -136,6 +137,7 @@ export class RealtimeGateway
       (socket.data as SocketDataContainer).auth = {
         userId: identity.userId,
         tokenExpiresAt: identity.tokenExpiresAt,
+        activeGroupId: identity.activeGroupId,
       };
       next();
     } catch (error: unknown) {

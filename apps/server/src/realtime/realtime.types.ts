@@ -46,6 +46,12 @@ export interface SessionRevokedPayload {
 export interface SocketAuthData {
   readonly userId: string;
   readonly tokenExpiresAt?: Date;
+  /** `users.activeGroupId` hex at handshake: the socket joins `group:{id}` (ADR 0034 #14). */
+  readonly activeGroupId?: string | null;
+}
+
+export function groupRoom(groupId: string): string {
+  return `group:${groupId}`;
 }
 
 export function userRoom(userId: string): string {

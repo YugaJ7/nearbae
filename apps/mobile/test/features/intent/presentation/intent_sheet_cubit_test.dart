@@ -29,10 +29,9 @@ final _savedLocation = SavedLocation(
 
 final _liveIntent = LiveIntent(
   id: 'intent-1',
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'Amul milk 500 ml',
-  amountInr: 34,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   status: IntentStatus.active,
   renewCount: 0,
@@ -42,10 +41,9 @@ final _liveIntent = LiveIntent(
 );
 
 const _fallbackDraft = IntentDraft(
-  mode: IntentMode.needItem,
   platform: DeliveryPlatform.blinkit,
-  itemName: 'fallback',
-  amountInr: 10,
+  cartValueInr: 140,
+  freeDeliveryGapInr: 59,
   radiusM: RadiusM.m50,
   location: _freshPoint,
 );
@@ -73,22 +71,21 @@ void main() {
 
   void fillValidForm(IntentSheetCubit cubit) {
     cubit
-      ..setMode(IntentMode.needItem)
       ..setPlatform(DeliveryPlatform.blinkit)
-      ..setItemName('Amul milk 500 ml')
-      ..setAmountInr(34);
+      ..setCartValueInr(140)
+      ..setFreeDeliveryGapInr(59);
   }
 
   group('IntentSheetCubit validation', () {
     blocTest<IntentSheetCubit, IntentSheetState>(
-      'rejects empty item name and missing amount without calling services',
+      'rejects missing cart value and missing gap without calling services',
       build: buildCubit,
       act: (cubit) => cubit.submit(),
       expect: () => [
         const IntentSheetState(
           status: IntentSheetStatus.invalid(
-            itemNameInvalid: true,
-            amountInvalid: true,
+            cartValueInvalid: true,
+            freeDeliveryGapInvalid: true,
           ),
         ),
       ],
@@ -99,35 +96,27 @@ void main() {
     );
 
     blocTest<IntentSheetCubit, IntentSheetState>(
-      'rejects item name > 60 chars and out-of-range amounts',
+      'rejects out-of-range cart value, gap, and landmark > 80 chars',
       build: buildCubit,
       act: (cubit) async {
         cubit
-          ..setItemName('a' * 61)
-          ..setAmountInr(100001)
-          ..setCartValueInr(-1)
-          ..setFreeDeliveryThresholdInr(-5)
-          ..setDeliveryFeeInr(-2);
+          ..setCartValueInr(20001)
+          ..setFreeDeliveryGapInr(2001)
+          ..setLandmark('a' * 81);
         await cubit.submit();
       },
       expect: () => [
         isA<IntentSheetState>(),
         isA<IntentSheetState>(),
         isA<IntentSheetState>(),
-        isA<IntentSheetState>(),
-        isA<IntentSheetState>(),
         IntentSheetState(
-          itemName: 'a' * 61,
-          amountInr: 100001,
-          cartValueInr: -1,
-          freeDeliveryThresholdInr: -5,
-          deliveryFeeInr: -2,
+          cartValueInr: 20001,
+          freeDeliveryGapInr: 2001,
+          landmark: 'a' * 81,
           status: const IntentSheetStatus.invalid(
-            itemNameInvalid: true,
-            amountInvalid: true,
             cartValueInvalid: true,
-            thresholdInvalid: true,
-            deliveryFeeInvalid: true,
+            freeDeliveryGapInvalid: true,
+            landmarkInvalid: true,
           ),
         ),
       ],
@@ -138,23 +127,46 @@ void main() {
     );
 
     blocTest<IntentSheetCubit, IntentSheetState>(
-      'rejects amount 0',
+      'rejects cart value 0 and negative gap, allows gap 0',
       build: buildCubit,
       act: (cubit) async {
         cubit
-          ..setItemName('Milk')
-          ..setAmountInr(0);
+          ..setCartValueInr(0)
+          ..setFreeDeliveryGapInr(-1);
         await cubit.submit();
       },
       expect: () => [
         isA<IntentSheetState>(),
         isA<IntentSheetState>(),
         const IntentSheetState(
-          itemName: 'Milk',
-          amountInr: 0,
-          status: IntentSheetStatus.invalid(amountInvalid: true),
+          cartValueInr: 0,
+          freeDeliveryGapInr: -1,
+          status: IntentSheetStatus.invalid(
+            cartValueInvalid: true,
+            freeDeliveryGapInvalid: true,
+          ),
         ),
       ],
+    );
+
+    blocTest<IntentSheetCubit, IntentSheetState>(
+      'accepts boundary cart value 1..20000 and gap 0..2000',
+      setUp: () {
+        when(() => locationService.currentFix())
+            .thenAnswer((_) async => const LocationFixed(_freshPoint));
+        when(() => intentRepo.create(any()))
+            .thenAnswer((_) async => Ok(_liveIntent));
+      },
+      build: buildCubit,
+      act: (cubit) async {
+        cubit
+          ..setCartValueInr(1)
+          ..setFreeDeliveryGapInr(0);
+        await cubit.submit();
+      },
+      verify: (cubit) {
+        expect(cubit.state.status, IntentSheetStatus.submitted(_liveIntent));
+      },
     );
   });
 
@@ -178,8 +190,8 @@ void main() {
             verify(() => intentRepo.create(captureAny())).captured.single
                 as IntentDraft;
         expect(captured.location, _freshPoint);
-        expect(captured.itemName, 'Amul milk 500 ml');
-        expect(captured.amountInr, 34);
+        expect(captured.cartValueInr, 140);
+        expect(captured.freeDeliveryGapInr, 59);
       },
     );
 
@@ -298,7 +310,7 @@ void main() {
       act: (cubit) async {
         cubit
           ..initForEdit(_liveIntent, savedLocation: _savedLocation)
-          ..setItemName('Curd 400 g');
+          ..setCartValueInr(210);
         await cubit.submit();
       },
       verify: (cubit) {
@@ -432,10 +444,9 @@ void main() {
       );
 
       final cubit = IntentSheetCubit(intentRepo, locationService)
-        ..setMode(IntentMode.ordering)
         ..setPlatform(DeliveryPlatform.zepto)
-        ..setItemName('Eggs')
-        ..setAmountInr(80)
+        ..setCartValueInr(180)
+        ..setFreeDeliveryGapInr(19)
         ..setLandmark('Gate 2')
         ..setRadiusM(RadiusM.m100)
         ..setSavedLocation(_savedLocation);

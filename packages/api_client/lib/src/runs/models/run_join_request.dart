@@ -2,7 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import '../../me/models/item_snapshot.dart';
+import 'item_snapshot.dart';
 
 part 'run_join_request.freezed.dart';
 part 'run_join_request.g.dart';

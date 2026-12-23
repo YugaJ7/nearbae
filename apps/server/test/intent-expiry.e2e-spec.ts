@@ -42,10 +42,9 @@ describe('IntentExpirySweeper (e2e)', () => {
     const threeMinutesLater = new Date(now.getTime() + 3 * 60_000);
     const created = await intents.create({
       userId: new Types.ObjectId(),
-      mode: 'need_item',
       platform: 'blinkit',
-      itemName: 'Amul butter',
-      amountInr: 56,
+      cartValueInr: 56,
+      freeDeliveryGapInr: 50,
       radiusM: 50,
       location: { type: 'Point', coordinates: [77.4465, 28.6331] },
       status: 'active',
