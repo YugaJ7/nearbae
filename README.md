@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 4 — intent & nearby radar (v1 loop, ADR 0031)
+**Status:** Phase 6 — group order (ADR 0034): group screen at `/groups/:groupId` (split, UPI/cash payments, host cart list with "Open {platform}", items, meeting point, chat), rating at `/ratings/:promptId`, order history at `/orders`
 
 ## Repository layout
 
@@ -72,7 +72,7 @@ python apps/mobile/tool/gen_launcher_icons.py  # Launcher + notification icons f
 4. Use the dev menu to inspect every Nearby state, set a location override, check the API URL and socket status, or tap the seed button.
 5. `POST /v1/dev/seed` creates fake users and live intents around a point, and `DELETE /v1/dev/seed` removes all seed data. Both endpoints require a staff admin (`admin` claim and UID in `ADMIN_UIDS`).
 
-Passing `autoRespond` to `POST /v1/dev/seed` makes seeded users automatically accept or decline incoming requests after a random delay between `minDelayS` and `maxDelayS` according to `acceptRatio`. The `autoRespond` configuration is held in memory and cleared by `DELETE /v1/dev/seed`. While testing before Phase 6 Leave exists, use the dev-only `POST /v1/dev/groups/{groupId}/close` route (same guard as `/v1/dev/seed`) to close a group so matched users can post again.
+Passing `autoRespond` to `POST /v1/dev/seed` makes seeded users automatically accept or decline incoming requests after a random delay between `minDelayS` and `maxDelayS` according to `acceptRatio`. The `autoRespond` configuration is held in memory and cleared by `DELETE /v1/dev/seed`. Since Phase 6 the app can leave (before ordering) and close (`host_needed`) groups; the dev-only `POST /v1/dev/groups/{groupId}/close` route (same guard as `/v1/dev/seed`) still closes any group directly so matched users can post again.
 
 ## Push notifications (local)
 

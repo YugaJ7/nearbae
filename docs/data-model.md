@@ -58,7 +58,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
 | `ReportAction` | `none`, `warned`, `suspended`, `deleted` |
 | `NotificationType` | `nearby_order`, `request_incoming`, `request_accepted`, `request_declined`, `request_expired`, `intent_expiring`, `intent_expired`, `payment_sent`, `payment_confirmed`, `payment_rejected`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `delivery_reminder`, `group_closed`, `rate_order`, `run_reminder`, `run_cancelled`, `run_started`, `message` |
 | `DevicePlatform` | `android`, `ios` |
-| `JobType` | `request.expire`, `intent.expiry-notice`, `intent.expire`, `group.host-dropout`, `group.delivery-reminder`, `group.purge`, `run.reminder`, `run.start`, `account.purge` |
+| `JobType` | `request.expire`, `intent.expiry-notice`, `intent.expire`, `group.host-dropout`, `group.delivery-reminder`, `run.reminder`, `run.start`, `account.purge` |
 | `JobStatus` | `pending`, `running`, `done`, `failed`, `cancelled` |
 
 ## 2. Collections
@@ -95,6 +95,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 - `{firebaseUid: 1}` unique, partial `{firebaseUid: {$type: "string"}}`
 - `{email: 1}` unique, partial `{email: {$type: "string"}}`
 - `{status: 1, deletedAt: 1}`
+- `{activeGroupId: 1}`: group close frees its members
 
 **Writes:** created on the first session; profile changes are occasional; `stats` and `moderation` use `$inc`.
 **Size:** about 1.2 KB.
@@ -195,6 +196,7 @@ Constants: `REQUEST_TTL_MS = 60_000` (60 s), `MAX_PENDING_OUTGOING = 3`, `MAX_SE
 - `{fromIntentId: 1, status: 1}`: hidden targets for this search
 - `{toUserId: 1, toIntentId: 1, status: 1}`: incoming/pending requests for a target intent
 - `{status: 1, expiresAt: 1}`: expiry sweep
+- `{groupId: 1}`: group close deletes its requests
 - `{fromUserId: 1, toUserId: 1}` **unique, partial `{status: "pending"}`**: one pending request per ordered pair (the service also checks the reverse direction)
 - `{purgeAt: 1}` **TTL** `expireAfterSeconds: 0`
 
@@ -216,14 +218,12 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 | status | `GroupStatus` | yes | |
 | version | Int | yes | Default `1`; `$inc` on every snapshot-visible change |
 | freeDeliveryThresholdInr | Int | no | Default `null`. `$max` of member `cartValueInr + freeDeliveryGapInr` as members join (ADR 0033 #4) |
-| hostNeededSince | Date | no | Default `null` |
-| findMoreIntentId | ObjectId → intents | no | Default `null` |
+| hostNeededSince | Date | no | Default `null` (set at creation for every `host_needed` group; ADR 0034 #10) |
 | closeReason | `GroupCloseReason` | no | *(Phase 6+)* |
 | meetingPoint | `{ label: String ≤ 60, note: String ≤ 120, setBy: ObjectId, setAt: Date }` | no | *(Phase 6+)* Public place as **text only**, no coordinates |
 | orderPlacedAt | Date | no | *(Phase 6+)* |
 | remindersSent | Int 0–3 | no | *(Phase 6+)* |
 | closedAt | Date | no | *(Phase 6+)* |
-| purgeAt | Date | no | *(Phase 6+)* `closedAt + 48 h`; **absent while active**, so TTL ignores the document |
 
 `Member` sub-document:
 
@@ -231,11 +231,13 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 |---|---|---|
 | userId | ObjectId → users | |
 | role | `MemberRole` | `host` \| `joiner` |
-| state | `MemberState` | Default `active`. Left members stay for refund reminders and the audit trail until purge |
-| item | `{ name: String, amountInr: Int } \| null` | Default `null`; **`null` in Phase 5** (items are shared inside the group in Phase 6+, ADR 0032) |
-| shareInr | Int ≥ 0 | What this joiner pays the host |
+| state | `MemberState` | Default `active` |
+| items | `[{ name: String ≤ 60, quantity: Int 1–99, amountInr: Int \| null }]` (≤ 50) | Replaced via `PUT …/members/me/items` (ADR 0034 #2) |
+| cartValueInr | Int ≥ 0 | Join-time cart value snapshot |
+| gapInr | Int ≥ 0 | Join-time free-delivery gap snapshot |
+| shareInr | Int ≥ 0 | What this joiner pays the host (defaults to sum of `amountInr`, overridable; ADR 0034 #3) |
 | feeSavedInr | Int ≥ 0 | Snapshot at join from `DEFAULT_FEE_SAVED_INR` (ADR 0033) |
-| payment | `{ status: PaymentStatus }` | Host: `not_applicable` (`method`, `sentAt`, `confirmedAt` are Phase 6+) |
+| payment | `{ method: PaymentMethod \| null, status: PaymentStatus, sentAt: Date \| null, confirmedAt: Date \| null, lastRemindedAt: Date \| null }` | Host: `not_applicable`; `lastRemindedAt` enforces the 5-min remind cooldown (ADR 0034 #8) |
 | itemUnavailable | Boolean | Default `false` *(Phase 6+)* |
 | receivedAt | Date? | Default `null` *(Phase 6+)* |
 | joinedAt | Date | |
@@ -244,11 +246,10 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 **Indexes:**
 - `{"members.userId": 1, status: 1}`: "my active group" and the order list
 - `{status: 1, orderPlacedAt: 1}` *(Phase 6+)*: admin/ops queries for long-running ordered groups (no automatic close; ADR 0023)
-- `{purgeAt: 1}` **TTL** *(Phase 6+)*: a backup for the `group.purge` job
 
 **Writes:** about 10–25 updates per group lifetime.
 **Size:** about 2.5 KB.
-**Retention:** active life plus 48 h after close.
+**Retention:** deleted at close (every close reason; ADR 0034 #1).
 
 ### 2.7 `messages`
 | Field | Type | Req | Notes |
@@ -260,15 +261,13 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 | body | String ≤ 1000 | for `text` | |
 | systemCode | String | for `system` | e.g. `payment_confirmed`; the app renders it from ARB with `params` |
 | params | Object (small) | no | e.g. `{ name, amountInr }` |
-| purgeAt | Date | no | Set to the group's `purgeAt` by the close procedure |
 
 **Indexes:**
 - `{groupId: 1, _id: -1}`: paging (`before=` cursor = message id)
 - `{groupId: 1, clientMessageId: 1}` **unique**: idempotent sends
-- `{purgeAt: 1}` **TTL**
 
 **Size:** about 0.35 KB.
-**Retention:** the group's purge date (the `group.purge` job deletes them; TTL is the backup).
+**Retention:** deleted at close by the close procedure (ADR 0034 #1); no TTL needed.
 
 ### 2.8 `runs` *(v2 — switched off in v1 with circles, ADR 0031)*
 | Field | Type | Req | Notes |
@@ -296,17 +295,17 @@ Constants: `MAX_GROUP_MEMBERS = 4`.
 ### 2.9 `ratings`
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| groupId | ObjectId | yes | Opaque after group purge |
+| orderRef | String | yes | Opaque order reference shared with `orderHistory.groupRef` and `ratingPrompts.orderRef` (ADR 0034 #6) |
 | fromUserId / toUserId | ObjectId → users | yes | |
 | positive | Boolean | yes | |
 | tags | [`RatingTag`] | no | Only with `positive = true` |
 
 **Indexes:**
-- `{groupId: 1, fromUserId: 1, toUserId: 1}` unique
+- `{orderRef: 1, fromUserId: 1, toUserId: 1}` unique
 - `{toUserId: 1}`
 - `{createdAt: 1}` **TTL 90 days** (ADR 0019 #15)
 
-Writes are accepted only while the group is `closed` and not purged, and only between members who were active at close. Each write applies `$inc` to the target's `stats.ratingUp` or `stats.ratingDown`, and the totals stay on `users`.
+Writes are accepted only against an open `ratingPrompts` document (`POST /v1/me/rating-prompts/{id}`), and only for targets listed in that prompt (ADR 0034 #6). Each write applies `$inc` to the target's `stats.ratingUp` or `stats.ratingDown`, and the totals stay on `users`.
 **Size:** about 0.2 KB.
 
 ### 2.10 `blocks`
@@ -328,7 +327,7 @@ Writes are accepted only while the group is `closed` and not purged, and only be
 | groupId | ObjectId | no | |
 | reason | `ReportReason` | yes | |
 | details | String ≤ 1000 | no | |
-| evidence | `{ messages: [{senderId, body, createdAt}] ≤ 50 }` | no | Snapshot of the group chat taken **at report time**, because the chat is purged after 48 h (privacy policy exception for active safety reports) |
+| evidence | `{ messages: [{senderId, body, createdAt}] ≤ 50 }` | no | Snapshot of the group chat taken **at report time**, because the chat is deleted when the group closes (ADR 0034 #1) (privacy policy exception for active safety reports) |
 | status | `ReportStatus` | yes | |
 | resolution | `{ action: ReportAction, note: String, adminId: ObjectId, resolvedAt: Date }` | no | |
 
@@ -348,7 +347,7 @@ Writes are accepted only while the group is `closed` and not purged, and only be
 | category | `NotificationCategory` | yes | |
 | title / body | String ≤ 80 / ≤ 200 | yes | Rendered English text (also used as the FCM payload) |
 | data | `{ route: String, groupId?, requestId?, runId?, intentId? }` | yes | Deep-link target |
-| collapseKey | String | no | e.g. `message:{groupId}`. Chat messages **upsert** one inbox row per group, not one per message. The `group.purge` job **deletes** every row with `collapseKey = message:{groupId}`, so chat text never outlives the 48 h chat retention |
+| collapseKey | String | no | e.g. `message:{groupId}`. Chat messages **upsert** one inbox row per group, not one per message. The close procedure **deletes** every row with `collapseKey = message:{groupId}`, so chat text never outlives the group (ADR 0034 #1) |
 | readAt | Date | no | |
 
 **Indexes:**
@@ -374,8 +373,8 @@ Writes are accepted only while the group is `closed` and not purged, and only be
 
 **Size:** about 0.3 KB.
 
-### 2.14 `jobs`
-> **Phase 5 note:** Request expiry no longer uses the `jobs` collection — it runs via an in-process timer per pending request plus a 5 s sweeper backstop (`apps/server/src/requests/request-expiry.ts`); see `docs/state-machines.md` §7 and ADR 0032.
+### 2.14 `jobs` *(unused in v1 — ADR 0034 #13)*
+> **v1 note (ADR 0032, ADR 0034 #13):** Request expiry, host-dropout timers and delivery reminders all run via in-process timers plus sweepers (`state-machines.md` §7). The `jobs` collection is unused in v1.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -396,20 +395,22 @@ Writes are accepted only while the group is `closed` and not purged, and only be
 
 **Size:** about 0.3 KB.
 
-### 2.15 `orderHistory` (new, decision 2026-12-08)
-One row per **active member** of a group that closed with the order placed (`completed`, the only close reason after ordering). It is written by the close procedure, so it appears immediately and survives the 48 h purge.
+### 2.15 `orderHistory` (new, decision 2026-12-08; updated ADR 0034 #5)
+One row per **active member** of a group that closed with the order placed (`completed`, the only close reason after ordering). It is written by the close procedure and kept until account deletion.
 
 | Field | Type | Notes |
 |---|---|---|
 | userId | ObjectId → users | |
-| groupRef | String | Opaque: the hex of the old group id. Meaningless after purge; used only for dedupe |
+| groupRef | String | Opaque: the hex of the old group id. Used for dedupe and matches `ratings.orderRef` |
 | closedAt | Date | |
 | platform | `Platform` | |
 | origin | `GroupOrigin` | |
 | groupSize | Int 2–4 | |
 | role | `MemberRole` | |
-| myItem | `{ name: String, amountInr: Int }` | This member's own item only |
+| cartValueInr | Int ≥ 0 | From the member's join snapshot (ADR 0034 #5) |
+| shareInr | Int ≥ 0 | |
 | feeSavedInr | Int | |
+| coMembers | `[String]` | First names of the other members active at close (ADR 0034 #5) |
 
 **Indexes:**
 - `{userId: 1, closedAt: -1}`: `GET /v1/me/orders`
@@ -490,6 +491,22 @@ Records one row per circle-creation attempt to enforce the 3-per-24-h limit (fai
 - `{userId: 1, createdAt: -1}`
 - `{createdAt: 1}` **TTL 24 h** (`expireAfterSeconds: 86400`)
 
+### 2.21 `ratingPrompts` *(ADR 0034 #6)*
+Created on `completed` group close, one document per active member; deleted on submit (`POST /v1/me/rating-prompts/{id}`), skip (`DELETE /v1/me/rating-prompts/{id}`), or 24 h TTL expiry.
+
+| Field | Type | Req | Notes |
+|---|---|---|---|
+| userId | ObjectId → users | yes | Recipient member |
+| orderRef | String | yes | Opaque order reference (matches `orderHistory.groupRef` and `ratings.orderRef`) |
+| platform | `Platform` | yes | |
+| closedAt | Date | yes | |
+| targets | `[{ userId: ObjectId, firstName: String, avatar: Avatar }]` | yes | Other active members at close |
+| expiresAt | Date | yes | `closedAt + 24 h` |
+
+**Indexes:**
+- `{userId: 1, expiresAt: 1}`: `GET /v1/me/rating-prompts`
+- `{expiresAt: 1}` **TTL** `expireAfterSeconds: 0`
+
 ## 3. Relationships
 
 ```mermaid
@@ -550,10 +567,11 @@ erDiagram
 |---|---|---|---|
 | Intent and its location | `$unset location` on the terminal transition (job `intent.expire` or API) | TTL `intents.expiresAt` + 10 min grace (backstop; the 15 s sweeper unsets the location at expiry) | location ≤ 30 min (+ sweeper lag); document ≤ 40 min |
 | Requests | — | TTL `requests.purgeAt` (`expireAfterSeconds: 0`) | expired or resolved + 24 h (`REQUEST_PURGE_AFTER_MS`) |
-| Group doc | `group.purge` job | TTL `groups.purgeAt` | close + 48 h |
-| Messages | `group.purge` job | TTL `messages.purgeAt` | close + 48 h |
-| Inbox rows derived from chat (`collapseKey = message:{groupId}`) | `group.purge` job | — (30-day inbox TTL as last resort) | close + 48 h |
-| Active groups | Never auto-closed after ordering (ADR 0023): closed only when every member marks received; the 48 h purge clock starts at close | — | until everyone marks received, then 48 h |
+| Group doc | Close procedure (delete at close; ADR 0034 #1) | — | at close |
+| Messages | Close procedure (delete at close; ADR 0034 #1) | — | at close |
+| Inbox rows derived from chat (`collapseKey = message:{groupId}`) | Close procedure (delete at close; ADR 0034 #1) | 30-day inbox TTL | at close |
+| Active groups | Never auto-closed after ordering (ADR 0023): closed only when every member marks received, then deleted immediately (ADR 0034 #1) | — | until everyone marks received |
+| Rating prompts (`ratingPrompts`) | Submit or skip (`POST` / `DELETE /v1/me/rating-prompts/{id}`) | TTL `ratingPrompts.expiresAt` (`expireAfterSeconds: 0`) | submit/skip or close + 24 h (ADR 0034 #6) |
 | Blocks | — | TTL `blocks.expiresAt` | created + 1 year (paused while an open report links the pair) |
 | Account tombstones (suspended only) | — | TTL `accountTombstones.expiresAt` | 1 year |
 | Idempotency keys | — | TTL `idempotencyKeys.createdAt` (24 h) | 24 h |
@@ -567,7 +585,7 @@ erDiagram
 | Account (user, memberships, blocks, ratings, orderHistory, own reports, tokens, inbox) | Immediate soft delete + `account.purge` job | — | ≤ 7 days |
 | Report evidence | Admin resolution job step (proposed) | — | resolved + 30 days |
 
-The `group.purge` job deletes in the order **messages → chat-derived inbox rows → requests for the group → group**, so an interrupted purge leaves no orphaned messages. The TTL indexes catch anything left over.
+The close procedure deletes in the order **messages → chat-derived inbox rows → requests for the group → group** (ADR 0034 #1).
 
 ## 6. Open questions (for review)
 1. ~~Ratings rows: 90-day TTL?~~ **Decided 2026-12-09: yes** (ADR 0019 #15); totals kept on `users.stats`.
