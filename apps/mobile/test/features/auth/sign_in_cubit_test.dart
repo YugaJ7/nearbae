@@ -51,4 +51,21 @@ void main() {
       const SignInState(failure: NetworkFailure()),
     ],
   );
+
+  test('calls onSignedIn after success only, not after a cancel', () async {
+    var calls = 0;
+    final cubit = SignInCubit(authRepo, onSignedIn: () => calls++);
+    addTearDown(cubit.close);
+
+    when(() => authRepo.signInWithGoogle()).thenAnswer(
+      (_) async => const Err(AuthFailure(AuthFailureReason.cancelled)),
+    );
+    await cubit.google();
+    expect(calls, 0);
+
+    when(() => authRepo.signInWithGoogle())
+        .thenAnswer((_) async => const Ok(null));
+    await cubit.google();
+    expect(calls, 1);
+  });
 }

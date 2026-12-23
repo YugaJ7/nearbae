@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
+import 'package:nearbae/core/network/interceptors.dart';
 import 'package:nearbae/features/profile/domain/profile_draft.dart';
 import 'package:nearbae/features/session/data/api_session_repository.dart';
 import 'package:nearbae/features/session/domain/session_user.dart';
@@ -93,6 +94,22 @@ void main() {
   });
 
   group('startSession', () {
+    test('marks the call as repeatable so a cold start is retried', () async {
+      when(() => authClient.createSession(options: any(named: 'options')))
+          .thenThrow(_networkError());
+
+      await repository.startSession();
+
+      final options =
+          verify(
+                () => authClient.createSession(
+                  options: captureAny(named: 'options'),
+                ),
+              ).captured.single
+              as Options?;
+      expect(options?.extra, RetryInterceptor.repeatable().extra);
+    });
+
     test('returns Ok(SessionStart) on success', () async {
       final response = SessionResponse(
         user: _buildMe(),
@@ -103,7 +120,8 @@ void main() {
         ),
         isNewUser: true,
       );
-      when(() => authClient.createSession()).thenAnswer((_) async => response);
+      when(() => authClient.createSession(options: any(named: 'options')))
+          .thenAnswer((_) async => response);
 
       final result = await repository.startSession();
 
@@ -122,7 +140,7 @@ void main() {
     });
 
     test('returns Err(ApiFailure) on 4xx response', () async {
-      when(() => authClient.createSession())
+      when(() => authClient.createSession(options: any(named: 'options')))
           .thenThrow(_apiError(401, 'UNAUTHENTICATED'));
 
       final result = await repository.startSession();
@@ -136,7 +154,8 @@ void main() {
     });
 
     test('returns Err(NetworkFailure) on connection error', () async {
-      when(() => authClient.createSession()).thenThrow(_networkError());
+      when(() => authClient.createSession(options: any(named: 'options')))
+          .thenThrow(_networkError());
 
       final result = await repository.startSession();
 

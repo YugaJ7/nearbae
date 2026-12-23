@@ -267,9 +267,11 @@ class _NearbaeAppState extends State<NearbaeApp> {
                                 supportEmail: AppContact.supportEmail,
                               ),
                             );
-                          case EmailLinkIdle() ||
-                              EmailLinkSubmitting() ||
-                              EmailLinkSucceeded():
+                          case EmailLinkSucceeded():
+                            // Same account as a failed start: no account
+                            // change is emitted, so ask for the retry.
+                            _sessionBloc.add(const SessionRetryRequested());
+                          case EmailLinkIdle() || EmailLinkSubmitting():
                             break;
                         }
                       },
