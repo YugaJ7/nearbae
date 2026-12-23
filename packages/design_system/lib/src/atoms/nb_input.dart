@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_design_system/src/atoms/nb_icon.dart';
 import 'package:nearbae_design_system/src/atoms/nb_icons.dart';
@@ -22,6 +23,7 @@ class NbInput extends StatelessWidget {
     this.isEnabled = true,
     this.maxLength,
     this.autofillHints,
+    this.inputFormatters,
   });
 
   final String hint;
@@ -39,6 +41,9 @@ class NbInput extends StatelessWidget {
   final int? maxLength;
   final Iterable<String>? autofillHints;
 
+  /// Optional formatters, e.g. digits only for amounts.
+  final List<TextInputFormatter>? inputFormatters;
+
   @override
   Widget build(BuildContext context) {
     final c = context.nbColors;
@@ -53,6 +58,7 @@ class NbInput extends StatelessWidget {
       focusNode: focusNode,
       enabled: isEnabled,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       textInputAction: textInputAction,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
