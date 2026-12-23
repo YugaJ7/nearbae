@@ -571,6 +571,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get common_loading_label => 'Loading';
 
   @override
+  String get common_server_waking_title => 'Nearbae is waking up';
+
+  @override
   String get error_unauthenticated =>
       'Your session ended. Please sign in again.';
 
@@ -691,12 +694,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String nearby_amount_inr(int amount) {
-    return '₹$amount';
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return '₹$amountString';
   }
 
   @override
   String nearby_free_delivery_gap(int amount) {
-    return '₹$amount to go';
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return '₹$amountString to go';
   }
 
   @override
@@ -1395,13 +1406,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get group_placeholder_title => 'Your group';
-
-  @override
-  String get group_placeholder_body =>
-      'Chat, payments and order tracking arrive in the next update.';
-
-  @override
   String get nav_home => 'Home';
 
   @override
@@ -1479,4 +1483,664 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get intent_sheet_share_aside => 'Estimated amount';
+
+  @override
+  String group_title(String platform) {
+    return '$platform group';
+  }
+
+  @override
+  String group_members_count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get group_status_host_needed => 'Pick a host to start';
+
+  @override
+  String get group_status_open => 'Settle payments, then the host orders';
+
+  @override
+  String get group_status_ordered => 'Ordered · waiting for delivery';
+
+  @override
+  String get group_become_host => 'I\'ll order';
+
+  @override
+  String get group_become_host_semantic =>
+      'Become the host and place the order';
+
+  @override
+  String get group_close => 'Close group';
+
+  @override
+  String get group_close_confirm_title => 'Close this group?';
+
+  @override
+  String get group_close_confirm_body =>
+      'Everyone leaves and the chat is deleted.';
+
+  @override
+  String get group_leave => 'Leave group';
+
+  @override
+  String get group_leave_confirm_title => 'Leave this group?';
+
+  @override
+  String get group_leave_confirm_body =>
+      'If you already paid, ask the host to refund you outside the app.';
+
+  @override
+  String get group_leave_ordered_blocked =>
+      'You can\'t leave after the order is placed.';
+
+  @override
+  String get group_find_more => 'Find more people';
+
+  @override
+  String get group_full => 'Group is full (4 people)';
+
+  @override
+  String get group_host_label => 'Host';
+
+  @override
+  String get group_you_label => 'You';
+
+  @override
+  String get group_host_needed_title => 'No host yet';
+
+  @override
+  String group_host_needed_body(int minutes) {
+    return 'Someone needs to place the order. The group closes in $minutes min without a host.';
+  }
+
+  @override
+  String get group_host_left_title => 'The host left';
+
+  @override
+  String get group_deleted => 'This group has ended';
+
+  @override
+  String get group_items_title => 'Your items';
+
+  @override
+  String get group_items_add => 'Add item';
+
+  @override
+  String get group_items_name_label => 'Item name';
+
+  @override
+  String get group_items_quantity_label => 'Qty';
+
+  @override
+  String get group_items_amount_label => 'Price (optional)';
+
+  @override
+  String group_items_remove(String item) {
+    return 'Remove $item';
+  }
+
+  @override
+  String group_items_empty(String platform) {
+    return 'Add what you want from $platform';
+  }
+
+  @override
+  String get group_items_save => 'Save items';
+
+  @override
+  String get group_share_label => 'Your share';
+
+  @override
+  String get group_share_edit => 'Edit share';
+
+  @override
+  String get group_share_hint => 'What you\'ll pay the host for your items';
+
+  @override
+  String group_quantity_times(int quantity) {
+    return '×$quantity';
+  }
+
+  @override
+  String group_pay_title(String host) {
+    return 'Pay $host';
+  }
+
+  @override
+  String group_pay_amount(int amount) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return '₹$amountString';
+  }
+
+  @override
+  String get group_pay_upi => 'Pay with UPI';
+
+  @override
+  String get group_pay_cash => 'Pay in cash';
+
+  @override
+  String group_pay_no_upi(String host) {
+    return '$host has no UPI ID. Pay in cash at handover.';
+  }
+
+  @override
+  String get group_pay_share_required => 'Add your items and share first';
+
+  @override
+  String get group_pay_did_it_go_through => 'Did your payment go through?';
+
+  @override
+  String get group_pay_yes_paid => 'Yes, I paid';
+
+  @override
+  String get group_pay_not_yet => 'Not yet';
+
+  @override
+  String get group_pay_fallback_title => 'Pay manually';
+
+  @override
+  String get group_pay_fallback_body =>
+      'Copy the UPI ID and amount into any UPI app.';
+
+  @override
+  String get group_pay_copy_upi => 'Copy UPI ID';
+
+  @override
+  String get group_pay_copy_amount => 'Copy amount';
+
+  @override
+  String get group_pay_copied => 'Copied';
+
+  @override
+  String get group_payment_pending => 'Payment pending';
+
+  @override
+  String get group_payment_sent => 'Sent · waiting for host';
+
+  @override
+  String get group_payment_confirmed => 'Paid';
+
+  @override
+  String get group_payment_cash_proposed => 'Cash · waiting for host';
+
+  @override
+  String get group_payment_cash_agreed => 'Cash agreed';
+
+  @override
+  String get group_payment_never_claim =>
+      'Only the host can confirm a payment.';
+
+  @override
+  String group_host_confirm_title(int amount, String name) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Did you receive ₹$amountString from $name?';
+  }
+
+  @override
+  String get group_host_confirm_yes => 'Yes, received';
+
+  @override
+  String get group_host_confirm_no => 'Not received';
+
+  @override
+  String get group_host_agree_cash => 'Agree to cash';
+
+  @override
+  String get group_host_reject_cash => 'Ask for UPI';
+
+  @override
+  String get group_host_remind => 'Remind';
+
+  @override
+  String get group_host_reminded => 'Reminder sent';
+
+  @override
+  String get group_host_remind_too_soon => 'You reminded them a moment ago';
+
+  @override
+  String get group_place_title => 'Place the order';
+
+  @override
+  String get group_place_items_to_add => 'Items to add';
+
+  @override
+  String group_place_open_app(String platform) {
+    return 'Open $platform';
+  }
+
+  @override
+  String get group_place_mark_placed => 'Mark order placed';
+
+  @override
+  String get group_place_not_ready => 'Waiting for payments and items';
+
+  @override
+  String get group_place_out_of_stock => 'Out of stock';
+
+  @override
+  String group_item_unavailable_title(String item) {
+    return '$item is out of stock';
+  }
+
+  @override
+  String get group_item_unavailable_body =>
+      'Pick a replacement or leave. The host refunds you outside the app.';
+
+  @override
+  String get group_item_unavailable_replace => 'Choose a replacement';
+
+  @override
+  String group_refund_reminder(String name) {
+    return 'Refund $name outside the app';
+  }
+
+  @override
+  String get group_ordered_title => 'Order placed';
+
+  @override
+  String get group_meeting_point_label => 'Meeting point';
+
+  @override
+  String get group_meeting_point_hint => 'A public place, e.g. hostel gate';
+
+  @override
+  String get group_meeting_point_set => 'Set meeting point';
+
+  @override
+  String get group_quick_on_my_way => 'On my way';
+
+  @override
+  String get group_quick_at_gate => 'I\'m at the gate';
+
+  @override
+  String get group_quick_arrived => 'Order arrived';
+
+  @override
+  String get group_mark_received => 'I got my items';
+
+  @override
+  String group_received_waiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return 'Waiting for $_temp0 to mark received';
+  }
+
+  @override
+  String get group_received_done => 'Received';
+
+  @override
+  String get group_chat_hint => 'Message the group…';
+
+  @override
+  String get group_chat_send => 'Send';
+
+  @override
+  String get group_chat_failed => 'Not sent. Tap to retry';
+
+  @override
+  String get group_chat_pending => 'Sending…';
+
+  @override
+  String get group_chat_empty => 'Say hi and agree who orders';
+
+  @override
+  String get group_chat_too_fast => 'Slow down a little';
+
+  @override
+  String get group_system_group_created =>
+      'Group created. Pick a host and add your items.';
+
+  @override
+  String group_system_host_changed(String name) {
+    return '$name is the host now';
+  }
+
+  @override
+  String group_system_member_joined(String name) {
+    return '$name joined';
+  }
+
+  @override
+  String group_system_member_left(String name) {
+    return '$name left';
+  }
+
+  @override
+  String group_system_order_placed(String name) {
+    return '$name placed the order';
+  }
+
+  @override
+  String group_system_share_changed(String name) {
+    return '$name changed their share. Please settle again.';
+  }
+
+  @override
+  String group_system_item_unavailable(String name) {
+    return 'An item of $name\'s is out of stock';
+  }
+
+  @override
+  String group_system_meeting_point_set(String label) {
+    return 'Meeting point: $label';
+  }
+
+  @override
+  String group_system_payment_confirmed(String name) {
+    return '$name\'s payment is confirmed';
+  }
+
+  @override
+  String group_system_refund_reminder(String name) {
+    return '$name left after being paid. Ask them to refund you outside the app.';
+  }
+
+  @override
+  String get group_system_unknown => 'Group updated';
+
+  @override
+  String get group_error_not_settled => 'Every payment must be confirmed first';
+
+  @override
+  String get group_error_items_missing => 'Everyone needs to add their items';
+
+  @override
+  String get group_error_host_locked =>
+      'Someone already paid this host, so the host can\'t change';
+
+  @override
+  String get group_error_generic => 'Something went wrong. Try again.';
+
+  @override
+  String get group_page_title => 'Order group';
+
+  @override
+  String get group_menu_semantic => 'More group options';
+
+  @override
+  String get group_step_host => 'Host';
+
+  @override
+  String get group_step_paid => 'Paid';
+
+  @override
+  String get group_step_ordered => 'Ordered';
+
+  @override
+  String get group_step_received => 'Received';
+
+  @override
+  String group_subtitle_hosting(int count, int max) {
+    return 'You\'re hosting · $count of $max people';
+  }
+
+  @override
+  String get group_split_overline => 'Order split';
+
+  @override
+  String group_split_count(int count, int max) {
+    return '$count of $max';
+  }
+
+  @override
+  String get group_role_joiner => 'Joiner';
+
+  @override
+  String group_member_detail(String role, String items) {
+    return '$role · $items';
+  }
+
+  @override
+  String get group_badge_unpaid => 'Unpaid';
+
+  @override
+  String get group_badge_sent => 'Sent';
+
+  @override
+  String get group_badge_paid => 'Paid';
+
+  @override
+  String get group_badge_cash => 'Cash';
+
+  @override
+  String group_cart_overline(String platform) {
+    return 'Add to your $platform cart';
+  }
+
+  @override
+  String group_cart_for(String name) {
+    return 'for $name';
+  }
+
+  @override
+  String get group_items_edit => 'Edit items';
+
+  @override
+  String get group_items_use_total => 'Use item total';
+
+  @override
+  String get group_items_name_invalid => 'Enter 1–60 characters';
+
+  @override
+  String get group_items_quantity_invalid => '1–99';
+
+  @override
+  String get group_items_amount_invalid => 'Whole rupees, up to 20000';
+
+  @override
+  String get group_items_limit => 'You can add up to 50 items';
+
+  @override
+  String get group_share_invalid => 'Enter ₹1 to ₹20,000';
+
+  @override
+  String group_share_auto(int amount) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Total of your item prices: ₹$amountString';
+  }
+
+  @override
+  String get group_meeting_point_none => 'No meeting point yet';
+
+  @override
+  String get group_meeting_point_note_label => 'Note (optional)';
+
+  @override
+  String get group_meeting_point_invalid => 'Enter 1–60 characters';
+
+  @override
+  String get group_save => 'Save';
+
+  @override
+  String group_pay_upi_cta(String host, int amount) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Pay $host ₹$amountString via UPI';
+  }
+
+  @override
+  String get group_upi_note => 'Nearbae order';
+
+  @override
+  String group_place_ready(String platform) {
+    return 'Everyone has paid. Place the order in $platform first.';
+  }
+
+  @override
+  String group_place_open_failed(String platform) {
+    return 'Couldn\'t open $platform';
+  }
+
+  @override
+  String get group_find_more_posted => 'Looking for more people nearby';
+
+  @override
+  String get group_location_required => 'Turn on location to find more people';
+
+  @override
+  String get group_offline =>
+      'You\'re offline. Try again when you\'re back online.';
+
+  @override
+  String get group_server_waking =>
+      'The server is waking up. Try again in a moment.';
+
+  @override
+  String get group_handover_title => 'Your items';
+
+  @override
+  String group_handover_body(String host, String place) {
+    return 'Pick them up from $host at $place. Mark them received after the handover.';
+  }
+
+  @override
+  String group_handover_body_no_place(String host) {
+    return 'Pick them up from $host. Mark them received after the handover.';
+  }
+
+  @override
+  String get group_ended_completed => 'Order complete. Thanks for pooling!';
+
+  @override
+  String get group_ended_not_enough =>
+      'Everyone else left, so the group closed.';
+
+  @override
+  String get group_ended_left => 'You left the group.';
+
+  @override
+  String get group_ended_home => 'Back to home';
+
+  @override
+  String get group_chat_load_older => 'Show earlier messages';
+
+  @override
+  String group_chat_sender_time(String name, String time) {
+    return '$name · $time';
+  }
+
+  @override
+  String group_member_actions_semantic(String name) {
+    return 'Actions for $name';
+  }
+
+  @override
+  String get group_mark_out_of_stock => 'Mark item out of stock';
+
+  @override
+  String get rating_title => 'Rate your order';
+
+  @override
+  String get rating_subtitle => 'How was ordering with them?';
+
+  @override
+  String get rating_thumbs_up => 'Good';
+
+  @override
+  String get rating_thumbs_down => 'Not good';
+
+  @override
+  String get rating_tag_paid_on_time => 'Paid on time';
+
+  @override
+  String get rating_tag_easy_handover => 'Easy handover';
+
+  @override
+  String get rating_tag_friendly => 'Friendly';
+
+  @override
+  String get rating_submit => 'Submit';
+
+  @override
+  String get rating_skip => 'Skip';
+
+  @override
+  String get rating_thanks => 'Thanks for rating';
+
+  @override
+  String get rating_expired => 'This rating has expired';
+
+  @override
+  String rating_semantic_member(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get orders_title => 'Order history';
+
+  @override
+  String get orders_empty => 'Your pooled orders will show up here';
+
+  @override
+  String orders_saved(int amount) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Saved ₹$amountString';
+  }
+
+  @override
+  String orders_with(String names) {
+    return 'With $names';
+  }
+
+  @override
+  String get orders_role_host => 'You ordered';
+
+  @override
+  String get orders_role_joiner => 'You joined';
+
+  @override
+  String orders_share(int amount) {
+    final intl.NumberFormat amountNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String amountString = amountNumberFormat.format(amount);
+
+    return 'Your share ₹$amountString';
+  }
+
+  @override
+  String orders_group_size(int count) {
+    return '$count people';
+  }
+
+  @override
+  String get group_open_active => 'Open your group';
+
+  @override
+  String get group_pay_already_paid => 'I\'ve already paid';
+
+  @override
+  String get group_pay_changed =>
+      'The host or your share changed. Check who and how much to pay.';
+
+  @override
+  String get group_member_gone => 'That person has left the group';
+
+  @override
+  String get group_share_total_invalid =>
+      'Your total can\'t be more than ₹20,000';
 }

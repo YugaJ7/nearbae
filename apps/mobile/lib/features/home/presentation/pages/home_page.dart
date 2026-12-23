@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -21,6 +23,7 @@ class HomePage extends StatelessWidget {
     required this.onStartSearching,
     required this.onOpenNearby,
     required this.onEditIntent,
+    this.onOpenGroup,
     this.onOpenDevMenu,
     this.onJoinCircle,
     this.circlesEnabled = false,
@@ -30,6 +33,9 @@ class HomePage extends StatelessWidget {
 
   /// Stable key for the primary "Start searching" CTA button.
   static const Key startSearchingKey = Key('home_start_searching_cta');
+
+  /// Stable key for the "Open your group" button.
+  static const Key openGroupKey = Key('home_open_group_cta');
 
   /// Stable key for the Home greeting title (long-press entry to dev menu).
   static const Key titleKey = Key('home_title');
@@ -43,6 +49,11 @@ class HomePage extends StatelessWidget {
 
   /// Called when the user taps Edit on the live-intent strip.
   final ValueChanged<LiveIntent> onEditIntent;
+
+  /// Opens the group the user is currently in; replaces "Start searching",
+  /// which the server refuses while in a group. Defaults to pushing
+  /// [AppRoutes.group].
+  final ValueChanged<String>? onOpenGroup;
 
   /// Called when the user long-presses the Home greeting in debug/profile
   /// builds.
@@ -74,6 +85,12 @@ class HomePage extends StatelessWidget {
     }
   }
 
+  void _openGroup(BuildContext context, String groupId) {
+    final open = onOpenGroup;
+    if (open != null) return open(groupId);
+    unawaited(context.push(AppRoutes.group.replaceFirst(':groupId', groupId)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -87,6 +104,7 @@ class HomePage extends StatelessWidget {
             String? displayName,
             int feesSavedInr,
             int ordersPooled,
+            String? activeGroupId,
           })
         >((bloc) {
           final state = bloc.state;
@@ -96,6 +114,7 @@ class HomePage extends StatelessWidget {
               displayName: null,
               feesSavedInr: 0,
               ordersPooled: 0,
+              activeGroupId: null,
             );
           }
           return (
@@ -103,8 +122,10 @@ class HomePage extends StatelessWidget {
             displayName: state.user.displayName,
             feesSavedInr: state.user.feesSavedInr,
             ordersPooled: state.user.ordersPooled,
+            activeGroupId: state.user.activeGroupId,
           );
         });
+    final activeGroupId = sessionSummary.activeGroupId;
     final liveState = _watchLiveIntentState(context);
     final hasLiveIntent = liveState is LiveIntentActive;
 
@@ -148,11 +169,18 @@ class HomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: NbSpacing.sectionGap),
-          NbButton(
-            key: startSearchingKey,
-            label: l10n.home_start_searching_cta,
-            onPressed: hasLiveIntent ? onOpenNearby : onStartSearching,
-          ),
+          if (activeGroupId != null)
+            NbButton(
+              key: openGroupKey,
+              label: l10n.group_open_active,
+              onPressed: () => _openGroup(context, activeGroupId),
+            )
+          else
+            NbButton(
+              key: startSearchingKey,
+              label: l10n.home_start_searching_cta,
+              onPressed: hasLiveIntent ? onOpenNearby : onStartSearching,
+            ),
           if (hasLiveIntent) ...[
             const SizedBox(height: NbSpacing.sectionGap),
             Semantics(

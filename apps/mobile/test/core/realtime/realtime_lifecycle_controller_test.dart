@@ -56,6 +56,12 @@ class _FakeRealtimeClient implements RealtimeClient {
       _requestUpdatedController.stream;
 
   @override
+  Stream<GroupUpdatedEvent> get groupUpdated => const Stream.empty();
+
+  @override
+  Stream<MessageCreatedEvent> get messageCreated => const Stream.empty();
+
+  @override
   Stream<SessionRevokedEvent> get sessionRevoked => _revokedController.stream;
 
   @override

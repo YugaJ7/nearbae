@@ -16,12 +16,21 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         RtEventNameKnown,
         RtEventNameUnknown,
         RtEventNameValue,
+        RtGroupChangeKind,
+        RtGroupChangeKindKnown,
+        RtGroupChangeKindUnknown,
+        RtGroupChangeKindValue,
+        RtGroupUpdated,
+        RtGroupUpdatedChange,
+        RtGroupUpdatedEvent,
         RtIntentUpdated,
         RtIntentUpdatedEvent,
         RtIntentUpdatedOp,
         RtIntentUpdatedOpKnown,
         RtIntentUpdatedOpUnknown,
         RtIntentUpdatedOpValue,
+        RtMessageCreated,
+        RtMessageCreatedEvent,
         RtNearbyChanged,
         RtNearbyChangedEvent,
         RtNearbyOp,
@@ -69,3 +78,9 @@ typedef RequestIncomingEvent = RtRequestIncomingEvent;
 
 /// Typed `request.updated` event (envelope + payload).
 typedef RequestUpdatedEvent = RtRequestUpdatedEvent;
+
+/// Typed `group.updated` event (envelope + payload).
+typedef GroupUpdatedEvent = RtGroupUpdatedEvent;
+
+/// Typed `message.created` event (envelope + payload).
+typedef MessageCreatedEvent = RtMessageCreatedEvent;

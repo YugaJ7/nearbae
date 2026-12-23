@@ -624,6 +624,139 @@ void main() {
       await sub.cancel();
     });
 
+    test('parses and dedupes group.updated events', () async {
+      final events = <GroupUpdatedEvent>[];
+      final sub = client.groupUpdated.listen(events.add);
+
+      await client.connect();
+      final payload = <String, Object?>{
+        'eventId': '0193b7c2-0000-7000-8000-000000000006',
+        'v': 1,
+        'sentAt': '2026-12-08T21:20:00.000Z',
+        'data': <String, Object?>{
+          'groupId': '6760000000000000000000f2',
+          'version': 7,
+          'change': <String, Object?>{
+            'kind': 'closed',
+            'actorId': null,
+            'subjectUserId': null,
+          },
+          'deleted': true,
+          'ratingPromptId': '676000000000000000000099',
+          'group': <String, Object?>{
+            'id': '6760000000000000000000f2',
+            'origin': 'match',
+            'platform': 'blinkit',
+            'status': 'closed',
+            'closeReason': 'completed',
+            'hostId': '675e00000000000000000019',
+            'hostUpiId': 'neha@okaxis',
+            'meetingPoint': <String, Object?>{
+              'label': 'Hostel B gate',
+              'note': null,
+            },
+            'members': <Map<String, Object?>>[
+              <String, Object?>{
+                'user': <String, Object?>{
+                  'id': '675e00000000000000000019',
+                  'name': 'Neha',
+                  'avatar': <String, Object?>{
+                    'type': 'initial',
+                    'value': 'teal',
+                  },
+                  'ratingUp': 12,
+                  'ratingDown': 0,
+                  'verifiedCircleName': null,
+                },
+                'role': 'host',
+                'state': 'active',
+                'items': <Map<String, Object?>>[],
+                'cartValueInr': 160,
+                'gapInr': 39,
+                'shareInr': 0,
+                'payment': <String, Object?>{
+                  'method': null,
+                  'status': 'not_applicable',
+                },
+                'itemUnavailable': false,
+                'receivedAt': '2026-12-08T21:19:50.000Z',
+              },
+            ],
+            'cartValueInr': 160,
+            'remainingGapInr': 39,
+            'version': 7,
+            'orderPlacedAt': null,
+            'hostNeededSince': null,
+            'closedAt': '2026-12-08T21:20:00.000Z',
+          },
+        },
+      };
+
+      factory.socket.triggerEvent('group.updated', payload);
+      factory.socket.triggerEvent('group.updated', payload);
+      factory.socket.triggerEvent('group.updated', 'invalid');
+      factory.socket.triggerEvent('group.updated', <String, Object?>{
+        'eventId': 'bad-group-payload',
+      });
+      await pumpEventQueue();
+
+      expect(events, hasLength(1));
+      expect(events.single.data.groupId.value, '6760000000000000000000f2');
+      expect(events.single.data.version, 7);
+      expect(events.single.data.change.kind, RtGroupChangeKind.closed);
+      expect(events.single.data.deleted, isTrue);
+      expect(
+        events.single.data.ratingPromptId?.value,
+        '676000000000000000000099',
+      );
+      expect(events.single.data.group.members.single.user.name, 'Neha');
+
+      await sub.cancel();
+    });
+
+    test('parses and dedupes message.created events', () async {
+      final events = <MessageCreatedEvent>[];
+      final sub = client.messageCreated.listen(events.add);
+
+      await client.connect();
+      final payload = <String, Object?>{
+        'eventId': '0193b7c2-0000-7000-8000-000000000007',
+        'v': 1,
+        'sentAt': '2026-12-08T21:40:11.000Z',
+        'data': <String, Object?>{
+          'message': <String, Object?>{
+            'id': '6760000000000000000000aa',
+            'groupId': '6760000000000000000000f2',
+            'clientMessageId': '8f6d0000-0000-4000-8000-000000000001',
+            'senderId': '675e00000000000000000088',
+            'type': 'text',
+            'body': "I'm at the gate",
+            'systemCode': null,
+            'params': null,
+            'createdAt': '2026-12-08T21:40:11.000Z',
+          },
+        },
+      };
+
+      factory.socket.triggerEvent('message.created', payload);
+      factory.socket.triggerEvent('message.created', payload);
+      factory.socket.triggerEvent('message.created', null);
+      factory.socket.triggerEvent('message.created', <String, Object?>{
+        'bad': true,
+      });
+      await pumpEventQueue();
+
+      expect(events, hasLength(1));
+      expect(events.single.data.message.id.value, '6760000000000000000000aa');
+      expect(
+        events.single.data.message.groupId.value,
+        '6760000000000000000000f2',
+      );
+      expect(events.single.data.message.body, "I'm at the gate");
+
+      await sub.cancel();
+    });
+
     test('dispose cleans up socket and ignores further calls', () async {
       await client.connect();
       await client.dispose();

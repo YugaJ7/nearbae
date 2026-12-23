@@ -18,6 +18,7 @@ void main() {
       expect(guardPushRoute('/match/grp_456'), '/match/grp_456');
       expect(guardPushRoute('/groups/grp_456'), '/groups/grp_456');
       expect(guardPushRoute('/groups/grp_456/rate'), '/groups/grp_456/rate');
+      expect(guardPushRoute('/ratings/prm_1'), '/ratings/prm_1');
     });
 
     test('rejects disallowed, empty, scheme, and missing-id routes', () {
@@ -31,6 +32,7 @@ void main() {
         'https://evil.com/nearby',
         '/requests/incoming/',
         '/match/',
+        '/ratings/',
         '/groups/',
       ]) {
         expect(guardPushRoute(raw), AppRoutes.home, reason: 'raw=$raw');

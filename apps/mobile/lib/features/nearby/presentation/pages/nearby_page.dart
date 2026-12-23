@@ -31,6 +31,7 @@ class NearbyPage extends StatelessWidget {
     required this.onEditIntent,
     required this.onPostAgain,
     required this.onWaitInBackground,
+    this.onOpenGroup,
     this.outgoingRequestsCubit,
     this.hasOutgoingRequests = false,
     this.supportEmail = AppContact.supportEmail,
@@ -51,6 +52,9 @@ class NearbyPage extends StatelessWidget {
 
   /// Called when the user taps "Wait in background" while searching.
   final VoidCallback onWaitInBackground;
+
+  /// Opens the user's current group when Nearby is blocked by it.
+  final VoidCallback? onOpenGroup;
 
   /// Optional [OutgoingRequestsCubit] (when not provided by an ancestor).
   final OutgoingRequestsCubit? outgoingRequestsCubit;
@@ -238,7 +242,10 @@ class NearbyPage extends StatelessWidget {
         hasStrip: hasStrip,
         child: NearbyServerWakingView(onRetry: refresh),
       ),
-      NearbyBlocked(:final reason) => NearbyBlockedView(reason: reason),
+      NearbyBlocked(:final reason) => NearbyBlockedView(
+        reason: reason,
+        onOpenGroup: onOpenGroup,
+      ),
       NearbyFailure(:final failure) => _withStrip(
         hasStrip: hasStrip,
         child: NearbyFailureView(

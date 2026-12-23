@@ -263,14 +263,19 @@ class NearbyServerWakingView extends StatelessWidget {
 /// Blocked state view for [NearbyBlocked].
 class NearbyBlockedView extends StatelessWidget {
   /// Creates a [NearbyBlockedView].
-  const new({required this.reason, super.key});
+  const new({required this.reason, this.onOpenGroup, super.key});
 
   final NearbyBlockedReason reason;
+
+  /// Opens the user's current group (shown for `alreadyInGroup`).
+  final VoidCallback? onOpenGroup;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
+    final canOpenGroup =
+        reason == NearbyBlockedReason.alreadyInGroup && onOpenGroup != null;
     final body = switch (reason) {
       NearbyBlockedReason.intentNotActive => l10n.error_intent_not_active,
       NearbyBlockedReason.alreadyInGroup =>
@@ -285,6 +290,8 @@ class NearbyBlockedView extends StatelessWidget {
       icon: NbIcons.triangleAlert,
       title: l10n.nearby_blocked_title,
       body: body,
+      primaryLabel: canOpenGroup ? l10n.group_open_active : null,
+      onPrimary: canOpenGroup ? onOpenGroup : null,
     );
   }
 }

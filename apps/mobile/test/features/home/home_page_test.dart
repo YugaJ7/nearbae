@@ -112,6 +112,7 @@ void main() {
     VoidCallback? onOpenNearby,
     ValueChanged<LiveIntent>? onEditIntent,
     VoidCallback? onOpenDevMenu,
+    ValueChanged<String>? onOpenGroup,
   }) {
     return MultiBlocProvider(
       providers: [
@@ -135,6 +136,7 @@ void main() {
           onOpenNearby: onOpenNearby ?? () {},
           onEditIntent: onEditIntent ?? (_) {},
           onOpenDevMenu: onOpenDevMenu,
+          onOpenGroup: onOpenGroup,
           clock: () => DateTime(2026, 12, 17, 19),
         ),
       ),
@@ -157,6 +159,44 @@ void main() {
       expect(find.text('Log out'), findsNothing);
     },
   );
+
+  testWidgets('a user in a group gets "Open your group", not Start searching', (
+    tester,
+  ) async {
+    const account = AuthAccount(
+      uid: 'uid-1',
+      email: 'aman@example.com',
+      emailVerified: true,
+    );
+    when(() => authRepo.currentAccount).thenReturn(account);
+    when(() => sessionRepo.startSession()).thenAnswer(
+      (_) async => const Ok(
+        SessionStart(
+          user: SessionUser(
+            id: 'u1',
+            email: 'aman@example.com',
+            verified: true,
+            activeGroupId: 'grp-1',
+          ),
+          onboarding: OnboardingStatus(
+            needsLegal: false,
+            needsProfile: false,
+            needsCircle: false,
+          ),
+          isNewUser: false,
+        ),
+      ),
+    );
+    String? opened;
+    await tester.pumpWidget(buildSubject(onOpenGroup: (id) => opened = id));
+    accountController.add(account);
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(HomePage.startSearchingKey), findsNothing);
+    await tester.tap(find.text('Open your group'));
+    expect(opened, 'grp-1');
+  });
 
   testWidgets('displays user first name and savings from SessionBloc', (
     tester,
