@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 6 — group order (ADR 0034): group screen at `/groups/:groupId` (split, UPI/cash payments, host cart list with "Open {platform}", items, meeting point, chat), rating at `/ratings/:promptId`, order history at `/orders`
+**Status:** Phase 8 — notifications (ADR 0035): inbox at `/notifications` (bell on Home with a live unread dot), push switches at `/settings/notifications`. Order runs (Phase 7) moved to v2
 
 ## Repository layout
 
@@ -92,7 +92,7 @@ Releases are made by hand from GitHub (ADR 0027):
 
 The workflow builds the signed APK, then creates tag `v0.1.0` and a GitHub Release with the APK attached and notes from the merged PRs. `0.x` versions are marked **Pre-release**; `1.0.0` and later are **Latest** (stable).
 
-**When:** no releases during Phases 1–7. `0.1.0` when Phase 8 is done (the whole flow works with notifications), `0.2.0` after Phase 9, `0.3.0`, `0.4.0`, … for each closed-test build in Phase 10, `0.x.1` for fixes in between, and `1.0.0` when the app is live on Play. `/phase-report` reminds you when a release is due.
+**When:** no releases during Phases 1–6 (Phase 7 moved to v2, ADR 0035). `0.1.0` when Phase 8 is done (the whole flow works with notifications), `0.2.0` after Phase 9, `0.3.0`, `0.4.0`, … for each closed-test build in Phase 10, `0.x.1` for fixes in between, and `1.0.0` when the app is live on Play. `/phase-report` reminds you when a release is due.
 
 ## Live
 

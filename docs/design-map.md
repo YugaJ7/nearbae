@@ -62,14 +62,14 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | runs | Add your item to a run | `Order run · Add your item.png` | ref |
 | runs | Joined (Leave run) | `Order run · Joined.png` | ref |
 | runs | Run starting → group | — | awaiting |
-| notifications | Inbox (grouped by day) | `Notifications.png` | ref |
+| notifications | Inbox (grouped by day) | `Notifications.png` | ref; implemented: `InboxPage` (`/notifications`), golden `inbox_loaded` |
 | notifications | Empty state | — | awaiting |
 | safety | Report or block | `Report or block.png` | ref |
 | safety | Blocked users | `Blocked users.png` | ref |
 | settings | Profile & settings (stats) | `Profile & settings.png` | ref |
 | settings | Edit profile | `Edit profile.png` | ref |
 | settings | Order history | `Order history.png` | ref; implemented: `OrderHistoryPage` (`/orders`), golden `orders_history_loaded` |
-| settings | Notification settings | `Notification settings.png` | ref |
+| settings | Notification settings | `Notification settings.png` | ref; implemented: `NotificationSettingsPage` (`/settings/notifications`), golden `notification_settings_loaded`; switches instead of arrows, v1 categories (ADR 0035) |
 | settings | Privacy settings | `Privacy settings.png` | ref |
 | settings | Open-source project | `Open-source project.png` | ref |
 | settings | Delete account (confirmation) | `Delete account.png` | ref |

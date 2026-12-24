@@ -225,7 +225,7 @@ interface NearbyChanged {
 - Coalesce per (viewer, intent) over **2 s**, keeping the last state.
 - At most **30 events per minute per viewer**. When that is exceeded, the server sends one `{op: "resync"}` and suppresses further events for 10 s.
 
-**FCM fallback ("someone nearby is ordering", ADR 0033 #7):** only for `added` of a `kind: person` entry. It is sent to **same-platform** viewers who have an **active intent** (only they have a location), are **not in a group**, are in range, have the category `nearby_orders` enabled, and have **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update).
+**FCM fallback ("someone nearby is ordering", ADR 0033 #7):** only for `added` of a `kind: person` entry. It is sent to **same-platform** viewers who have an **active intent** (only they have a location), are **not in a group**, are in range, have the category `nearby_orders` enabled, and have **no live socket**. Limit **1 push per viewer per 15 min** (`users.lastNearbyPushAt`, atomic conditional update). The limit also covers inbox rows: a viewer who muted the category uses the slot and gets the row without a push (ADR 0035 #7).
 - Channel `nearby_orders`.
 - Type `nearby_order`.
 - Route `/nearby`.
@@ -520,7 +520,7 @@ interface RunUpdated {
 
 ### 3.8 `notification.created`
 
-**Room:** `user:{userId}`. **Trigger:** every insert or upsert of an inbox row (`notifications`). Every push in §3.1–§3.7 creates one. For chat, one row per group is upserted on `collapseKey`; that row is deleted by the close procedure when the group closes (ADR 0034 #1; no event is emitted for the deletion; the app drops inbox rows whose group returns 404).
+**Room:** `user:{userId}`. **Trigger:** every insert or upsert of an inbox row (`notifications`). Every push in §3.1–§3.7 creates one. For chat, one row per group is upserted on `collapseKey`; that row is deleted by the close procedure when the group closes (ADR 0034 #1; no event is emitted for the deletion, so an open inbox keeps showing the row until it is reloaded).
 
 ```ts
 interface NotificationCreated {
@@ -625,7 +625,7 @@ Requests run in parallel, and each is debounced to **at most one per 5 s** per r
   - A tap delivers `onMessageOpenedApp` or `getInitialMessage()`.
   - The app routes to `data.route`, after sign-in if needed, and marks the inbox row read over REST.
   - The background isolate handler only logs. It does no state work.
-- **Inbox:** `notification.created` and the FCM for the same event share the `eventId`. The inbox list is keyed by `notification.id`, so it cannot duplicate.
+- **Inbox:** `notification.created` carries its **own** `eventId`, never the push's, because the app drops ids it has already seen on any channel (ADR 0035 #5). The inbox list is keyed by `notification.id`, so it cannot duplicate.
 
 ### 5.5 Foreground vs background
 | App state | Socket | FCM handling |
@@ -767,7 +767,7 @@ The default title for every push is the app name (`notif_title_default` = "Nearb
   3. A REST mutation emits the expected event to the expected rooms only. Assert that another user's socket receives nothing.
   4. `group.updated.version` increases by exactly 1 per mutation. Concurrent conflicting mutations yield one success and one guard error, never two versions with the same number.
   5. Token expiry: with a fake `exp = now + 1 s`, expect `session.revoked {token_expired}` and then a disconnect.
-  6. The socket event and the FCM fake share the same `eventId`. FCM is skipped when a live socket exists for the message and nearby rules.
+  6. The domain socket event and the FCM fake share the same `eventId`; `notification.created` has its own. FCM is skipped when a live socket exists for the message and nearby rules.
   7. Nearby coalescing (2 s) and the 15 min push limit, using fake timers.
   8. Visibility: blocked, same-group, hidden and mutual-radius pairs never receive `nearby.changed` about each other.
   9. Leaving a group triggers the final `group.updated` and then no further group events.

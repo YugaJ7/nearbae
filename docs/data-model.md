@@ -14,6 +14,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
   - **No user location on the server (ADR 0030 #1).** The app keeps the user's last location on the device, rounded to 4 decimal places, plus the landmark. It sends it only with an intent or a nearby query (circle search `near=` is v2).
 - **Enums** are snake_case strings and are canonical for the API (§1). Mongoose schemas use `enum:` validation.
 - **Strings** are trimmed. Free-text limits are enforced by DTOs and the schema (`maxlength`).
+- **Creating indexes.** Mongoose creates them in development and tests. In production the server creates missing ones in the background at start and never drops any (ADR 0035 #9).
 - **TTL indexes:**
   - They are single-field only, with `expireAfterSeconds: 0` on a "delete at" date unless a table says otherwise.
   - Mongo's TTL monitor runs about **every 60 s**, so deletion can lag. Queries must therefore **also filter on time** (for example `expiresAt > now`), and lifecycle jobs do the real work. TTL is the backup.
@@ -56,7 +57,7 @@ Status: **Phase 0 draft, awaiting review**. It extends `docs/SPEC.md` §6.4. The
 | `ReportReason` | `harassment`, `unsafe_behaviour`, `no_show`, `payment_issue`, `fake_profile`, `underage`, `spam`, `other` |
 | `ReportStatus` | `open`, `actioned`, `dismissed` |
 | `ReportAction` | `none`, `warned`, `suspended`, `deleted` |
-| `NotificationType` | `nearby_order`, `request_incoming`, `request_accepted`, `request_declined`, `request_expired`, `intent_expiring`, `intent_expired`, `payment_sent`, `payment_confirmed`, `payment_rejected`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `delivery_reminder`, `group_closed`, `rate_order`, `run_reminder`, `run_cancelled`, `run_started`, `message` |
+| `NotificationType` | `nearby_order`, `request_incoming`, `request_accepted`, `request_declined`, `request_expired`, `intent_expiring`, `intent_expired`, `payment_sent`, `payment_confirmed`, `payment_rejected`, `payment_reminder`, `order_placed`, `item_unavailable`, `member_left`, `host_needed`, `host_nudge`, `delivery_reminder`, `group_closed`, `refund_due`, `rate_order`, `run_reminder`, `run_cancelled`, `run_started`, `message` |
 | `DevicePlatform` | `android`, `ios` |
 | `JobType` | `request.expire`, `intent.expiry-notice`, `intent.expire`, `group.host-dropout`, `group.delivery-reminder`, `run.reminder`, `run.start`, `account.purge` |
 | `JobStatus` | `pending`, `running`, `done`, `failed`, `cancelled` |
@@ -84,7 +85,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | status | `UserStatus` | yes | Default `active` |
 | activeGroupId | ObjectId → groups | no | Default `null`. **Enforces one active group per user** (conditional update `{_id, activeGroupId: null}`, except an open group host with room accepting joiners, ADR 0032) |
 | moderation | `{ openReportCount: Int, hiddenFromNearby: Boolean }` | yes | `openReportCount` counts only **qualifying** open reports: distinct reporters who shared a group or a request with the target in the last 30 days (ADR 0025, anti-brigading). Hidden when `openReportCount >= 3`. When a report is actioned or dismissed the count is decremented (if it was qualifying) and `hiddenFromNearby` is cleared once the count is < 3, unless `status = suspended` |
-| lastNearbyPushAt | Date | no | Throttles the "someone nearby is ordering" push to max 1 per 15 min per receiver (ADR 0032); given back when the push reached no device |
+| lastNearbyPushAt | Date | no | Throttles the "someone nearby is ordering" push to max 1 per 15 min per receiver (ADR 0032). Also limits the inbox rows, so it is used up even when no push was sent (ADR 0035 #7) |
 | requestLockSeq | Int | no | Bumped inside every request-send transaction for both users, so parallel sends serialise (threat model T13l) |
 | deletedAt | Date | no | Set on soft delete |
 | isSeed | Boolean | no | Dev seed users only (`ENABLE_DEV_ROUTES`) |
