@@ -14,6 +14,7 @@ class NbIconButton extends StatelessWidget {
     required this.onPressed,
     super.key,
     this.isOutlined = true,
+    this.hasDot = false,
   });
 
   final NbIcons icon;
@@ -23,6 +24,9 @@ class NbIconButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isOutlined;
 
+  /// Shows a dot in the corner (unread items). Say so in [semanticLabel] too.
+  final bool hasDot;
+
   @override
   Widget build(BuildContext context) {
     final c = context.nbColors;
@@ -31,6 +35,8 @@ class NbIconButton extends StatelessWidget {
       enabled: onPressed != null,
       label: semanticLabel,
       excludeSemantics: true,
+      // excludeSemantics also hides the pressable's own tap action.
+      onTap: onPressed,
       child: NbPressable(
         onTap: onPressed,
         child: Container(
@@ -42,11 +48,36 @@ class NbIconButton extends StatelessWidget {
             borderRadius: NbRadius.all(NbRadius.control),
             border: isOutlined ? Border.all(color: c.borderDefault) : null,
           ),
-          child: NbIcon(
-            icon,
-            color: onPressed == null ? c.iconMuted : c.iconPrimary,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              NbIcon(
+                icon,
+                color: onPressed == null ? c.iconMuted : c.iconPrimary,
+              ),
+              if (hasDot)
+                const Positioned(top: 0, right: 0, child: NbUnreadDot()),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Small accent dot that marks something unread. Decorative: the parent
+/// announces the unread state.
+class NbUnreadDot extends StatelessWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: NbSizes.pageDotSize,
+      height: NbSizes.pageDotSize,
+      decoration: BoxDecoration(
+        color: context.nbColors.bgAccent,
+        shape: BoxShape.circle,
       ),
     );
   }
