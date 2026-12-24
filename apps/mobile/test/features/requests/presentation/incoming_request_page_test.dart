@@ -71,6 +71,11 @@ void main() {
               Scaffold(body: Text('match:${state.pathParameters['groupId']}')),
         ),
         GoRoute(
+          path: '/groups/:groupId',
+          builder: (context, state) =>
+              Scaffold(body: Text('group:${state.pathParameters['groupId']}')),
+        ),
+        GoRoute(
           path: '/nearby',
           builder: (context, state) => const Scaffold(body: Text('nearby')),
         ),
@@ -127,6 +132,30 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('match:grp-7'), findsOneWidget);
+  });
+
+  testWidgets('a request accepted earlier opens its group', (tester) async {
+    when(() => repo.getRequest('req-1')).thenAnswer(
+      (_) async => Ok(
+        _sampleIncoming().copyWith(
+          status: RequestStatus.accepted,
+          groupId: 'grp-7',
+        ),
+      ),
+    );
+    final cubit = IncomingRequestCubit.forTesting(
+      repo,
+      realtime,
+      now: () => now,
+      periodicTimer: (_, _) => _FakeTimer(),
+    );
+    addTearDown(cubit.close);
+    await tester.pumpWidget(wrapWithRouter(cubit));
+    unawaited(cubit.load('req-1'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('group:grp-7'), findsOneWidget);
   });
 
   testWidgets('navigates to nearby on Decline', (tester) async {

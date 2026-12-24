@@ -58,8 +58,10 @@ class _IncomingRequestView extends StatelessWidget {
     return BlocConsumer<IncomingRequestCubit, IncomingRequestState>(
       listener: (context, state) {
         switch (state) {
-          case IncomingRequestAccepted(:final groupId):
+          case IncomingRequestAccepted(:final groupId, isNew: true):
             context.go('/match/${Uri.encodeComponent(groupId)}');
+          case IncomingRequestAccepted(:final groupId):
+            context.go('/groups/${Uri.encodeComponent(groupId)}');
           case IncomingRequestDeclined():
             _goNearby(context);
           case IncomingRequestExpired():

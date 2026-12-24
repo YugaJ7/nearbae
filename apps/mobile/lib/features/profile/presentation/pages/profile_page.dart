@@ -9,8 +9,8 @@ import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
-/// Profile tab: account summary, order history, theme appearance switcher,
-/// and log out.
+/// Profile tab: account summary, order history, notification settings, theme
+/// appearance switcher, and log out.
 class ProfilePage extends StatelessWidget {
   /// Creates a [ProfilePage].
   const new({super.key});
@@ -106,8 +106,13 @@ class ProfilePage extends StatelessWidget {
           SettingsRow(
             icon: NbIcons.history,
             title: l10n.orders_title,
-            showDivider: false,
             onTap: () => context.push(AppRoutes.orders),
+          ),
+          SettingsRow(
+            icon: NbIcons.bell,
+            title: l10n.profile_notifications_row,
+            showDivider: false,
+            onTap: () => context.push(AppRoutes.notificationSettings),
           ),
           const SizedBox(height: NbSpacing.sectionGap),
           Text(

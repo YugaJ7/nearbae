@@ -20,6 +20,7 @@ JoinRequest _makeIncoming({
   RequestStatus status = RequestStatus.pending,
   DateTime? expiresAt,
   Duration clockSkew = Duration.zero,
+  String? groupId,
 }) => JoinRequest(
   id: 'req-1',
   from: const RequestUser(
@@ -38,6 +39,7 @@ JoinRequest _makeIncoming({
   expiresAt: expiresAt ?? DateTime.utc(2026, 12, 16, 18, 1),
   createdAt: DateTime.utc(2026, 12, 16, 18),
   clockSkew: clockSkew,
+  groupId: groupId,
 );
 
 void main() {
@@ -105,6 +107,34 @@ void main() {
     await cubit.accept();
 
     expect(cubit.state, const IncomingRequestState.accepted(groupId: 'grp-99'));
+    await cubit.close();
+  });
+
+  test('a request accepted earlier is not a new match', () async {
+    final cubit = buildCubit();
+    when(() => repo.getRequest('req-1')).thenAnswer(
+      (_) async =>
+          Ok(_makeIncoming(status: RequestStatus.accepted, groupId: 'grp-99')),
+    );
+
+    await cubit.load('req-1');
+
+    expect(
+      cubit.state,
+      const IncomingRequestState.accepted(groupId: 'grp-99', isNew: false),
+    );
+    await cubit.close();
+  });
+
+  test('a deleted request opens as expired()', () async {
+    final cubit = buildCubit();
+    when(() => repo.getRequest('req-1')).thenAnswer(
+      (_) async => const Err(ApiFailure(statusCode: 404, code: 'NOT_FOUND')),
+    );
+
+    await cubit.load('req-1');
+
+    expect(cubit.state, const IncomingRequestState.expired());
     await cubit.close();
   });
 

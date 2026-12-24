@@ -93,6 +93,14 @@ import 'package:nearbae/features/nearby/data/api_nearby_repository.dart'
 import 'package:nearbae/features/nearby/domain/nearby_repository.dart' as _i386;
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart'
     as _i949;
+import 'package:nearbae/features/notifications/data/api_notifications_repository.dart'
+    as _i510;
+import 'package:nearbae/features/notifications/domain/notifications_repository.dart'
+    as _i970;
+import 'package:nearbae/features/notifications/presentation/cubit/inbox_cubit.dart'
+    as _i337;
+import 'package:nearbae/features/notifications/presentation/cubit/unread_notifications_cubit.dart'
+    as _i385;
 import 'package:nearbae/features/orders/data/api_orders_repository.dart'
     as _i230;
 import 'package:nearbae/features/orders/domain/orders_repository.dart' as _i941;
@@ -120,6 +128,8 @@ import 'package:nearbae/features/settings/data/api_settings_repository.dart'
     as _i649;
 import 'package:nearbae/features/settings/domain/settings_repository.dart'
     as _i453;
+import 'package:nearbae/features/settings/presentation/cubit/notification_settings_cubit.dart'
+    as _i1037;
 import 'package:nearbae_api_client/nearbae_api_client.dart' as _i583;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -150,9 +160,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i407.LocalNotificationsClient>(
       () => const _i407.FlutterLocalNotificationsClient(),
-    );
-    gh.lazySingleton<_i453.SettingsRepository>(
-      () => _i649.ApiSettingsRepository(),
     );
     gh.lazySingleton<_i407.PushMessagingClient>(
       () => const _i407.FirebasePushMessagingClient(),
@@ -219,6 +226,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i583.NearbaeApiClient>(
       () => apiModule.nearbaeApiClient(gh<_i361.Dio>()),
     );
+    gh.lazySingleton<_i970.NotificationsRepository>(
+      () => _i510.ApiNotificationsRepository(
+        gh<_i583.NearbaeApiClient>(),
+        gh<_i226.RealtimeClient>(),
+      ),
+    );
     gh.lazySingleton<_i372.GroupRepository>(
       () => _i98.ApiGroupRepository(
         gh<_i583.NearbaeApiClient>(),
@@ -261,6 +274,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i386.NearbyRepository>(
       () => _i797.ApiNearbyRepository(gh<_i583.NearbaeApiClient>()),
     );
+    gh.lazySingleton<_i453.SettingsRepository>(
+      () => _i649.ApiSettingsRepository(gh<_i583.NearbaeApiClient>()),
+    );
     gh.lazySingleton<_i583.AuthClient>(
       () => apiModule.authClient(gh<_i583.NearbaeApiClient>()),
     );
@@ -278,6 +294,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i445.RatingsRepository>(
       () => _i806.ApiRatingsRepository(gh<_i583.NearbaeApiClient>()),
+    );
+    gh.factory<_i337.InboxCubit>(
+      () => _i337.InboxCubit(gh<_i970.NotificationsRepository>()),
+    );
+    gh.factory<_i385.UnreadNotificationsCubit>(
+      () => _i385.UnreadNotificationsCubit(gh<_i970.NotificationsRepository>()),
     );
     gh.factory<_i114.OrderHistoryCubit>(
       () => _i114.OrderHistoryCubit(gh<_i941.OrdersRepository>()),
@@ -326,6 +348,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i633.JoinCircleCubit>(
       () => _i633.JoinCircleCubit(gh<_i987.CirclesRepository>()),
+    );
+    gh.factory<_i1037.NotificationSettingsCubit>(
+      () => _i1037.NotificationSettingsCubit(gh<_i453.SettingsRepository>()),
     );
     gh.factory<_i630.GroupBloc>(
       () => _i630.GroupBloc(

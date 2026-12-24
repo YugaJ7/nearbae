@@ -37,6 +37,8 @@ export 'package:nearbae_api_client/nearbae_api_client.dart'
         RtNearbyOpKnown,
         RtNearbyOpUnknown,
         RtNearbyOpValue,
+        RtNotificationCreated,
+        RtNotificationCreatedEvent,
         RtRequestIncoming,
         RtRequestIncomingEvent,
         RtRequestUpdated,
@@ -84,3 +86,6 @@ typedef GroupUpdatedEvent = RtGroupUpdatedEvent;
 
 /// Typed `message.created` event (envelope + payload).
 typedef MessageCreatedEvent = RtMessageCreatedEvent;
+
+/// Payload of a `notification.created` event (the inbox mirror of a push).
+typedef NotificationCreatedEvent = RtNotificationCreatedEvent;

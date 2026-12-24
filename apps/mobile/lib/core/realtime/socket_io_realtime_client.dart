@@ -135,6 +135,9 @@ class SocketIoRealtimeClient implements RealtimeClient {
       StreamController<GroupUpdatedEvent>.broadcast();
   final StreamController<MessageCreatedEvent> _messageCreatedController =
       StreamController<MessageCreatedEvent>.broadcast();
+  final StreamController<NotificationCreatedEvent>
+  _notificationCreatedController =
+      StreamController<NotificationCreatedEvent>.broadcast();
   final StreamController<SessionRevokedEvent> _sessionRevokedController =
       StreamController<SessionRevokedEvent>.broadcast();
   final StreamController<void> _onConnectedController =
@@ -189,6 +192,10 @@ class SocketIoRealtimeClient implements RealtimeClient {
   @override
   Stream<MessageCreatedEvent> get messageCreated =>
       _messageCreatedController.stream;
+
+  @override
+  Stream<NotificationCreatedEvent> get notificationCreated =>
+      _notificationCreatedController.stream;
 
   @override
   Stream<SessionRevokedEvent> get sessionRevoked =>
@@ -251,6 +258,7 @@ class SocketIoRealtimeClient implements RealtimeClient {
       _requestUpdatedController.close(),
       _groupUpdatedController.close(),
       _messageCreatedController.close(),
+      _notificationCreatedController.close(),
       _sessionRevokedController.close(),
       _onConnectedController.close(),
       _unauthenticatedController.close(),
@@ -325,6 +333,14 @@ class SocketIoRealtimeClient implements RealtimeClient {
           MessageCreatedEvent.fromJson,
           (e) => e.eventId,
           _messageCreatedController,
+        );
+      })
+      ..on(RtEventNameValue.notificationCreated.value, (raw) {
+        _dispatchEvent(
+          raw,
+          NotificationCreatedEvent.fromJson,
+          (e) => e.eventId,
+          _notificationCreatedController,
         );
       })
       ..on(RtEventNameValue.sessionRevoked.value, (raw) {

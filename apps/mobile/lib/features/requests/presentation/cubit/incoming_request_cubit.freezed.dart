@@ -135,13 +135,13 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)?  loaded,TResult Function( String groupId)?  accepted,TResult Function()?  declined,TResult Function()?  expired,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)?  loaded,TResult Function( String groupId,  bool isNew)?  accepted,TResult Function()?  declined,TResult Function()?  expired,TResult Function( AppFailure failure)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case IncomingRequestInitial() when initial != null:
 return initial();case IncomingRequestLoading() when loading != null:
 return loading();case IncomingRequestLoaded() when loaded != null:
 return loaded(_that.request,_that.remaining,_that.isActing,_that.actionFailure);case IncomingRequestAccepted() when accepted != null:
-return accepted(_that.groupId);case IncomingRequestDeclined() when declined != null:
+return accepted(_that.groupId,_that.isNew);case IncomingRequestDeclined() when declined != null:
 return declined();case IncomingRequestExpired() when expired != null:
 return expired();case IncomingRequestFailure() when failure != null:
 return failure(_that.failure);case _:
@@ -162,13 +162,13 @@ return failure(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)  loaded,required TResult Function( String groupId)  accepted,required TResult Function()  declined,required TResult Function()  expired,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)  loaded,required TResult Function( String groupId,  bool isNew)  accepted,required TResult Function()  declined,required TResult Function()  expired,required TResult Function( AppFailure failure)  failure,}) {final _that = this;
 switch (_that) {
 case IncomingRequestInitial():
 return initial();case IncomingRequestLoading():
 return loading();case IncomingRequestLoaded():
 return loaded(_that.request,_that.remaining,_that.isActing,_that.actionFailure);case IncomingRequestAccepted():
-return accepted(_that.groupId);case IncomingRequestDeclined():
+return accepted(_that.groupId,_that.isNew);case IncomingRequestDeclined():
 return declined();case IncomingRequestExpired():
 return expired();case IncomingRequestFailure():
 return failure(_that.failure);}
@@ -185,13 +185,13 @@ return failure(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)?  loaded,TResult? Function( String groupId)?  accepted,TResult? Function()?  declined,TResult? Function()?  expired,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( JoinRequest request,  Duration remaining,  bool isActing,  AppFailure? actionFailure)?  loaded,TResult? Function( String groupId,  bool isNew)?  accepted,TResult? Function()?  declined,TResult? Function()?  expired,TResult? Function( AppFailure failure)?  failure,}) {final _that = this;
 switch (_that) {
 case IncomingRequestInitial() when initial != null:
 return initial();case IncomingRequestLoading() when loading != null:
 return loading();case IncomingRequestLoaded() when loaded != null:
 return loaded(_that.request,_that.remaining,_that.isActing,_that.actionFailure);case IncomingRequestAccepted() when accepted != null:
-return accepted(_that.groupId);case IncomingRequestDeclined() when declined != null:
+return accepted(_that.groupId,_that.isNew);case IncomingRequestDeclined() when declined != null:
 return declined();case IncomingRequestExpired() when expired != null:
 return expired();case IncomingRequestFailure() when failure != null:
 return failure(_that.failure);case _:
@@ -353,10 +353,11 @@ $JoinRequestCopyWith<$Res> get request {
 
 
 class IncomingRequestAccepted implements IncomingRequestState {
-  const IncomingRequestAccepted({required this.groupId});
+  const IncomingRequestAccepted({required this.groupId, this.isNew = true});
   
 
  final  String groupId;
+@JsonKey() final  bool isNew;
 
 /// Create a copy of IncomingRequestState
 /// with the given fields replaced by the non-null parameter values.
@@ -368,18 +369,18 @@ $IncomingRequestAcceptedCopyWith<IncomingRequestAccepted> get copyWith => _$Inco
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomingRequestAccepted&&(identical(other.groupId, groupId) || other.groupId == groupId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is IncomingRequestAccepted&&(identical(other.groupId, groupId) || other.groupId == groupId)&&(identical(other.isNew, isNew) || other.isNew == isNew));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,groupId);
+    return Object.hash(runtimeType,groupId,isNew);
 }
 
 @override
 String toString() {
-    return 'IncomingRequestState.accepted(groupId: $groupId)';
+    return 'IncomingRequestState.accepted(groupId: $groupId, isNew: $isNew)';
 }
 
 
@@ -390,7 +391,7 @@ abstract mixin class $IncomingRequestAcceptedCopyWith<$Res> implements $Incoming
   factory $IncomingRequestAcceptedCopyWith(IncomingRequestAccepted value, $Res Function(IncomingRequestAccepted) _then) = _$IncomingRequestAcceptedCopyWithImpl;
 @useResult
 $Res call({
- String groupId
+ String groupId, bool isNew
 });
 
 
@@ -407,10 +408,11 @@ class _$IncomingRequestAcceptedCopyWithImpl<$Res>
 
 /// Create a copy of IncomingRequestState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? groupId = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? groupId = null,Object? isNew = null,}) {
   return _then(IncomingRequestAccepted(
 groupId: null == groupId ? _self.groupId : groupId // ignore: cast_nullable_to_non_nullable
-as String,
+as String,isNew: null == isNew ? _self.isNew : isNew // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

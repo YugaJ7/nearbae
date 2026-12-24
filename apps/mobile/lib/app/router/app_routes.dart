@@ -83,6 +83,12 @@ abstract final class AppRoutes {
   /// Order history screen (ADR 0034 #5).
   static const String orders = '/orders';
 
+  /// Notification inbox screen.
+  static const String notifications = '/notifications';
+
+  /// Notification settings screen (push categories).
+  static const String notificationSettings = '/settings/notifications';
+
   /// Notification permission rationale screen route.
   static const String pushPermission = '/notifications/permission';
 

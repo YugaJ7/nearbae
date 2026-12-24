@@ -290,6 +290,74 @@ void main() {
     },
   );
 
+  // Every notification type of v1 with the route the server sends.
+  const routes = <String, String>{
+    'nearby_order': '/nearby',
+    'request_incoming': '/requests/incoming/r1',
+    'request_accepted': '/match/g1',
+    'request_declined': '/nearby',
+    'request_expired': '/nearby',
+    'intent_expiring': '/',
+    'intent_expired': '/',
+    'payment_sent': '/groups/g1',
+    'payment_confirmed': '/groups/g1',
+    'payment_rejected': '/groups/g1',
+    'payment_reminder': '/groups/g1',
+    'order_placed': '/groups/g1',
+    'item_unavailable': '/groups/g1',
+    'member_left': '/groups/g1',
+    'host_needed': '/groups/g1',
+    'host_nudge': '/groups/g1',
+    'delivery_reminder': '/groups/g1',
+    'group_closed': '/',
+    'refund_due': '/groups/g1',
+    'rate_order': '/ratings/p1',
+    'message': '/groups/g1',
+  };
+  for (final MapEntry(key: type, value: route) in routes.entries) {
+    test('$type opens $route in foreground, background and killed', () async {
+      final message = RemoteMessage(
+        data: <String, dynamic>{
+          'eventId': 'evt_$type',
+          'type': type,
+          'route': route,
+          'notificationId': 'row_1',
+        },
+      );
+      // Killed: the tap that launched the app waits for the session.
+      when(() => messaging.getInitialMessage())
+          .thenAnswer((_) async => message);
+      await service.init(l10n: l10n, onNavigate: navigated.add);
+      expect(navigated, isEmpty);
+      await service.onSessionReady();
+
+      // Background: the system tray opens the app.
+      onOpenedController.add(message);
+      await pumpEventQueue();
+
+      // Foreground: a local notification is shown, then tapped.
+      onMessageController.add(message);
+      await pumpEventQueue();
+      final payload =
+          verify(
+                () => localNotifications.show(
+                  id: any(named: 'id'),
+                  title: any(named: 'title'),
+                  body: any(named: 'body'),
+                  androidDetails: any(named: 'androidDetails'),
+                  payload: captureAny(named: 'payload'),
+                ),
+              ).captured.single
+              as String?;
+      capturedOnTap(payload);
+
+      expect([for (final tap in navigated) tap.route], List.filled(3, route));
+      expect([
+        for (final tap in navigated) tap.notificationId,
+      ], List.filled(3, 'row_1'));
+    });
+  }
+
   test(
     'registers token on session ready and refresh, unregisters on sign-out',
     () async {

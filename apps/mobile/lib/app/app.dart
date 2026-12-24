@@ -30,6 +30,7 @@ import 'package:nearbae/features/auth/presentation/cubit/pending_email_cubit.dar
 import 'package:nearbae/features/circles/presentation/cubit/circle_onboarding_cubit.dart';
 import 'package:nearbae/features/circles/presentation/cubit/pending_invite_cubit.dart';
 import 'package:nearbae/features/location/presentation/cubit/location_cubit.dart';
+import 'package:nearbae/features/notifications/presentation/cubit/unread_notifications_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
 import 'package:nearbae/features/session/domain/session_repository.dart';
@@ -88,6 +89,10 @@ class _NearbaeAppState extends State<NearbaeApp> {
       ? getIt<PendingInviteCubit>()
       : PendingInviteCubit();
   late final LocationCubit _locationCubit = getIt<LocationCubit>();
+  late final UnreadNotificationsCubit? _unreadCubit =
+      getIt.isRegistered<UnreadNotificationsCubit>()
+      ? getIt<UnreadNotificationsCubit>()
+      : null;
   late final GoRouterRefreshStream? _sessionRefresh = widget.router == null
       ? GoRouterRefreshStream(_sessionBloc.stream)
       : null;
@@ -138,6 +143,10 @@ class _NearbaeAppState extends State<NearbaeApp> {
 
   void _handlePushNavigation(PushTapDestination destination) {
     if (!mounted) return;
+    final notificationId = destination.notificationId;
+    if (notificationId != null) {
+      unawaited(_unreadCubit?.markRead(notificationId));
+    }
     _router.go(destination.route);
     if (destination.expiredIncomingRequest) {
       final navContext = _router.routerDelegate.navigatorKey.currentContext;
@@ -151,6 +160,7 @@ class _NearbaeAppState extends State<NearbaeApp> {
   }
 
   Future<void> _clearOnSignOut() async {
+    _unreadCubit?.stop();
     await _pendingEmailCubit.clear();
     _circleOnboardingCubit.reset();
     await _circleOnboardingCubit.clear();
@@ -168,6 +178,7 @@ class _NearbaeAppState extends State<NearbaeApp> {
     _sessionRefresh?.dispose();
     _circleRefresh?.dispose();
     _inviteRefresh?.dispose();
+    unawaited(_unreadCubit?.close());
     unawaited(_locationCubit.close());
     unawaited(_pushPermissionStatusCubit.close());
     unawaited(_pendingInviteCubit.close());
@@ -210,6 +221,8 @@ class _NearbaeAppState extends State<NearbaeApp> {
         ),
         BlocProvider<PendingInviteCubit>.value(value: _pendingInviteCubit),
         BlocProvider<LocationCubit>.value(value: _locationCubit),
+        if (_unreadCubit case final unreadCubit?)
+          BlocProvider<UnreadNotificationsCubit>.value(value: unreadCubit),
         BlocProvider<SessionBloc>.value(value: _sessionBloc),
         BlocProvider<PendingEmailCubit>.value(value: _pendingEmailCubit),
         BlocProvider<EmailLinkCubit>.value(value: _emailLinkCubit),
@@ -241,8 +254,10 @@ class _NearbaeAppState extends State<NearbaeApp> {
                   listeners: [
                     BlocListener<SessionBloc, SessionState>(
                       listenWhen: (_, current) => current is SessionReady,
-                      listener: (_, _) =>
-                          unawaited(_pushService?.onSessionReady()),
+                      listener: (_, _) {
+                        _unreadCubit?.start();
+                        unawaited(_pushService?.onSessionReady());
+                      },
                     ),
                     BlocListener<SessionBloc, SessionState>(
                       // Clear only on actual sign-out so a cold-start email
