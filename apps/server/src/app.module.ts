@@ -10,6 +10,7 @@ import { IP_THROTTLER, USER_THROTTLER } from './common/http/throttler.guards';
 import { buildLoggerParams } from './common/logging/logger.config';
 import { EnvConfigModule, type EnvService } from './config/env.config';
 import { devModules, featureModules } from './config/features';
+import { IndexBuilder } from './database/index-builder';
 import { DevicesModule } from './devices/devices.module';
 import { FirebaseAdminModule } from './firebase/firebase-admin.module';
 import { GroupActionsModule } from './groups/actions/group-actions.module';
@@ -58,7 +59,7 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
       useFactory: (config: EnvService) => ({
         uri: config.get('MONGODB_URI', { infer: true }),
         serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS,
-        // Indexes are built at startup locally; in production they are created deliberately.
+        // Mongoose builds indexes on connect, except in production, where IndexBuilder does it.
         autoIndex: config.get('NODE_ENV', { infer: true }) !== 'production',
       }),
     }),
@@ -85,5 +86,6 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     OrdersModule,
     RatingsModule,
   ],
+  providers: [IndexBuilder],
 })
 export class AppModule {}

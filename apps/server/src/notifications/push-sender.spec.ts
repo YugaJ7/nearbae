@@ -5,6 +5,7 @@ import { FakeMessaging } from '../../test/support/fake-messaging';
 import type { DevicesRepository } from '../devices/devices.repository';
 import type { User } from '../users/user.schema';
 import type { UsersRepository } from '../users/users.repository';
+import type { InboxService } from './inbox.service';
 import { FcmPushSender } from './push-sender';
 import type { PushMessage } from './push.types';
 
@@ -50,14 +51,16 @@ describe('FcmPushSender', () => {
     const findById = jest.fn().mockResolvedValue(user);
     const tokensFor = jest.fn().mockResolvedValue(tokens);
     const removeTokens = jest.fn().mockResolvedValue(0);
+    const record = jest.fn().mockResolvedValue('row-1');
 
     const sender = new FcmPushSender(
       messaging as unknown as Messaging,
       { findById } as unknown as UsersRepository,
       { tokensFor, removeTokens } as unknown as DevicesRepository,
+      { record } as unknown as InboxService,
     );
 
-    return { sender, messaging, findById, tokensFor, removeTokens };
+    return { sender, messaging, findById, tokensFor, removeTokens, record };
   }
 
   it('skips when user is not found', async () => {
@@ -70,14 +73,15 @@ describe('FcmPushSender', () => {
 
   it('skips when user is not active', async () => {
     const user = makeUser({ status: 'suspended' });
-    const { sender, messaging } = setup(user);
+    const { sender, messaging, record } = setup(user);
     const result = await sender.send(makeMessage(user._id));
 
     expect(result).toEqual({ status: 'skipped_setting' });
     expect(messaging.calls).toHaveLength(0);
+    expect(record).not.toHaveBeenCalled();
   });
 
-  it('skips when the notification category is disabled', async () => {
+  it('stores the inbox row but sends no push when the category is disabled', async () => {
     const user = makeUser({
       settings: {
         notifications: {
@@ -90,10 +94,12 @@ describe('FcmPushSender', () => {
         theme: 'system',
       },
     });
-    const { sender, messaging } = setup(user);
-    const result = await sender.send(makeMessage(user._id, { category: 'requests' }));
+    const { sender, messaging, record } = setup(user);
+    const message = makeMessage(user._id, { category: 'requests' });
+    const result = await sender.send(message);
 
     expect(result).toEqual({ status: 'skipped_setting' });
+    expect(record).toHaveBeenCalledWith(message);
     expect(messaging.calls).toHaveLength(0);
   });
 
@@ -126,6 +132,7 @@ describe('FcmPushSender', () => {
         eventId: 'evt-1',
         type: 'request_incoming',
         route: '/requests/incoming/req-1',
+        notificationId: 'row-1',
       },
       android: {
         priority: 'high',
@@ -170,6 +177,17 @@ describe('FcmPushSender', () => {
         color: '#2455C5',
       },
     });
+  });
+
+  it('still sends the push, without notificationId, when the inbox row could not be stored', async () => {
+    const user = makeUser();
+    const { sender, messaging, record } = setup(user);
+    record.mockResolvedValueOnce(null);
+
+    const result = await sender.send(makeMessage(user._id));
+
+    expect(result).toEqual({ status: 'sent', sent: 1, failed: 0 });
+    expect(messaging.calls[0]?.data).not.toHaveProperty('notificationId');
   });
 
   it('rejects serialized payloads over 3500 bytes', async () => {

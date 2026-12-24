@@ -7,6 +7,7 @@ import type { Group, GroupStatus } from '../groups/group.schema';
 import { activeMembers, requireStatus } from '../groups/access/group-access';
 import { GroupsService } from '../groups/groups.service';
 import { PUSH_TITLE } from '../notifications/copy.en';
+import { InboxService } from '../notifications/inbox.service';
 import { PUSH_SENDER, type PushSender } from '../notifications/push-sender';
 import { RealtimeEmitter } from '../realtime/realtime-emitter';
 import type { User } from '../users/user.schema';
@@ -65,6 +66,7 @@ export class MessagesService {
     private readonly rateLimiter: MessageRateLimiter,
     private readonly emitter: RealtimeEmitter,
     @Inject(PUSH_SENDER) private readonly push: PushSender,
+    private readonly inbox: InboxService,
   ) {}
 
   /** Paged chat messages for an active group member (newest first). */
@@ -253,8 +255,21 @@ export class MessagesService {
           'Message push dispatch failed',
         );
       }
+      await this.dropLateInboxRows(
+        group._id,
+        recipients.map((member) => member.userId),
+      );
     } catch {
       this.logger.warn({ groupId: groupIdHex, messageId }, 'Message push dispatch threw');
     }
+  }
+
+  /** A close that committed while the pushes went out has already removed the group's chat rows. */
+  private async dropLateInboxRows(
+    groupId: Types.ObjectId,
+    userIds: readonly Types.ObjectId[],
+  ): Promise<void> {
+    if (await this.groupsService.exists(groupId)) return;
+    await this.inbox.deleteChatRows(groupId, userIds);
   }
 }

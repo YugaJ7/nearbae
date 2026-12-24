@@ -4,6 +4,7 @@ import type { Messaging, MulticastMessage } from 'firebase-admin/messaging';
 import { DevicesRepository } from '../devices/devices.repository';
 import { FIREBASE_MESSAGING } from '../firebase/firebase-admin.module';
 import { UsersRepository } from '../users/users.repository';
+import { InboxService } from './inbox.service';
 import type { PushMessage, PushResult } from './push.types';
 
 /** Injection token for {@link PushSender}. */
@@ -27,7 +28,10 @@ export interface PushSender {
 // eslint-disable-next-line @typescript-eslint/no-deprecated
 type MulticastPayload = Omit<MulticastMessage, 'tokens'>;
 
-/** Sends FCM HTTP v1 multicast messages via `firebase-admin` `Messaging`. */
+/**
+ * Stores every notification in the user's inbox, then sends it as an FCM HTTP v1 multicast. A muted
+ * category only skips the push: the inbox row is still written (realtime-events §6, ADR 0035).
+ */
 @Injectable()
 export class FcmPushSender implements PushSender {
   private readonly logger = new Logger(FcmPushSender.name);
@@ -36,19 +40,20 @@ export class FcmPushSender implements PushSender {
     @Inject(FIREBASE_MESSAGING) private readonly messaging: Messaging,
     private readonly users: UsersRepository,
     private readonly devices: DevicesRepository,
+    private readonly inbox: InboxService,
   ) {}
 
   async send(message: PushMessage): Promise<PushResult> {
     const user = await this.users.findById(String(message.userId));
-    if (
-      user === null ||
-      user.status !== 'active' ||
-      !user.settings.notifications[message.category]
-    ) {
+    if (user === null || user.status !== 'active') {
+      return { status: 'skipped_setting' };
+    }
+    const notificationId = await this.inbox.record(message);
+    if (!user.settings.notifications[message.category]) {
       return { status: 'skipped_setting' };
     }
 
-    const payload = buildPayload(message);
+    const payload = buildPayload(message, notificationId);
     const payloadBytes = Buffer.byteLength(JSON.stringify(payload), 'utf8');
     if (payloadBytes > MAX_PAYLOAD_BYTES) {
       throw new Error(`Push payload exceeds ${MAX_PAYLOAD_BYTES} bytes (${payloadBytes} bytes)`);
@@ -119,12 +124,13 @@ export class FcmPushSender implements PushSender {
   }
 }
 
-function buildPayload(message: PushMessage): MulticastPayload {
+function buildPayload(message: PushMessage, notificationId: string | null): MulticastPayload {
   const data: Record<string, string> = {
     ...(message.data ?? {}),
     eventId: message.eventId,
     type: message.type,
     route: message.route,
+    ...(notificationId !== null ? { notificationId } : {}),
   };
 
   return {

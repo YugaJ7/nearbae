@@ -12,6 +12,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import type { Model, QueryFilter } from 'mongoose';
 
 import { copy, PUSH_TITLE } from '../../notifications/copy.en';
+import type { NotificationType } from '../../notifications/notification.schema';
 import { PUSH_SENDER, type PushSender } from '../../notifications/push-sender';
 import { activeMembers } from '../access/group-access';
 import { GroupCloser } from '../close/group-closer';
@@ -309,7 +310,7 @@ export class GroupTimers implements OnModuleInit, OnModuleDestroy {
 
   private async sendPushToMembers(
     userIds: readonly Group['members'][number]['userId'][],
-    message: { type: string; route: string; body: string; tag: string },
+    message: { type: NotificationType; route: string; body: string; tag: string },
   ): Promise<void> {
     await Promise.allSettled(
       userIds.map((userId) =>

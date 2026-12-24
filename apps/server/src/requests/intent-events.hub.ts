@@ -8,6 +8,7 @@ import type { IntentEventsPort } from '../intents/intent-events.port';
 import type { Intent } from '../intents/intent.schema';
 import { NearbyVisibilityService } from '../nearby/visibility/nearby-visibility.service';
 import { copy, PUSH_TITLE } from '../notifications/copy.en';
+import type { NotificationType } from '../notifications/notification.schema';
 import { PUSH_SENDER, type PushSender } from '../notifications/push-sender';
 import { SocketConnectionRegistry } from '../realtime/auth/socket-connection-registry';
 import { NearbyFanout } from '../realtime/nearby-fanout';
@@ -83,7 +84,7 @@ export class IntentEventsHub implements IntentEventsPort {
 
   private async pushOwner(
     intent: Intent,
-    type: string,
+    type: NotificationType,
     body: string,
     eventId: string,
   ): Promise<void> {
@@ -119,21 +120,21 @@ export class IntentEventsHub implements IntentEventsPort {
     const cutoff = new Date(now.getTime() - NEARBY_PUSH_GAP_MS);
     for (const match of viewers) {
       const receiverId = match.viewerIntent.userId;
-      // Atomic claim of the receiver's 15-minute slot, so concurrent intents cannot double-push.
+      // Atomic claim of the receiver's 15-minute slot, so concurrent intents cannot double-push. The
+      // slot is used up even when no device gets the push: it also limits the inbox rows (ADR 0035).
       const claimed = await this.users
         .updateOne(
           {
             _id: receiverId,
             status: 'active',
             activeGroupId: null,
-            'settings.notifications.nearby_orders': true,
             $or: [{ lastNearbyPushAt: { $exists: false } }, { lastNearbyPushAt: { $lte: cutoff } }],
           },
           { $set: { lastNearbyPushAt: now } },
         )
         .exec();
       if (claimed.modifiedCount !== 1) continue;
-      const result = await this.push.send({
+      await this.push.send({
         userId: receiverId,
         category: 'nearby_orders',
         channelId: 'nearby_orders',
@@ -146,15 +147,6 @@ export class IntentEventsHub implements IntentEventsPort {
         tag: 'nearby_order',
         data: { v: '1', intentId: intent._id.toHexString() },
       });
-      // Nothing reached a device: give the slot back (the previous push was ≥ 15 min ago anyway).
-      if (result.status !== 'sent' || result.sent === 0) {
-        await this.users
-          .updateOne(
-            { _id: receiverId, lastNearbyPushAt: now },
-            { $unset: { lastNearbyPushAt: 1 } },
-          )
-          .exec();
-      }
     }
   }
 
