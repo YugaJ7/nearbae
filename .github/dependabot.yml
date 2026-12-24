@@ -20,6 +20,11 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Pinned to 6.0.3 (ADR 0004): the Nest CLI, ts-jest and typescript-eslint do not work with TypeScript 7.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: pub
     directory: /apps/mobile

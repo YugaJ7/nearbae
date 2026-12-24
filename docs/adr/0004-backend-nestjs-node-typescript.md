@@ -19,6 +19,8 @@
 
 ## Consequences
 - TS 7 is blocked until the swagger and ts-jest peers allow it. Re-evaluate quarterly.
+- Dependabot ignores TypeScript majors (2026-12-24): PR #19 had merged TS 7.1.2, which broke lint
+  (typescript-eslint) and `nest build`, so CI and the Render deploys failed. Remove the ignore when TS 7 is supported.
 - class-transformer has been unmaintained since 2021 but is still Nest's peer. Accepted.
 
 ## Alternatives considered

@@ -69,7 +69,7 @@ describe('PUT /v1/me/settings (e2e)', () => {
     await startSession(token).expect(201);
 
     const payload = makeSettings({ theme: 'light' });
-    const res = await putSettings(token, payload as unknown as Record<string, unknown>).expect(200);
+    const res = await putSettings(token, payload).expect(200);
     expect(res.body).toEqual(payload);
 
     const me = (await getMe(token).expect(200)).body as MeDto;
@@ -129,10 +129,7 @@ describe('PUT /v1/me/settings (e2e)', () => {
     await startSession(token).expect(201);
     identity.revoke(uid);
 
-    const res = await putSettings(
-      token,
-      makeSettings() as unknown as Record<string, unknown>,
-    ).expect(401);
+    const res = await putSettings(token, makeSettings()).expect(401);
     expect(res.body).toMatchObject({ error: { code: 'UNAUTHENTICATED' } });
     expect(identity.calls.at(-1)).toEqual({ token, checkRevoked: true });
   });
