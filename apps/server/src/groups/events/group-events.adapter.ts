@@ -6,6 +6,7 @@ import type { Model, Types } from 'mongoose';
 
 import type { NearbyAuthor } from '../../nearby/nearby.mapper';
 import { copy, PUSH_TITLE } from '../../notifications/copy.en';
+import type { NotificationType } from '../../notifications/notification.schema';
 import { PUSH_SENDER, type PushSender } from '../../notifications/push-sender';
 import { NearbyFanout } from '../../realtime/nearby-fanout';
 import { RealtimeEmitter } from '../../realtime/realtime-emitter';
@@ -53,7 +54,7 @@ const AUTHOR_PROJECTION = { name: 1, avatar: 1, stats: 1 } as const;
 
 interface OrderPushInput {
   readonly userId: Types.ObjectId;
-  readonly type: string;
+  readonly type: NotificationType;
   readonly route: string;
   readonly eventId: string;
   readonly body: string;
@@ -204,7 +205,7 @@ export class GroupEventsAdapter implements GroupEventsPort {
 
     const pushIfNotActor = async (
       recipientId: Types.ObjectId | null | undefined,
-      type: string,
+      type: NotificationType,
       body: string,
     ): Promise<void> => {
       if (recipientId == null) return;

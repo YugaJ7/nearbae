@@ -2152,4 +2152,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get group_share_total_invalid =>
       'Your total can\'t be more than ₹20,000';
+
+  @override
+  String home_notifications_semantic(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications, $count unread',
+      one: 'Notifications, 1 unread',
+      zero: 'Notifications',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profile_notifications_row => 'Notification settings';
+
+  @override
+  String get inbox_title => 'Notifications';
+
+  @override
+  String get inbox_subtitle => 'Requests, payments and order updates.';
+
+  @override
+  String get inbox_empty_title => 'No notifications yet';
+
+  @override
+  String get inbox_empty_body =>
+      'Requests, payments and order updates will show up here.';
+
+  @override
+  String get inbox_day_today => 'Today';
+
+  @override
+  String get inbox_day_yesterday => 'Yesterday';
+
+  @override
+  String get inbox_time_now => 'Just now';
+
+  @override
+  String inbox_time_minutes(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String get inbox_item_unread => 'Unread';
+
+  @override
+  String get notification_settings_title => 'Notifications';
+
+  @override
+  String get notification_settings_subtitle =>
+      'Choose which updates you want to receive.';
+
+  @override
+  String get notification_settings_note =>
+      'Updates you turn off still show in your notifications list.';
+
+  @override
+  String get inbox_load_more => 'Show more';
 }

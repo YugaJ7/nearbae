@@ -603,6 +603,10 @@ class _FakeRealtimeClient implements RealtimeClient {
   Stream<MessageCreatedEvent> get messageCreated => const Stream.empty();
 
   @override
+  Stream<NotificationCreatedEvent> get notificationCreated =>
+      const Stream.empty();
+
+  @override
   Stream<NearbyChangedEvent> get nearbyChanged => const Stream.empty();
 
   @override

@@ -77,6 +77,12 @@ List<WidgetbookComponent> atomComponents() => [
             onPressed: noop,
           ),
           NbIconButton(
+            icon: NbIcons.bell,
+            semanticLabel: 'Notifications, 1 unread',
+            hasDot: true,
+            onPressed: noop,
+          ),
+          NbIconButton(
             icon: NbIcons.send,
             semanticLabel: 'Send',
             onPressed: null,

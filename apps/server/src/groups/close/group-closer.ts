@@ -5,6 +5,11 @@ import { type ClientSession, type Connection, type QueryFilter, type Model, Type
 import { INTENT_MODEL, type Intent } from '../../intents/intent.schema';
 import { MESSAGE_MODEL, type Message } from '../../messages/message.schema';
 import { firstNameOf } from '../../nearby/nearby.mapper';
+import {
+  chatCollapseKey,
+  type InboxNotification,
+  NOTIFICATION_MODEL,
+} from '../../notifications/notification.schema';
 import { ORDER_HISTORY_MODEL, type OrderHistory } from '../../orders/order-history.schema';
 import {
   RATING_PROMPT_MODEL,
@@ -23,9 +28,10 @@ type MemberUser = Pick<User, '_id' | 'name' | 'avatar'>;
 /**
  * The close procedure (state-machines §3, ADR 0034 #1, #5, #6, ADR 0020, 0023). One transaction:
  * delete the group (guarded, so a second close is a no-op), free every member's `activeGroupId`,
- * end every intent linked to the group, delete its messages and requests. Only `completed` also
- * credits stats and fees, writes `orderHistory` and creates rating prompts. Events go out after
- * commit; callers never see a half-closed group.
+ * end every intent linked to the group, delete its messages, their inbox rows and its requests.
+ * Only `completed` also credits stats and fees, writes `orderHistory` and creates rating prompts.
+ * Events go out after commit; callers never see a half-closed group. Chat written while the
+ * transaction ran is invisible to it, so it is swept once more after the commit.
  */
 @Injectable()
 export class GroupCloser {
@@ -40,6 +46,7 @@ export class GroupCloser {
     @InjectModel(MESSAGE_MODEL) private readonly messages: Model<Message>,
     @InjectModel(ORDER_HISTORY_MODEL) private readonly history: Model<OrderHistory>,
     @InjectModel(RATING_PROMPT_MODEL) private readonly prompts: Model<RatingPrompt>,
+    @InjectModel(NOTIFICATION_MODEL) private readonly inbox: Model<InboxNotification>,
     @Inject(GROUP_EVENTS) private readonly events: GroupEventsPort,
     private readonly emitter: RealtimeEmitter,
   ) {}
@@ -63,7 +70,10 @@ export class GroupCloser {
     } finally {
       await session.endSession();
     }
-    if (result.closed !== null) await this.publish(result.closed);
+    if (result.closed !== null) {
+      await this.sweepLateChat(result.closed.group);
+      await this.publish(result.closed);
+    }
     return result.closed;
   }
 
@@ -84,7 +94,7 @@ export class GroupCloser {
       .updateMany({ activeGroupId: groupId }, { $set: { activeGroupId: null } }, { session })
       .exec();
     const endedIntents = await this.endIntents(groupId, reason, now, session);
-    await this.messages.deleteMany({ groupId }, { session }).exec();
+    await this.deleteChat(group, session);
     await this.requests.deleteMany({ groupId }, { session }).exec();
 
     const ratingPromptIds =
@@ -97,6 +107,38 @@ export class GroupCloser {
       ratingPromptIds,
       endedIntents,
     };
+  }
+
+  /** The group's messages and their inbox rows (ADR 0034 #1). */
+  private async deleteChat(
+    group: Pick<Group, '_id' | 'members'>,
+    session?: ClientSession,
+  ): Promise<void> {
+    const options = session === undefined ? {} : { session };
+    await this.messages.deleteMany({ groupId: group._id }, options).exec();
+    await this.inbox
+      .deleteMany(
+        {
+          userId: { $in: group.members.map((m) => m.userId) },
+          collapseKey: chatCollapseKey(group._id),
+        },
+        options,
+      )
+      .exec();
+  }
+
+  private async sweepLateChat(group: Pick<Group, '_id' | 'members'>): Promise<void> {
+    try {
+      await this.deleteChat(group);
+    } catch (error: unknown) {
+      this.logger.warn(
+        {
+          groupId: group._id.toHexString(),
+          err: error instanceof Error ? error.name : 'unknown',
+        },
+        'late chat clean-up failed',
+      );
+    }
   }
 
   /** Every live intent linked to the group ends (`matched` after an order, else `cancelled`). */

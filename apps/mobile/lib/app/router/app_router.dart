@@ -59,6 +59,8 @@ import 'package:nearbae/features/match/presentation/pages/match_page.dart';
 import 'package:nearbae/features/nearby/presentation/bloc/nearby_bloc.dart';
 import 'package:nearbae/features/nearby/presentation/pages/nearby_page.dart';
 import 'package:nearbae/features/nearby/presentation/widgets/nearby_results_view.dart';
+import 'package:nearbae/features/notifications/presentation/cubit/inbox_cubit.dart';
+import 'package:nearbae/features/notifications/presentation/pages/inbox_page.dart';
 import 'package:nearbae/features/onboarding/presentation/cubit/onboarding_status_cubit.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
@@ -77,6 +79,8 @@ import 'package:nearbae/features/requests/presentation/widgets/incoming_request_
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
+import 'package:nearbae/features/settings/presentation/cubit/notification_settings_cubit.dart';
+import 'package:nearbae/features/settings/presentation/pages/notification_settings_page.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Adapts a [Stream] into a [ChangeNotifier] for `GoRouter.refreshListenable`.
@@ -760,6 +764,28 @@ GoRouter createAppRouter({
             return cubit;
           },
           child: const OrderHistoryPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => BlocProvider<InboxCubit>(
+          create: (_) {
+            final cubit = getIt<InboxCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const InboxPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationSettings,
+        builder: (context, state) => BlocProvider<NotificationSettingsCubit>(
+          create: (_) {
+            final cubit = getIt<NotificationSettingsCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const NotificationSettingsPage(),
         ),
       ),
       GoRoute(

@@ -3627,6 +3627,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your total can\'t be more than ₹20,000'**
   String get group_share_total_invalid;
+
+  /// Screen reader label of the bell button on Home.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Notifications} =1{Notifications, 1 unread} other{Notifications, {count} unread}}'**
+  String home_notifications_semantic(int count);
+
+  /// Profile row that opens the notification settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification settings'**
+  String get profile_notifications_row;
+
+  /// Title of the notification inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get inbox_title;
+
+  /// Line under the inbox title.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests, payments and order updates.'**
+  String get inbox_subtitle;
+
+  /// Title when the inbox is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get inbox_empty_title;
+
+  /// Text when the inbox is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests, payments and order updates will show up here.'**
+  String get inbox_empty_body;
+
+  /// Heading above today's notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get inbox_day_today;
+
+  /// Heading above yesterday's notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get inbox_day_yesterday;
+
+  /// Age of a notification less than a minute old.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get inbox_time_now;
+
+  /// Age of a notification less than an hour old.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String inbox_time_minutes(int count);
+
+  /// Screen reader text for a notification that was not read before.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get inbox_item_unread;
+
+  /// Title of the notification settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notification_settings_title;
+
+  /// Line under the notification settings title.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which updates you want to receive.'**
+  String get notification_settings_subtitle;
+
+  /// Note under the notification switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates you turn off still show in your notifications list.'**
+  String get notification_settings_note;
+
+  /// Button that loads older notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get inbox_load_more;
 }
 
 class _AppLocalizationsDelegate

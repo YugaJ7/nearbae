@@ -62,6 +62,10 @@ class _FakeRealtimeClient implements RealtimeClient {
   Stream<MessageCreatedEvent> get messageCreated => const Stream.empty();
 
   @override
+  Stream<NotificationCreatedEvent> get notificationCreated =>
+      const Stream.empty();
+
+  @override
   Stream<SessionRevokedEvent> get sessionRevoked => _revokedController.stream;
 
   @override

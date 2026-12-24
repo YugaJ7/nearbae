@@ -757,6 +757,44 @@ void main() {
       await sub.cancel();
     });
 
+    test('parses and dedupes notification.created events', () async {
+      final events = <NotificationCreatedEvent>[];
+      final sub = client.notificationCreated.listen(events.add);
+
+      await client.connect();
+      final payload = <String, Object?>{
+        'eventId': '0193b7c2-0000-7000-8000-000000000008',
+        'v': 1,
+        'sentAt': '2026-12-20T21:40:11.000Z',
+        'data': <String, Object?>{
+          'notification': <String, Object?>{
+            'id': '6760000000000000000000b1',
+            'type': 'payment_sent',
+            'category': 'order_updates',
+            'title': 'Nearbae',
+            'body': 'Aman paid ₹58',
+            'data': <String, Object?>{'route': '/groups/g1'},
+            'readAt': null,
+            'createdAt': '2026-12-20T21:40:11.000Z',
+          },
+          'unreadCount': 3,
+        },
+      };
+
+      factory.socket.triggerEvent('notification.created', payload);
+      factory.socket.triggerEvent('notification.created', payload);
+      factory.socket.triggerEvent('notification.created', <String, Object?>{
+        'bad': true,
+      });
+      await pumpEventQueue();
+
+      expect(events, hasLength(1));
+      expect(events.single.data.unreadCount, 3);
+      expect(events.single.data.notification.data.route, '/groups/g1');
+
+      await sub.cancel();
+    });
+
     test('dispose cleans up socket and ignores further calls', () async {
       await client.connect();
       await client.dispose();

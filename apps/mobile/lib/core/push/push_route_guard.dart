@@ -3,7 +3,11 @@ import 'package:nearbae/app/router/app_routes.dart';
 /// Destination resolved from a notification tap payload.
 final class PushTapDestination {
   /// Creates a [PushTapDestination].
-  const new({required this.route, this.expiredIncomingRequest = false});
+  const new({
+    required this.route,
+    this.expiredIncomingRequest = false,
+    this.notificationId,
+  });
 
   /// Safe in-app GoRouter location.
   final String route;
@@ -11,6 +15,9 @@ final class PushTapDestination {
   /// Whether the tap was for a `request_incoming` notification whose
   /// `expiresAt` has already passed.
   final bool expiredIncomingRequest;
+
+  /// Inbox row of the tapped notification, to mark it read.
+  final String? notificationId;
 }
 
 /// Filters [rawRoute] against the push tap allow-list.
@@ -54,6 +61,8 @@ PushTapDestination resolvePushTapDestination(
   Map<String, Object?> data, {
   DateTime? now,
 }) {
+  final rawNotificationId = data['notificationId'];
+  final notificationId = rawNotificationId is String ? rawNotificationId : null;
   final type = data['type'];
   if (type == 'request_incoming') {
     final expiresAtRaw = data['expiresAt'];
@@ -62,9 +71,10 @@ PushTapDestination resolvePushTapDestination(
       if (expiresAt != null) {
         final current = (now ?? DateTime.now()).toUtc();
         if (!current.isBefore(expiresAt.toUtc())) {
-          return const PushTapDestination(
+          return PushTapDestination(
             route: AppRoutes.nearby,
             expiredIncomingRequest: true,
+            notificationId: notificationId,
           );
         }
       }
@@ -74,5 +84,6 @@ PushTapDestination resolvePushTapDestination(
   final rawRoute = data['route'];
   return PushTapDestination(
     route: guardPushRoute(rawRoute is String ? rawRoute : null),
+    notificationId: notificationId,
   );
 }

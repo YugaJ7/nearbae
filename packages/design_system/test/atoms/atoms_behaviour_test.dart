@@ -102,6 +102,56 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('screen readers can activate NbIconButton and NbToggle', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    var taps = 0;
+    bool? next;
+    await tester.pumpWidget(
+      nbTestApp(
+        Column(
+          children: [
+            NbIconButton(
+              icon: NbIcons.bell,
+              semanticLabel: 'Notifications',
+              onPressed: () => taps++,
+            ),
+            NbToggle(
+              value: false,
+              onChanged: (v) => next = v,
+              semanticLabel: 'Messages',
+            ),
+          ],
+        ),
+      ),
+    );
+    tester.semantics
+      ..tap(find.semantics.byLabel('Notifications'))
+      ..tap(find.semantics.byLabel('Messages'));
+    expect(taps, 1);
+    expect(next, isTrue);
+    handle.dispose();
+  });
+
+  testWidgets('NbIconButton shows the unread dot only when asked', (
+    tester,
+  ) async {
+    Widget bell({required bool hasDot}) => nbTestApp(
+      NbIconButton(
+        icon: NbIcons.bell,
+        semanticLabel: 'Notifications',
+        hasDot: hasDot,
+        onPressed: () {},
+      ),
+    );
+    await tester.pumpWidget(bell(hasDot: false));
+    expect(find.byType(NbUnreadDot), findsNothing);
+    await tester.pumpWidget(bell(hasDot: true));
+    expect(find.byType(NbUnreadDot), findsOneWidget);
+    expect(tester.getSize(find.byType(NbIconButton)), const Size(48, 48));
+  });
+
   testWidgets('NbChip reports selection and plays a selection haptic', (
     tester,
   ) async {

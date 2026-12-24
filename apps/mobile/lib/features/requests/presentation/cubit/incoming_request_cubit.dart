@@ -33,9 +33,12 @@ sealed class IncomingRequestState with _$IncomingRequestState {
     AppFailure? actionFailure,
   }) = IncomingRequestLoaded;
 
-  /// Request was accepted; navigate to `/match/{groupId}`.
-  const factory IncomingRequestState.accepted({required String groupId}) =
-      IncomingRequestAccepted;
+  /// Request was accepted. [isNew] is `false` when it already was on opening
+  /// (an old inbox row): open the group without replaying the match screen.
+  const factory IncomingRequestState.accepted({
+    required String groupId,
+    @Default(true) bool isNew,
+  }) = IncomingRequestAccepted;
 
   /// Request was declined by the user; return to `/nearby`.
   const factory IncomingRequestState.declined() = IncomingRequestDeclined;
@@ -85,14 +88,16 @@ final class IncomingRequestCubit extends Cubit<IncomingRequestState> {
     emit(const IncomingRequestState.loading());
 
     final result = await _repository.getRequest(requestId);
-    if (isClosed) return;
+    // A live update may have settled the request while it was loading.
+    if (isClosed || state is! IncomingRequestLoading) return;
 
     switch (result) {
       case Ok(:final value):
         _applyLoadedSnapshot(value);
       case Err(:final error):
+        // Old requests are deleted, also when their group closes.
         if (error case ApiFailure(
-          code: 'REQUEST_EXPIRED' || 'REQUEST_NOT_PENDING',
+          code: 'REQUEST_EXPIRED' || 'REQUEST_NOT_PENDING' || 'NOT_FOUND',
         )) {
           emit(const IncomingRequestState.expired());
         } else {
@@ -154,7 +159,9 @@ final class IncomingRequestCubit extends Cubit<IncomingRequestState> {
   void _applyLoadedSnapshot(JoinRequest request) {
     if (request.status == RequestStatus.accepted && request.groupId != null) {
       _stopTimer();
-      emit(IncomingRequestState.accepted(groupId: request.groupId!));
+      emit(
+        IncomingRequestState.accepted(groupId: request.groupId!, isNew: false),
+      );
       return;
     }
     if (request.status != RequestStatus.pending) {

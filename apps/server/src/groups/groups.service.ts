@@ -35,6 +35,11 @@ export class GroupsService {
     return group;
   }
 
+  /** Whether the group still exists: a closed group is deleted. */
+  async exists(groupId: Types.ObjectId): Promise<boolean> {
+    return (await this.groups.exists({ _id: groupId }).exec()) !== null;
+  }
+
   /**
    * Dev only (never mounted on Render): deletes the group, frees its members and ends every member's
    * recruiting intent so everyone can post again. Returns the removed group and the intents it

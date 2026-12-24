@@ -152,7 +152,7 @@ describe('IntentEventsHub', () => {
     );
   });
 
-  it('skips viewers with a live socket and claims only when the category is on', async () => {
+  it('skips viewers with a live socket and claims the slot whatever the category setting', async () => {
     const intent = makeIntent();
     const online = makeViewerMatch(false, 100);
     const offline = makeViewerMatch(false, 200);
@@ -172,13 +172,18 @@ describe('IntentEventsHub', () => {
         _id: offline.viewerIntent.userId,
         status: 'active',
         activeGroupId: null,
-        'settings.notifications.nearby_orders': true,
+      }),
+      expect.anything(),
+    );
+    expect(updateOne).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        'settings.notifications.nearby_orders': expect.anything() as unknown,
       }),
       expect.anything(),
     );
   });
 
-  it('gives the 15-minute slot back when the push reached no device', async () => {
+  it('keeps the 15-minute slot used when the push reached no device (it limits inbox rows too)', async () => {
     const intent = makeIntent();
     const viewer = makeViewerMatch(false, 100);
     const { hub, updateOne, push } = setup({ viewers: [viewer] });
@@ -186,11 +191,7 @@ describe('IntentEventsHub', () => {
 
     await hub.onIntentCreated(intent);
 
-    expect(updateOne).toHaveBeenCalledTimes(2);
-    expect(updateOne).toHaveBeenLastCalledWith(
-      expect.objectContaining({ _id: viewer.viewerIntent.userId }),
-      { $unset: { lastNearbyPushAt: 1 } },
-    );
+    expect(updateOne).toHaveBeenCalledTimes(1);
   });
 
   it('cancels pending requests on stopped and expired intents and pushes owner on expiring/expired', async () => {

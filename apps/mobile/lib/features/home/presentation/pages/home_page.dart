@@ -11,6 +11,7 @@ import 'package:nearbae/features/home/domain/home_greeting.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/live_intent_cubit.dart';
 import 'package:nearbae/features/intent/presentation/widgets/live_intent_strip_view.dart';
+import 'package:nearbae/features/notifications/presentation/cubit/unread_notifications_cubit.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
@@ -36,6 +37,9 @@ class HomePage extends StatelessWidget {
 
   /// Stable key for the "Open your group" button.
   static const Key openGroupKey = Key('home_open_group_cta');
+
+  /// Stable key for the bell that opens the notification inbox.
+  static const Key notificationsKey = Key('home_notifications_button');
 
   /// Stable key for the Home greeting title (long-press entry to dev menu).
   static const Key titleKey = Key('home_title');
@@ -85,6 +89,14 @@ class HomePage extends StatelessWidget {
     }
   }
 
+  int _watchUnreadCount(BuildContext context) {
+    try {
+      return context.watch<UnreadNotificationsCubit>().state;
+    } on ProviderNotFoundException {
+      return 0;
+    }
+  }
+
   void _openGroup(BuildContext context, String groupId) {
     final open = onOpenGroup;
     if (open != null) return open(groupId);
@@ -128,6 +140,7 @@ class HomePage extends StatelessWidget {
     final activeGroupId = sessionSummary.activeGroupId;
     final liveState = _watchLiveIntentState(context);
     final hasLiveIntent = liveState is LiveIntentActive;
+    final unreadCount = _watchUnreadCount(context);
 
     final firstName = greetingFirstName(
       sessionSummary.displayName,
@@ -144,16 +157,33 @@ class HomePage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: NbSpacing.xl),
-          Semantics(
-            header: true,
-            child: GestureDetector(
-              key: titleKey,
-              onLongPress: onOpenDevMenu,
-              child: Text(
-                greeting,
-                style: text.headingList.copyWith(color: colors.textPrimary),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: GestureDetector(
+                    key: titleKey,
+                    onLongPress: onOpenDevMenu,
+                    child: Text(
+                      greeting,
+                      style: text.headingList.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: NbSpacing.md),
+              NbIconButton(
+                key: notificationsKey,
+                icon: NbIcons.bell,
+                semanticLabel: l10n.home_notifications_semantic(unreadCount),
+                hasDot: unreadCount > 0,
+                onPressed: () =>
+                    unawaited(context.push(AppRoutes.notifications)),
+              ),
+            ],
           ),
           const SizedBox(height: NbSpacing.md),
           Semantics(

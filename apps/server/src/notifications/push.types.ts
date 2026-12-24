@@ -1,12 +1,13 @@
 import type { Types } from 'mongoose';
 
 import type { NotificationCategory } from '../users/user.constants';
+import type { NotificationType } from './notification.schema';
 
 /** Payload passed to {@link PushSender.send} to dispatch a push notification to one user. */
 export interface PushMessage {
   readonly userId: string | Types.ObjectId;
   readonly category: NotificationCategory;
-  readonly type: string;
+  readonly type: NotificationType;
   readonly route: string;
   readonly eventId: string;
   readonly title: string;

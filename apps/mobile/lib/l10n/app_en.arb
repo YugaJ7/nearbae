@@ -3051,5 +3051,77 @@
   "group_share_total_invalid": "Your total can't be more than ₹20,000",
   "@group_share_total_invalid": {
     "description": "Error when the item prices add up to more than the allowed share."
+  },
+  "home_notifications_semantic": "{count, plural, =0{Notifications} =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@home_notifications_semantic": {
+    "description": "Screen reader label of the bell button on Home.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "profile_notifications_row": "Notification settings",
+  "@profile_notifications_row": {
+    "description": "Profile row that opens the notification settings."
+  },
+  "inbox_title": "Notifications",
+  "@inbox_title": {
+    "description": "Title of the notification inbox."
+  },
+  "inbox_subtitle": "Requests, payments and order updates.",
+  "@inbox_subtitle": {
+    "description": "Line under the inbox title."
+  },
+  "inbox_empty_title": "No notifications yet",
+  "@inbox_empty_title": {
+    "description": "Title when the inbox is empty."
+  },
+  "inbox_empty_body": "Requests, payments and order updates will show up here.",
+  "@inbox_empty_body": {
+    "description": "Text when the inbox is empty."
+  },
+  "inbox_day_today": "Today",
+  "@inbox_day_today": {
+    "description": "Heading above today's notifications."
+  },
+  "inbox_day_yesterday": "Yesterday",
+  "@inbox_day_yesterday": {
+    "description": "Heading above yesterday's notifications."
+  },
+  "inbox_time_now": "Just now",
+  "@inbox_time_now": {
+    "description": "Age of a notification less than a minute old."
+  },
+  "inbox_time_minutes": "{count} min ago",
+  "@inbox_time_minutes": {
+    "description": "Age of a notification less than an hour old.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "inbox_item_unread": "Unread",
+  "@inbox_item_unread": {
+    "description": "Screen reader text for a notification that was not read before."
+  },
+  "notification_settings_title": "Notifications",
+  "@notification_settings_title": {
+    "description": "Title of the notification settings screen."
+  },
+  "notification_settings_subtitle": "Choose which updates you want to receive.",
+  "@notification_settings_subtitle": {
+    "description": "Line under the notification settings title."
+  },
+  "notification_settings_note": "Updates you turn off still show in your notifications list.",
+  "@notification_settings_note": {
+    "description": "Note under the notification switches."
+  },
+  "inbox_load_more": "Show more",
+  "@inbox_load_more": {
+    "description": "Button that loads older notifications."
   }
 }

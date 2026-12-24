@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import { AppException } from '../common/errors/app-exception';
 import type { GroupsService } from '../groups/groups.service';
 import { groupFixture, memberFixture } from '../groups/testing/group.fixtures';
+import type { InboxService } from '../notifications/inbox.service';
 import type { PushSender } from '../notifications/push-sender';
 import type { RealtimeEmitter } from '../realtime/realtime-emitter';
 import type { User } from '../users/user.schema';
@@ -38,6 +39,8 @@ describe('MessagesService', () => {
   const groupId = new Types.ObjectId();
   const sender = { _id: senderId, name: 'Asha Sharma' } as unknown as User;
   const now = new Date('2026-12-08T21:40:00.000Z');
+  const deleteChatRows = jest.fn().mockResolvedValue(undefined);
+  const inbox = { deleteChatRows } as unknown as InboxService;
 
   const group = groupFixture({
     _id: groupId,
@@ -65,7 +68,10 @@ describe('MessagesService', () => {
   }
 
   function memberGroups(): GroupsService {
-    return { getForMember: jest.fn().mockResolvedValue(group) } as unknown as GroupsService;
+    return {
+      getForMember: jest.fn().mockResolvedValue(group),
+      exists: jest.fn().mockResolvedValue(true),
+    } as unknown as GroupsService;
   }
 
   /** The limiter has no free slot left for `userId` unless one was released. */
@@ -92,7 +98,14 @@ describe('MessagesService', () => {
     const emitter = { emitToGroup: jest.fn(), isOnline: jest.fn() } as unknown as RealtimeEmitter;
     const push = { send: jest.fn() } as unknown as PushSender;
 
-    const service = new MessagesService(model as never, memberGroups(), rateLimiter, emitter, push);
+    const service = new MessagesService(
+      model as never,
+      memberGroups(),
+      rateLimiter,
+      emitter,
+      push,
+      inbox,
+    );
     const page = await service.list(sender, groupId, undefined, 2);
 
     expect(model.limit).toHaveBeenCalledWith(3);
@@ -108,7 +121,10 @@ describe('MessagesService', () => {
         textMessage({ _id: msgId, clientMessageId: 'cid-unique-1234', body: 'A'.repeat(120) }),
       );
     const getForMember = jest.fn().mockResolvedValue(group);
-    const groupsService = { getForMember } as unknown as GroupsService;
+    const groupsService = {
+      getForMember,
+      exists: jest.fn().mockResolvedValue(true),
+    } as unknown as GroupsService;
     const emitToGroup = jest.fn().mockReturnValue('evt-123');
     const isOnline = jest
       .fn()
@@ -123,6 +139,7 @@ describe('MessagesService', () => {
       rateLimiter,
       emitter,
       push,
+      inbox,
     );
     const result = await service.send(sender, groupId, 'cid-unique-1234', 'A'.repeat(120));
 
@@ -151,6 +168,38 @@ describe('MessagesService', () => {
     expect(pushCall.body.startsWith('Asha: ')).toBe(true);
   });
 
+  it.each([
+    { exists: true, deletions: 0 },
+    { exists: false, deletions: 1 },
+  ])(
+    'removes late chat inbox rows only when the group closed meanwhile (exists: $exists)',
+    async ({ exists, deletions }) => {
+      deleteChatRows.mockClear();
+      const service = new MessagesService(
+        {
+          create: jest.fn().mockResolvedValue(textMessage()),
+          findOne: findOneReturning(null),
+        } as never,
+        {
+          getForMember: jest.fn().mockResolvedValue(group),
+          exists: jest.fn().mockResolvedValue(exists),
+        } as unknown as GroupsService,
+        rateLimiter,
+        {
+          emitToGroup: jest.fn().mockReturnValue('evt-1'),
+          isOnline: (uid: string) => uid === onlinePeerId.toHexString(),
+        } as unknown as RealtimeEmitter,
+        { send: jest.fn().mockResolvedValue({ status: 'skipped_setting' }) },
+        inbox,
+      );
+
+      await service.send(sender, groupId, 'cid-late-1234', 'Hello');
+
+      expect(deleteChatRows).toHaveBeenCalledTimes(deletions);
+      if (deletions > 0) expect(deleteChatRows).toHaveBeenCalledWith(groupId, [offlinePeerId]);
+    },
+  );
+
   it('answers an idempotent retry with the stored message before the rate limit', async () => {
     const existing = textMessage();
     const create = jest.fn();
@@ -164,6 +213,7 @@ describe('MessagesService', () => {
       rateLimiter,
       { emitToGroup, isOnline: jest.fn() } as unknown as RealtimeEmitter,
       { send: sendPush },
+      inbox,
     );
     const result = await service.send(sender, groupId, 'cid-dup-1234', 'Hello');
 
@@ -185,6 +235,7 @@ describe('MessagesService', () => {
       rateLimiter,
       { emitToGroup: jest.fn(), isOnline: jest.fn() } as unknown as RealtimeEmitter,
       { send: jest.fn() },
+      inbox,
     );
 
     const err = await service.send(sender, groupId, 'cid-dup-1234', 'Hi').catch((e: unknown) => e);
@@ -208,6 +259,7 @@ describe('MessagesService', () => {
       rateLimiter,
       { emitToGroup, isOnline: jest.fn() } as unknown as RealtimeEmitter,
       { send: sendPush },
+      inbox,
     );
     const result = await service.send(sender, groupId, 'cid-dup-1234', 'Hello');
 
@@ -237,6 +289,7 @@ describe('MessagesService', () => {
       rateLimiter,
       { emitToGroup, isOnline: jest.fn() } as unknown as RealtimeEmitter,
       { send: sendPush },
+      inbox,
     );
 
     await expect(service.send(sender, groupId, 'cid-race-1234', 'Hi')).rejects.toBe(gone);
@@ -265,6 +318,7 @@ describe('MessagesService', () => {
       rateLimiter,
       { emitToGroup: jest.fn(), isOnline: jest.fn() } as unknown as RealtimeEmitter,
       { send: jest.fn() },
+      inbox,
     );
 
     await expect(service.send(sender, groupId, 'cid-race-5678', 'secret plans')).rejects.toBe(gone);
@@ -290,6 +344,7 @@ describe('MessagesService', () => {
       rateLimiter,
       emitter,
       push,
+      inbox,
     );
     await expect(service.send(sender, groupId, 'cid-pushfail-1', 'Hi')).resolves.toMatchObject({
       created: true,
@@ -307,6 +362,7 @@ describe('MessagesService', () => {
       rateLimiter,
       {} as RealtimeEmitter,
       {} as PushSender,
+      inbox,
     );
 
     await expect(service.send(sender, groupId, 'cid-closed-1', 'Hi')).rejects.toBeInstanceOf(
