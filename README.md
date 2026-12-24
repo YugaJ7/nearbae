@@ -92,7 +92,7 @@ Releases are made by hand from GitHub (ADR 0027):
 
 The workflow builds the signed APK, then creates tag `v0.1.0` and a GitHub Release with the APK attached and notes from the merged PRs. `0.x` versions are marked **Pre-release**; `1.0.0` and later are **Latest** (stable).
 
-**When:** no releases during Phases 1–6 (Phase 7 moved to v2, ADR 0035). `0.1.0` when Phase 8 is done (the whole flow works with notifications), `0.2.0` after Phase 9, `0.3.0`, `0.4.0`, … for each closed-test build in Phase 10, `0.x.1` for fixes in between, and `1.0.0` when the app is live on Play. `/phase-report` reminds you when a release is due.
+**When:** no releases until all phases are built (Phase 7 moved to v2, ADR 0035). `0.1.0` is the first closed-test build in Phase 10, then `0.2.0`, `0.3.0`, … for each later one, `0.x.1` for fixes in between, and `1.0.0` when the app is live on Play. `/phase-report` reminds you when a release is due.
 
 ## Live
 
