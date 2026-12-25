@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -14,9 +15,11 @@ import 'package:nearbae/features/group/domain/group.dart';
 import 'package:nearbae/features/group/domain/group_change.dart';
 import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart';
 import 'package:nearbae/features/group/presentation/chat/chat_bloc.dart';
+import 'package:nearbae/features/safety/domain/safety_repository.dart';
 import 'package:nearbae/l10n/gen/app_localizations_en.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
+import '../../../safety/fake_safety_repository.dart';
 import '../../group_fixtures.dart';
 import 'group_page_harness.dart';
 
@@ -759,6 +762,43 @@ void main() {
     final state = harness.groupBloc.state;
     expect(state, isA<GroupReady>());
     expect((state as GroupReady).transientMessage, isNull);
+  });
+
+  testWidgets('the menu reports a chosen member with the group', (
+    tester,
+  ) async {
+    final safety = FakeSafetyRepository();
+    getIt.registerSingleton<SafetyRepository>(safety);
+    addTearDown(() => getIt.unregister<SafetyRepository>());
+    await _pump(
+      tester,
+      userId: hostId,
+      initial: Ok(
+        groupFixture(
+          status: GroupStatus.ordered,
+          members: [
+            hostFixture(),
+            memberFixture(payment: MemberPaymentStatus.confirmed),
+            memberFixture(
+              userId: joiner2Id,
+              firstName: 'Kunal',
+              payment: MemberPaymentStatus.confirmed,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.bySemanticsLabel('More group options'));
+    await _settle(tester);
+    await _tapText(tester, 'Report or block');
+    await _tapText(tester, 'Kunal');
+    await _tapText(tester, 'Spam');
+    await _tapText(tester, 'Send report');
+
+    expect(safety.reports.single.userId, joiner2Id);
+    expect(safety.reports.single.groupId, _groupId);
+    expect(find.text('Report sent'), findsOneWidget);
   });
 
   group('no overflow at 360 wide with 1.3x text', () {

@@ -9,6 +9,7 @@ import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/requests/domain/join_request.dart';
 import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
 import 'package:nearbae/features/requests/presentation/request_failure_message.dart';
+import 'package:nearbae/features/safety/presentation/widgets/report_sheet.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Screen displaying an incoming 60-second join request with Accept/Decline.
@@ -36,16 +37,54 @@ class IncomingRequestPage extends StatelessWidget {
   }
 }
 
-class _IncomingRequestView extends StatelessWidget {
+class _IncomingRequestView extends StatefulWidget {
   const new({required this.requestId});
 
   final String requestId;
+
+  @override
+  State<_IncomingRequestView> createState() => _IncomingRequestViewState();
+}
+
+class _IncomingRequestViewState extends State<_IncomingRequestView> {
+  /// The report sheet is open. A request that ends meanwhile must not close it:
+  /// this page leaves once the sheet is gone.
+  bool _isReporting = false;
 
   void _goNearby(BuildContext context) {
     if (context.canPop()) {
       context.pop();
     } else {
       context.go(AppRoutes.nearby);
+    }
+  }
+
+  Future<void> _reportSender(BuildContext context, RequestUser sender) async {
+    final cubit = context.read<IncomingRequestCubit>();
+    _isReporting = true;
+    final blocked = await showReportSheet(
+      context,
+      target: (userId: sender.id, name: sender.name),
+    );
+    _isReporting = false;
+    if (!context.mounted) return;
+    if (blocked) {
+      _goNearby(context);
+    } else {
+      _leaveIfEnded(context, cubit.state);
+    }
+  }
+
+  void _leaveIfEnded(BuildContext context, IncomingRequestState state) {
+    if (_isReporting) return;
+    switch (state) {
+      case IncomingRequestDeclined():
+        _goNearby(context);
+      case IncomingRequestExpired():
+        NbSnackBar.show(context, context.l10n.requests_incoming_expired_toast);
+        _goNearby(context);
+      default:
+        break;
     }
   }
 
@@ -62,11 +101,8 @@ class _IncomingRequestView extends StatelessWidget {
             context.go('/match/${Uri.encodeComponent(groupId)}');
           case IncomingRequestAccepted(:final groupId):
             context.go('/groups/${Uri.encodeComponent(groupId)}');
-          case IncomingRequestDeclined():
-            _goNearby(context);
-          case IncomingRequestExpired():
-            NbSnackBar.show(context, l10n.requests_incoming_expired_toast);
-            _goNearby(context);
+          case IncomingRequestDeclined() || IncomingRequestExpired():
+            _leaveIfEnded(context, state);
           case IncomingRequestLoaded(:final actionFailure)
               when actionFailure != null:
             NbSnackBar.show(
@@ -98,6 +134,15 @@ class _IncomingRequestView extends StatelessWidget {
                   ),
                 ),
               ),
+              if (state case IncomingRequestLoaded(:final request)) ...[
+                const SizedBox(width: NbSpacing.sm),
+                NbIconButton(
+                  icon: NbIcons.more,
+                  semanticLabel: l10n.report_person_semantic(request.from.name),
+                  onPressed: () =>
+                      unawaited(_reportSender(context, request.from)),
+                ),
+              ],
             ],
           ),
           body: switch (state) {
@@ -126,7 +171,7 @@ class _IncomingRequestView extends StatelessWidget {
               body: requestFailureMessage(l10n, failure),
               primaryLabel: l10n.common_retry,
               onPrimary: () =>
-                  context.read<IncomingRequestCubit>().load(requestId),
+                  context.read<IncomingRequestCubit>().load(widget.requestId),
             ),
             IncomingRequestAccepted() || IncomingRequestDeclined() =>
               const Center(child: CircularProgressIndicator()),

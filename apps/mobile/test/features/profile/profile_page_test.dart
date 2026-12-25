@@ -96,6 +96,10 @@ void main() {
       email: 'aman@example.com',
       displayName: 'Aman Kumar',
       verified: true,
+      feesSavedInr: 240,
+      ordersPooled: 8,
+      ratingUp: 3,
+      ratingDown: 1,
     );
     when(() => authRepo.currentAccount).thenReturn(account);
     when(() => sessionRepo.startSession()).thenAnswer(
@@ -117,11 +121,14 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
-    expect(find.text('Profile'), findsOneWidget);
-    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Your profile'), findsOneWidget);
+    expect(find.text('ACCOUNT'), findsOneWidget);
     expect(find.text('Aman Kumar'), findsOneWidget);
     expect(find.text('aman@example.com'), findsOneWidget);
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('APPEARANCE'), findsOneWidget);
+    expect(find.text('₹240'), findsOneWidget);
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
     expect(find.text('System'), findsOneWidget);
     expect(find.text('Light'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
@@ -154,6 +161,7 @@ void main() {
     await tester.pumpWidget(buildSubject());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(ProfilePage.logoutKey));
     await tester.tap(find.byKey(ProfilePage.logoutKey));
     await tester.pumpAndSettle();
 
@@ -161,6 +169,7 @@ void main() {
     await tester.pumpAndSettle();
     verifyNever(() => authRepo.signOut());
 
+    await tester.ensureVisible(find.byKey(ProfilePage.logoutKey));
     await tester.tap(find.byKey(ProfilePage.logoutKey));
     await tester.pumpAndSettle();
 

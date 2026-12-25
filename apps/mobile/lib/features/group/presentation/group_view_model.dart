@@ -174,7 +174,17 @@ List<GroupMember> paymentsAwaitingHost(Group group, String meId) {
 }
 
 /// Entries of the group overflow menu.
-enum GroupMenuAction { findMore, leave, close }
+enum GroupMenuAction { findMore, report, leave, close }
+
+/// Everyone else who is or was in [group], once each: someone who left may be
+/// exactly the person to report.
+List<GroupMember> reportableMembers(Group group, String meId) {
+  final seen = <String>{meId};
+  return [
+    for (final member in group.members)
+      if (seen.add(member.userId)) member,
+  ];
+}
 
 /// Menu entries available to [me] in [group].
 List<GroupMenuAction> menuActionsFor(Group group, GroupMember? me) {
@@ -185,6 +195,7 @@ List<GroupMenuAction> menuActionsFor(Group group, GroupMember? me) {
       group.activeMembers.length < maxGroupMembers;
   return [
     if (canGrow) GroupMenuAction.findMore,
+    if (reportableMembers(group, me.userId).isNotEmpty) GroupMenuAction.report,
     if (group.status != GroupStatus.ordered) GroupMenuAction.leave,
     if (group.status == GroupStatus.hostNeeded) GroupMenuAction.close,
   ];

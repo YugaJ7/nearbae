@@ -1,21 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/app/theme/theme_cubit.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
+import 'package:nearbae/features/profile/presentation/avatar_colors.dart';
+import 'package:nearbae/features/session/domain/session_user.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
-/// Profile tab: account summary, order history, notification settings, theme
-/// appearance switcher, and log out.
+/// Profile tab: who the user is, their savings, and every settings screen.
 class ProfilePage extends StatelessWidget {
   /// Creates a [ProfilePage].
   const new({super.key});
 
-  /// Stable key for the Log out button.
+  /// Stable key for the Log out row.
   static const Key logoutKey = Key('profile_logout_button');
 
   Future<void> _confirmSignOut(BuildContext context) async {
@@ -38,111 +42,226 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.nbColors;
-    final text = context.nbText;
-    final currentMode = context.select<ThemeCubit, ThemeMode>(
-      (cubit) => cubit.state,
+    final user = context.select<SessionBloc, SessionUser?>(
+      (bloc) => switch (bloc.state) {
+        SessionReady(:final user) => user,
+        _ => null,
+      },
     );
-    final user = context.select<SessionBloc, ({String? name, String? email})>((
-      bloc,
-    ) {
-      final state = bloc.state;
-      if (state is! SessionReady) return (name: null, email: null);
-      return (name: state.user.displayName, email: state.user.email);
-    });
-
-    final options = <(ThemeMode, String)>[
-      (ThemeMode.system, l10n.settings_theme_system),
-      (ThemeMode.light, l10n.settings_theme_light),
-      (ThemeMode.dark, l10n.settings_theme_dark),
-    ];
-
-    final displayName = user.name?.trim();
-    final email = user.email?.trim();
+    void open(String route) => unawaited(context.push(route));
 
     return ScreenScaffold(
       header: Semantics(
         header: true,
         child: Text(
           l10n.profile_title,
-          style: text.displayScreen.copyWith(color: colors.textPrimary),
+          style: context.nbText.displayScreen.copyWith(
+            color: context.nbColors.textPrimary,
+          ),
         ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.profile_account_label,
-            style: text.labelDefault.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: NbSpacing.sm),
-          Container(
-            padding: const EdgeInsets.all(NbSpacing.lg),
-            decoration: BoxDecoration(
-              color: colors.bgSurface,
-              borderRadius: NbRadius.all(NbRadius.md),
-              border: Border.all(color: colors.borderDefault),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (displayName != null && displayName.isNotEmpty) ...[
-                  Text(
-                    displayName,
-                    style: text.bodyStrong.copyWith(color: colors.textPrimary),
-                  ),
-                  if (email != null && email.isNotEmpty)
-                    const SizedBox(height: NbSpacing.xs),
-                ],
-                if (email != null && email.isNotEmpty)
-                  Text(
-                    email,
-                    style: text.bodyDefault.copyWith(color: colors.textMuted),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: NbSpacing.sm),
-          SettingsRow(
-            icon: NbIcons.history,
-            title: l10n.orders_title,
-            onTap: () => context.push(AppRoutes.orders),
-          ),
+          if (user != null) ...[
+            _Identity(user: user),
+            const SizedBox(height: NbSpacing.lg),
+            const NbDivider(),
+            const SizedBox(height: NbSpacing.lg),
+            _Stats(user: user),
+            const SizedBox(height: NbSpacing.lg),
+            const NbDivider(),
+            const SizedBox(height: NbSpacing.lg),
+          ],
+          _SectionLabel(l10n.profile_section_preferences),
           SettingsRow(
             icon: NbIcons.bell,
             title: l10n.profile_notifications_row,
-            showDivider: false,
-            onTap: () => context.push(AppRoutes.notificationSettings),
+            subtitle: l10n.profile_notifications_row_subtitle,
+            onTap: () => open(AppRoutes.notificationSettings),
           ),
-          const SizedBox(height: NbSpacing.sectionGap),
-          Text(
-            l10n.profile_appearance_label,
-            style: text.labelDefault.copyWith(color: colors.textSecondary),
+          SettingsRow(
+            icon: NbIcons.shieldCheck,
+            title: l10n.blocked_title,
+            subtitle: l10n.profile_blocked_row_subtitle,
+            onTap: () => open(AppRoutes.blockedUsers),
           ),
+          const SizedBox(height: NbSpacing.lg),
+          _SectionLabel(l10n.profile_appearance_label),
           const SizedBox(height: NbSpacing.sm),
-          Wrap(
-            spacing: NbSpacing.sm,
-            runSpacing: NbSpacing.sm,
-            children: [
-              for (final (mode, label) in options)
-                NbChip(
-                  label: label,
-                  isSelected: currentMode == mode,
-                  onSelected: () => context.read<ThemeCubit>().setMode(mode),
-                ),
-            ],
+          const _ThemeChips(),
+          const SizedBox(height: NbSpacing.sectionGap),
+          _SectionLabel(l10n.profile_section_about),
+          SettingsRow(
+            icon: NbIcons.circleQuestionMark,
+            title: l10n.help_title,
+            subtitle: l10n.profile_help_row_subtitle,
+            onTap: () => open(AppRoutes.help),
+          ),
+          SettingsRow(
+            icon: NbIcons.fileText,
+            title: l10n.legal_terms_title,
+            onTap: () => open(AppRoutes.legalTerms),
+          ),
+          SettingsRow(
+            icon: NbIcons.lock,
+            title: l10n.legal_privacy_title,
+            onTap: () => open(AppRoutes.legalPrivacy),
+          ),
+          SettingsRow(
+            icon: NbIcons.code,
+            title: l10n.open_source_title,
+            subtitle: l10n.profile_open_source_row_subtitle,
+            onTap: () => open(AppRoutes.openSource),
           ),
           const SizedBox(height: NbSpacing.sectionGap),
-          NbButton(
+          _SectionLabel(l10n.profile_account_label),
+          SettingsRow(
+            icon: NbIcons.squarePen,
+            title: l10n.profile_edit_title,
+            subtitle: l10n.profile_edit_row_subtitle,
+            onTap: () => open(AppRoutes.profileEdit),
+          ),
+          SettingsRow(
+            icon: NbIcons.history,
+            title: l10n.orders_title,
+            subtitle: l10n.profile_orders_row_subtitle,
+            onTap: () => open(AppRoutes.orders),
+          ),
+          SettingsRow(
             key: logoutKey,
-            label: l10n.profile_logout,
-            variant: NbButtonVariant.secondary,
-            leadingIcon: NbIcons.logOut,
+            icon: NbIcons.logOut,
+            title: l10n.profile_logout,
+            subtitle: l10n.profile_logout_row_subtitle,
+            onTap: () => unawaited(_confirmSignOut(context)),
+          ),
+          SettingsRow(
+            icon: NbIcons.trash2,
+            title: l10n.profile_delete_row,
+            subtitle: l10n.profile_delete_row_subtitle,
             isDestructive: true,
-            onPressed: () => _confirmSignOut(context),
+            showDivider: false,
+            onTap: () => open(AppRoutes.deleteAccount),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const new(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text.toUpperCase(),
+      style: context.nbText.monoOverline.copyWith(
+        color: context.nbColors.textSecondary,
+      ),
+    ),
+  );
+}
+
+class _Identity extends StatelessWidget {
+  const new({required this.user});
+
+  final SessionUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nbColors;
+    final t = context.nbText;
+    final name = user.displayName?.trim() ?? '';
+    final colors = user.avatarColor?.toNbColor().resolve(context);
+    return Row(
+      children: [
+        ExcludeSemantics(
+          child: NbAvatar(
+            name: name.isEmpty ? user.email : name,
+            shape: NbAvatarShape.rounded,
+            fillColor: colors?.fill,
+            foregroundColor: colors?.foreground,
+          ),
+        ),
+        const SizedBox(width: NbSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (name.isNotEmpty)
+                Text(name, style: t.headingList.copyWith(color: c.textPrimary)),
+              Text(
+                user.email,
+                style: t.captionDefault.copyWith(color: c.textMuted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Stats extends StatelessWidget {
+  const new({required this.user});
+
+  final SessionUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final positive = user.positivePercent;
+    return NbStatRow(
+      stats: [
+        NbStat(
+          value: formatAmountInr(l10n, user.feesSavedInr),
+          label: l10n.profile_stat_saved,
+          tone: NbStatTone.savings,
+        ),
+        NbStat(value: '${user.ordersPooled}', label: l10n.profile_stat_orders),
+        if (positive == null)
+          NbStat(
+            value: l10n.profile_stat_no_ratings_value,
+            label: l10n.profile_stat_positive,
+            semanticLabel: l10n.profile_stat_no_ratings_semantic,
+          )
+        else
+          NbStat(
+            value: l10n.profile_stat_positive_value(positive),
+            label: l10n.profile_stat_positive,
+            tone: NbStatTone.positive,
+          ),
+      ],
+    );
+  }
+}
+
+class _ThemeChips extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final currentMode = context.watch<ThemeCubit>().state;
+    return Wrap(
+      spacing: NbSpacing.sm,
+      runSpacing: NbSpacing.sm,
+      children: [
+        for (final (mode, label) in [
+          (ThemeMode.system, l10n.settings_theme_system),
+          (ThemeMode.light, l10n.settings_theme_light),
+          (ThemeMode.dark, l10n.settings_theme_dark),
+        ])
+          NbChip(
+            label: label,
+            isSelected: currentMode == mode,
+            onSelected: () => context.read<ThemeCubit>().setMode(mode),
+          ),
+      ],
     );
   }
 }

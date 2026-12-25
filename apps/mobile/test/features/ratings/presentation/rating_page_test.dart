@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -10,7 +11,10 @@ import 'package:nearbae/features/ratings/domain/rating_prompt.dart';
 import 'package:nearbae/features/ratings/domain/ratings_repository.dart';
 import 'package:nearbae/features/ratings/presentation/cubit/rating_cubit.dart';
 import 'package:nearbae/features/ratings/presentation/pages/rating_page.dart';
+import 'package:nearbae/features/safety/domain/safety_repository.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
+
+import '../../safety/fake_safety_repository.dart';
 
 class _MockRatingsRepository extends Mock implements RatingsRepository;
 
@@ -159,6 +163,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    expect(find.text('Rate your order'), findsOneWidget);
+  });
+
+  testWidgets('blocks a person without leaving the ratings', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final safety = FakeSafetyRepository();
+    getIt.registerSingleton<SafetyRepository>(safety);
+    addTearDown(() => getIt.unregister<SafetyRepository>());
+    when(() => repo.listPrompts())
+        .thenAnswer((_) async => Ok([_samplePrompt()]));
+    final cubit = RatingCubit(repo);
+    addTearDown(cubit.close);
+    await cubit.load('prompt-1');
+    await tester.pumpWidget(wrapWithRouter(cubit));
+    await tester.pumpAndSettle();
+
+    final report = find.bySemanticsLabel('Report or block Aman');
+    await tester.ensureVisible(report);
+    await tester.tap(report);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Block Aman'));
+    await tester.pumpAndSettle();
+
+    expect(safety.blockCalls, ['u-2']);
     expect(find.text('Rate your order'), findsOneWidget);
   });
 

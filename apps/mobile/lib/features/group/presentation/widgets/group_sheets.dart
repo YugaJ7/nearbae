@@ -262,14 +262,19 @@ Future<GroupMenuAction?> showGroupMenuSheet(
               child: NbButton(
                 label: switch (action) {
                   GroupMenuAction.findMore => l10n.group_find_more,
+                  GroupMenuAction.report => l10n.report_title,
                   GroupMenuAction.leave => l10n.group_leave,
                   GroupMenuAction.close => l10n.group_close,
                 },
                 variant: NbButtonVariant.secondary,
-                leadingIcon: action == GroupMenuAction.findMore
-                    ? NbIcons.users
-                    : null,
-                isDestructive: action != GroupMenuAction.findMore,
+                leadingIcon: switch (action) {
+                  GroupMenuAction.findMore => NbIcons.users,
+                  GroupMenuAction.report => NbIcons.shieldCheck,
+                  GroupMenuAction.leave || GroupMenuAction.close => null,
+                },
+                isDestructive:
+                    action == GroupMenuAction.leave ||
+                    action == GroupMenuAction.close,
                 onPressed: () => Navigator.of(sheetContext).pop(action),
               ),
             ),

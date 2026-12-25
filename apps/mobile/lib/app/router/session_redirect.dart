@@ -28,6 +28,14 @@ const Set<String> _circleRoutes = {
   AppRoutes.circlesVerify,
 };
 
+/// Routes a suspended user can still open.
+const Set<String> _suspendedRoutes = {
+  AppRoutes.accountSuspended,
+  AppRoutes.deleteAccount,
+  AppRoutes.legalTerms,
+  AppRoutes.legalPrivacy,
+};
+
 bool _isCircleRoute(String location) {
   if (_circleRoutes.contains(location)) return true;
   if (!location.startsWith('/circles/') || !location.endsWith('/invite')) {
@@ -39,8 +47,8 @@ bool _isCircleRoute(String location) {
 
 /// Pure redirect function mapping the current [location], [session],
 /// [onboardingSeen], [circlesEnabled], [circleSkipped], [hasLocation],
-/// [locationSkipped], [pendingInviteCode], and [pushPermissionPrompted] to the
-/// target route, or `null` to stay put.
+/// [locationSkipped], [pendingInviteCode], [pushPermissionPrompted], and
+/// [updateRequired] to the target route, or `null` to stay put.
 String? resolveOnboardingRedirect({
   required String location,
   required SessionState session,
@@ -51,9 +59,18 @@ String? resolveOnboardingRedirect({
   bool locationSkipped = false,
   String? pendingInviteCode,
   bool pushPermissionPrompted = true,
+  bool updateRequired = false,
 }) {
+  // Wins over everything: no other screen can load data any more.
+  if (updateRequired) {
+    return location == AppRoutes.updateRequired
+        ? null
+        : AppRoutes.updateRequired;
+  }
   return switch (session) {
     SessionUnknown() => location == AppRoutes.splash ? null : AppRoutes.splash,
+    SessionFailed(isSuspended: true) =>
+      _suspendedRoutes.contains(location) ? null : AppRoutes.accountSuspended,
     SessionSignedOut() || SessionFailed() || SessionStarting() =>
       _publicRoutes.contains(location) ? null : AppRoutes.signIn,
     SessionReady(:final user, :final onboarding) => _readyRedirect(
@@ -125,6 +142,8 @@ String? _readyRedirect({
       location == AppRoutes.legalAccept ||
       location == AppRoutes.profileSetup ||
       location == AppRoutes.pushPermission ||
+      location == AppRoutes.accountSuspended ||
+      location == AppRoutes.updateRequired ||
       (!circlesEnabled && _isCircleRoute(location))) {
     return AppRoutes.home;
   }

@@ -32,6 +32,8 @@ extension MeMapper on Me {
     verified: verified,
     feesSavedInr: stats.feesSavedInr.value,
     ordersPooled: stats.ordersPooled,
+    ratingUp: stats.ratingUp,
+    ratingDown: stats.ratingDown,
     activeGroupId: activeGroupId?.value,
   );
 }

@@ -1453,7 +1453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get profile_title => 'Profile';
+  String get profile_title => 'Your profile';
 
   @override
   String get profile_appearance_label => 'Appearance';
@@ -2211,4 +2211,332 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inbox_load_more => 'Show more';
+
+  @override
+  String get report_person_gone =>
+      'We couldn’t find that person. Their account may be gone.';
+
+  @override
+  String get common_open_failed => 'Couldn’t open the link.';
+
+  @override
+  String get profile_edit_title => 'Edit profile';
+
+  @override
+  String get profile_edit_subtitle =>
+      'Hosts need a UPI ID so neighbours can pay their share.';
+
+  @override
+  String get profile_edit_upi_note =>
+      'Your UPI ID is shown only to people in your order group.';
+
+  @override
+  String get profile_edit_save => 'Save changes';
+
+  @override
+  String get profile_edit_saved => 'Profile saved.';
+
+  @override
+  String get profile_edit_row_subtitle => 'Name, colour and UPI ID';
+
+  @override
+  String get profile_stat_saved => 'Fees saved';
+
+  @override
+  String get profile_stat_orders => 'Orders pooled';
+
+  @override
+  String get profile_stat_positive => 'Positive';
+
+  @override
+  String profile_stat_positive_value(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get profile_stat_no_ratings_value => '–';
+
+  @override
+  String get profile_stat_no_ratings_semantic => 'No ratings yet';
+
+  @override
+  String get profile_section_preferences => 'Preferences';
+
+  @override
+  String get profile_section_about => 'Help and about';
+
+  @override
+  String get profile_notifications_row_subtitle =>
+      'Nearby orders, requests and messages';
+
+  @override
+  String get profile_blocked_row_subtitle => 'Manage who can see you';
+
+  @override
+  String get profile_orders_row_subtitle => 'Your past pooled orders';
+
+  @override
+  String get profile_help_row_subtitle => 'Tips for safe handovers';
+
+  @override
+  String get profile_open_source_row_subtitle => 'Free and open source';
+
+  @override
+  String get profile_logout_row_subtitle => 'Sign out of this device';
+
+  @override
+  String get profile_delete_row => 'Delete account';
+
+  @override
+  String get profile_delete_row_subtitle => 'Permanently remove your data';
+
+  @override
+  String get blocked_title => 'Blocked users';
+
+  @override
+  String get blocked_subtitle =>
+      'People you block can’t send you requests or see you in Nearby.';
+
+  @override
+  String get blocked_empty => 'No blocked users.';
+
+  @override
+  String get blocked_unblock => 'Unblock';
+
+  @override
+  String blocked_unblock_semantic(String name) {
+    return 'Unblock $name';
+  }
+
+  @override
+  String blocked_unblocked(String name) {
+    return '$name is unblocked.';
+  }
+
+  @override
+  String get report_title => 'Report or block';
+
+  @override
+  String report_intro(String name) {
+    return 'Tell us what $name did. They won’t see your report.';
+  }
+
+  @override
+  String get report_reason_label => 'Reason';
+
+  @override
+  String get report_reason_harassment => 'Harassment';
+
+  @override
+  String get report_reason_unsafe => 'Unsafe behaviour';
+
+  @override
+  String get report_reason_no_show => 'Didn’t show up';
+
+  @override
+  String get report_reason_payment => 'Payment issue';
+
+  @override
+  String get report_reason_fake => 'Fake profile';
+
+  @override
+  String get report_reason_underage => 'Under 18';
+
+  @override
+  String get report_reason_spam => 'Spam';
+
+  @override
+  String get report_reason_other => 'Other';
+
+  @override
+  String get report_reason_required => 'Choose a reason.';
+
+  @override
+  String get report_details_label => 'Optional details';
+
+  @override
+  String get report_details_hint => 'What happened?';
+
+  @override
+  String get report_block_note =>
+      'Blocking hides both of you from each other in Nearby.';
+
+  @override
+  String get report_chat_note =>
+      'The latest messages of your group chat are sent with the report.';
+
+  @override
+  String get report_submit => 'Send report';
+
+  @override
+  String report_block(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String get report_sent_title => 'Report sent';
+
+  @override
+  String get report_sent_body => 'Thanks for telling us. We’ll look into it.';
+
+  @override
+  String get report_already_title => 'Already reported';
+
+  @override
+  String report_already_body(String name) {
+    return 'You’ve already reported $name. We’re looking into it.';
+  }
+
+  @override
+  String get report_done => 'Done';
+
+  @override
+  String report_blocked(String name) {
+    return '$name is blocked.';
+  }
+
+  @override
+  String report_blocked_in_group(String name) {
+    return '$name is blocked. You both stay in this group until it ends.';
+  }
+
+  @override
+  String get report_pick_title => 'Who is it about?';
+
+  @override
+  String report_person_semantic(String name) {
+    return 'Report or block $name';
+  }
+
+  @override
+  String get delete_account_title => 'Delete your account?';
+
+  @override
+  String get delete_account_body =>
+      'Your profile, ratings and order history will be permanently deleted. This can’t be undone.';
+
+  @override
+  String get delete_account_timing =>
+      'Messages you sent and the rest of your data are erased within 7 days.';
+
+  @override
+  String get delete_account_active_group =>
+      'You’re in an active order. Settle your payment with the group before you delete.';
+
+  @override
+  String get delete_account_name => 'Name';
+
+  @override
+  String get delete_account_saved => 'Fees saved';
+
+  @override
+  String get delete_account_keep => 'Keep my account';
+
+  @override
+  String get delete_account_confirm => 'Delete account';
+
+  @override
+  String get delete_account_dialog_title => 'Delete it for good?';
+
+  @override
+  String get delete_account_dialog_body =>
+      'You’ll be signed out and your account can’t be restored.';
+
+  @override
+  String get delete_account_done => 'Your account was deleted.';
+
+  @override
+  String get help_title => 'Help & safety';
+
+  @override
+  String get help_heading => 'Stay safe when you share an order.';
+
+  @override
+  String get help_tip_meet_title => 'Meet in a public spot';
+
+  @override
+  String get help_tip_meet_body =>
+      'Hand over at the gate, reception or a shop, not inside a room.';
+
+  @override
+  String get help_tip_pay_title => 'Pay only inside your group';
+
+  @override
+  String get help_tip_pay_body =>
+      'Use the host’s UPI ID shown in the group. Nearbae never asks for a PIN, OTP or card details.';
+
+  @override
+  String get help_tip_privacy_title => 'Keep personal details private';
+
+  @override
+  String get help_tip_privacy_body =>
+      'People only see your first name and a rough distance. Don’t share your room number in chat.';
+
+  @override
+  String get help_tip_report_title => 'Report or block anyone';
+
+  @override
+  String get help_tip_report_body =>
+      'Use the menu in a group, on a request or on the rating screen.';
+
+  @override
+  String get help_emergency => 'In danger? Call 112 right away.';
+
+  @override
+  String get help_contact => 'Email support';
+
+  @override
+  String get help_contact_subject => 'Nearbae help';
+
+  @override
+  String help_no_mail_app(String email) {
+    return 'No email app found. Write to $email.';
+  }
+
+  @override
+  String get open_source_title => 'Open source';
+
+  @override
+  String get open_source_heading => 'Built in the open.';
+
+  @override
+  String get open_source_body =>
+      'Nearbae is free and open source. Read the code, report a bug or send a fix.';
+
+  @override
+  String get open_source_github => 'View project on GitHub';
+
+  @override
+  String get open_source_github_subtitle => 'MIT licence';
+
+  @override
+  String get open_source_licences => 'Third-party licences';
+
+  @override
+  String get open_source_licences_subtitle => 'Packages Nearbae is built with';
+
+  @override
+  String get update_required_title => 'Time to update';
+
+  @override
+  String get update_required_body =>
+      'This version of Nearbae no longer works. Update to keep sharing orders.';
+
+  @override
+  String get update_required_action => 'Update Nearbae';
+
+  @override
+  String get update_required_failed =>
+      'Couldn’t open the Play Store. Search there for Nearbae.';
+
+  @override
+  String get suspended_title => 'Your account is suspended';
+
+  @override
+  String suspended_body(String email) {
+    return 'You can’t use Nearbae for now. If you think this is a mistake, write to $email.';
+  }
+
+  @override
+  String get suspended_subject => 'Suspended account';
 }

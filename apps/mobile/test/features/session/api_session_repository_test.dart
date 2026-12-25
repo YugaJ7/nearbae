@@ -281,6 +281,28 @@ void main() {
       expect(captured.upiId, 'riya@upi');
     });
 
+    test('sends an explicit null to remove the UPI ID', () async {
+      when(() => meClient.updateMe(body: any(named: 'body')))
+          .thenAnswer((_) async => _buildMe());
+
+      await repository.updateProfile(
+        const ProfileDraft(
+          name: 'Riya',
+          gender: ProfileGender.preferNot,
+          avatarColor: AvatarColorId.coral,
+        ),
+      );
+
+      final sent =
+          verify(() => meClient.updateMe(body: captureAny(named: 'body')))
+                  .captured
+                  .single
+              as UpdateMeRequest;
+      final json = sent.toJson();
+      expect(json, containsPair('upiId', null));
+      expect(json['name'], 'Riya');
+    });
+
     test('returns Err(ApiFailure) on 403 response', () async {
       when(() => meClient.updateMe(body: any(named: 'body')))
           .thenThrow(_apiError(403, 'LEGAL_ACCEPTANCE_REQUIRED'));

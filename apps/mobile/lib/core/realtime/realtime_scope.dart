@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nearbae/core/config/app_contact.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/core/realtime/realtime_client.dart';
 import 'package:nearbae/core/realtime/realtime_events.dart';
@@ -16,7 +15,8 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 /// [WidgetsBindingObserver] once [SessionBloc] is [SessionReady], disconnecting
 /// and removing the observer on sign-out or disposal.
 ///
-/// Also handles [RealtimeLifecycleController.sessionStopped] by signing out via
+/// Also handles [RealtimeLifecycleController.sessionStopped]: a suspended
+/// account gets [SessionSuspended], everything else signs out via
 /// [SessionSignOutRequested].
 class RealtimeScope extends StatefulWidget {
   /// Creates a [RealtimeScope].
@@ -42,6 +42,7 @@ class RealtimeScope extends StatefulWidget {
 
 class _RealtimeScopeState extends State<RealtimeScope> {
   StreamSubscription<RtSessionRevokedReasonValue>? _stoppedSub;
+  StreamSubscription<void>? _unauthenticatedSub;
   bool _attached = false;
 
   @override
@@ -50,6 +51,12 @@ class _RealtimeScopeState extends State<RealtimeScope> {
     _stoppedSub = widget.lifecycleController.sessionStopped.listen(
       _onSessionStopped,
     );
+    // Could also be a failed token refresh while offline, so ask the API
+    // instead of signing out right away.
+    _unauthenticatedSub = widget.realtimeClient.unauthenticated.listen((_) {
+      if (!mounted) return;
+      context.read<SessionBloc>().add(const SessionRefreshRequested());
+    });
     _syncForSession(context.read<SessionBloc>().state);
   }
 
@@ -57,6 +64,8 @@ class _RealtimeScopeState extends State<RealtimeScope> {
   void dispose() {
     unawaited(_stoppedSub?.cancel());
     _stoppedSub = null;
+    unawaited(_unauthenticatedSub?.cancel());
+    _unauthenticatedSub = null;
     _detach();
     super.dispose();
   }
@@ -72,6 +81,7 @@ class _RealtimeScopeState extends State<RealtimeScope> {
   void _attach() {
     if (_attached) return;
     _attached = true;
+    widget.lifecycleController.sessionStarted();
     WidgetsBinding.instance.addObserver(widget.lifecycleController);
     unawaited(widget.realtimeClient.connect());
   }
@@ -85,20 +95,25 @@ class _RealtimeScopeState extends State<RealtimeScope> {
 
   void _onSessionStopped(RtSessionRevokedReasonValue reason) {
     if (!mounted) return;
+    final session = context.read<SessionBloc>();
+    if (reason == RtSessionRevokedReasonValue.suspended) {
+      // Stays signed in to Firebase: the suspended screen explains it and
+      // still offers account deletion.
+      session.add(const SessionSuspended());
+      return;
+    }
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger != null) {
       final l10n = context.l10n;
       final message = switch (reason) {
-        RtSessionRevokedReasonValue.suspended => l10n.error_account_suspended(
-          AppContact.supportEmail,
-        ),
         RtSessionRevokedReasonValue.deleted => l10n.error_account_deleted,
+        RtSessionRevokedReasonValue.suspended ||
         RtSessionRevokedReasonValue.replaced ||
         RtSessionRevokedReasonValue.tokenExpired => l10n.error_unauthenticated,
       };
       NbSnackBar.show(context, message);
     }
-    context.read<SessionBloc>().add(const SessionSignOutRequested());
+    session.add(const SessionSignOutRequested());
   }
 
   @override

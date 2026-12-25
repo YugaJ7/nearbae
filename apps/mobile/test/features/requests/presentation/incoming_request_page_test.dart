@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
@@ -14,7 +15,12 @@ import 'package:nearbae/features/requests/domain/join_request.dart';
 import 'package:nearbae/features/requests/domain/requests_repository.dart';
 import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cubit.dart';
 import 'package:nearbae/features/requests/presentation/pages/incoming_request_page.dart';
+import 'package:nearbae/features/safety/domain/safety_repository.dart';
+import 'package:nearbae/features/safety/presentation/widgets/report_sheet.dart';
+import 'package:nearbae_api_client/nearbae_api_client.dart' as api;
 import 'package:nearbae_design_system/nearbae_design_system.dart';
+
+import '../../safety/fake_safety_repository.dart';
 
 class _MockRequestsRepository extends Mock implements RequestsRepository;
 
@@ -193,6 +199,103 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('nearby'), findsOneWidget);
+  });
+
+  group('report or block the sender', () {
+    late FakeSafetyRepository safety;
+    late StreamController<RequestUpdatedEvent> updates;
+
+    setUp(() {
+      safety = FakeSafetyRepository();
+      getIt.registerSingleton<SafetyRepository>(safety);
+      updates = StreamController<RequestUpdatedEvent>.broadcast();
+      when(() => realtime.requestUpdated).thenAnswer((_) => updates.stream);
+    });
+
+    tearDown(() async {
+      await getIt.unregister<SafetyRepository>();
+      await updates.close();
+    });
+
+    Future<void> openSheet(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      when(() => repo.getRequest('req-1'))
+          .thenAnswer((_) async => Ok(_sampleIncoming()));
+      final cubit = IncomingRequestCubit.forTesting(
+        repo,
+        realtime,
+        now: () => now,
+        periodicTimer: (_, _) => _FakeTimer(),
+      );
+      addTearDown(cubit.close);
+      await cubit.load('req-1');
+      await tester.pumpWidget(wrapWithRouter(cubit));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Report or block Aman'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportSheet), findsOneWidget);
+    }
+
+    Future<void> endRequest(WidgetTester tester) async {
+      updates.add(
+        RequestUpdatedEvent(
+          eventId: 'e1',
+          v: api.RtEnvelopeV.field1,
+          sentAt: now,
+          data: const api.RtRequestUpdated(
+            requestId: api.ObjectId('req-1'),
+            status: api.RtRequestUpdatedStatus.cancelled,
+            counterpart: api.RtCounterpart(
+              id: api.ObjectId('u1'),
+              name: 'Aman',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('a request that ends keeps the open sheet and its text', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      await tester.enterText(find.byType(TextField), 'Rude');
+
+      await endRequest(tester);
+
+      expect(find.byType(ReportSheet), findsOneWidget);
+      expect(find.text('Rude'), findsOneWidget);
+      await tester.tap(find.text('Spam'));
+      await tester.tap(find.text('Send report'));
+      await tester.pumpAndSettle();
+      expect(safety.reports.single.userId, 'u1');
+
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('nearby'), findsOneWidget);
+    });
+
+    testWidgets('blocking ends the request first, then leaves once', (
+      tester,
+    ) async {
+      await openSheet(tester);
+      final gate = safety.gate = Completer<void>();
+      await tester.tap(find.text('Block Aman'));
+      await tester.pump();
+      await endRequest(tester);
+      expect(find.byType(ReportSheet), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(safety.blockCalls, ['u1']);
+      expect(find.text('nearby'), findsOneWidget);
+      expect(find.text('Aman is blocked.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('shows failure state on load error', (tester) async {

@@ -22,6 +22,7 @@ import 'package:nearbae/core/realtime/realtime_client.dart';
 import 'package:nearbae/core/realtime/realtime_lifecycle_controller.dart';
 import 'package:nearbae/core/realtime/realtime_scope.dart';
 import 'package:nearbae/core/status/server_status_cubit.dart';
+import 'package:nearbae/core/status/update_required_notifier.dart';
 import 'package:nearbae/features/auth/domain/auth_account.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
@@ -109,6 +110,10 @@ class _NearbaeAppState extends State<NearbaeApp> {
       widget.router == null
       ? GoRouterRefreshStream(_pushPermissionStatusCubit.stream)
       : null;
+  late final UpdateRequiredNotifier? _updateRequired =
+      getIt.isRegistered<UpdateRequiredNotifier>()
+      ? getIt<UpdateRequiredNotifier>()
+      : null;
   late final Listenable? _refreshListenable = widget.router == null
       ? Listenable.merge([
           _sessionRefresh,
@@ -116,6 +121,7 @@ class _NearbaeAppState extends State<NearbaeApp> {
           _inviteRefresh,
           _locationRefresh,
           _pushPermissionRefresh,
+          _updateRequired,
         ])
       : null;
   late final GoRouter _router =
@@ -129,6 +135,7 @@ class _NearbaeAppState extends State<NearbaeApp> {
         pushPermissionStatusCubit: _pushPermissionStatusCubit,
         pushService: _pushService,
         refreshListenable: _refreshListenable,
+        updateRequired: _updateRequired,
         circlesEnabled: _env?.circlesEnabled ?? false,
         enableDevTools: _env?.enableDevTools ?? false,
       );

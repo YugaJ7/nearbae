@@ -296,9 +296,10 @@ void main() {
   });
 
   group('menuActionsFor', () {
-    test('open group under 4: find more and leave', () {
+    test('open group under 4: find more, report and leave', () {
       expect(menuActionsFor(groupFixture(), memberFixture()), [
         GroupMenuAction.findMore,
+        GroupMenuAction.report,
         GroupMenuAction.leave,
       ]);
     });
@@ -314,21 +315,45 @@ void main() {
         ],
       );
       expect(menuActionsFor(full, memberFixture()), [
+        GroupMenuAction.report,
         GroupMenuAction.leave,
         GroupMenuAction.close,
       ]);
     });
 
-    test('ordered: nothing; non-members: nothing', () {
+    test('ordered: only report; non-members: nothing', () {
       expect(
         menuActionsFor(
           groupFixture(status: GroupStatus.ordered),
           memberFixture(),
         ),
-        isEmpty,
+        [GroupMenuAction.report],
       );
       expect(menuActionsFor(groupFixture(), null), isEmpty);
     });
+
+    test('nobody else in the group: nothing to report', () {
+      final alone = groupFixture(members: [memberFixture()]);
+      expect(
+        menuActionsFor(alone, memberFixture()),
+        isNot(contains(GroupMenuAction.report)),
+      );
+    });
+  });
+
+  test('reportableMembers lists others once, including those who left', () {
+    final group = groupFixture(
+      members: [
+        hostFixture(),
+        memberFixture(),
+        memberFixture(userId: joiner2Id, active: false),
+        memberFixture(userId: joiner2Id),
+      ],
+    );
+    expect(reportableMembers(group, joinerId).map((member) => member.userId), [
+      hostId,
+      joiner2Id,
+    ]);
   });
 
   test('canEditItems only before ordering for active members', () {

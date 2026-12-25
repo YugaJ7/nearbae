@@ -11,9 +11,14 @@ import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/platform/link_launcher.dart';
 import 'package:nearbae/core/platform/mail_app_launcher.dart';
 import 'package:nearbae/core/push/push_service.dart';
 import 'package:nearbae/core/realtime/realtime_client.dart';
+import 'package:nearbae/core/status/update_required_notifier.dart';
+import 'package:nearbae/features/account/presentation/cubit/delete_account_cubit.dart';
+import 'package:nearbae/features/account/presentation/pages/account_suspended_page.dart';
+import 'package:nearbae/features/account/presentation/pages/delete_account_page.dart';
 import 'package:nearbae/features/auth/domain/auth_repository.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_cubit.dart';
 import 'package:nearbae/features/auth/presentation/cubit/email_link_send_cubit.dart';
@@ -43,6 +48,9 @@ import 'package:nearbae/features/group/domain/chat_repository.dart';
 import 'package:nearbae/features/group/presentation/bloc/group_bloc.dart';
 import 'package:nearbae/features/group/presentation/chat/chat_bloc.dart';
 import 'package:nearbae/features/group/presentation/pages/group_page.dart';
+import 'package:nearbae/features/help/presentation/pages/help_safety_page.dart';
+import 'package:nearbae/features/help/presentation/pages/open_source_page.dart';
+import 'package:nearbae/features/help/presentation/pages/update_required_page.dart';
 import 'package:nearbae/features/home/presentation/pages/home_page.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
 import 'package:nearbae/features/intent/presentation/cubit/intent_sheet_cubit.dart';
@@ -66,6 +74,7 @@ import 'package:nearbae/features/onboarding/presentation/pages/onboarding_page.d
 import 'package:nearbae/features/onboarding/presentation/pages/splash_page.dart';
 import 'package:nearbae/features/orders/presentation/cubit/order_history_cubit.dart';
 import 'package:nearbae/features/orders/presentation/pages/order_history_page.dart';
+import 'package:nearbae/features/profile/presentation/pages/edit_profile_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_page.dart';
 import 'package:nearbae/features/profile/presentation/pages/profile_setup_page.dart';
 import 'package:nearbae/features/push_permission/presentation/cubit/push_permission_status_cubit.dart';
@@ -76,6 +85,8 @@ import 'package:nearbae/features/requests/presentation/cubit/incoming_request_cu
 import 'package:nearbae/features/requests/presentation/cubit/outgoing_requests_cubit.dart';
 import 'package:nearbae/features/requests/presentation/pages/incoming_request_page.dart';
 import 'package:nearbae/features/requests/presentation/widgets/incoming_request_listener.dart';
+import 'package:nearbae/features/safety/presentation/cubit/blocked_users_cubit.dart';
+import 'package:nearbae/features/safety/presentation/pages/blocked_users_page.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
@@ -109,6 +120,7 @@ GoRouter createAppRouter({
   PushPermissionStatusCubit? pushPermissionStatusCubit,
   PushService? pushService,
   Listenable? refreshListenable,
+  UpdateRequiredNotifier? updateRequired,
   OpenMailApp openMail = openMailApp,
   String initialLocation = AppRoutes.splash,
   bool circlesEnabled = false,
@@ -165,6 +177,7 @@ GoRouter createAppRouter({
         locationSkipped: locationSkipped,
         pendingInviteCode: pendingCode,
         pushPermissionPrompted: pushPermissionPrompted,
+        updateRequired: updateRequired?.value ?? false,
       );
     },
     routes: [
@@ -787,6 +800,48 @@ GoRouter createAppRouter({
           },
           child: const NotificationSettingsPage(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEdit,
+        builder: (context, state) => const EditProfilePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.blockedUsers,
+        builder: (context, state) => BlocProvider<BlockedUsersCubit>(
+          create: (_) {
+            final cubit = getIt<BlockedUsersCubit>();
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const BlockedUsersPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.deleteAccount,
+        builder: (context, state) => BlocProvider<DeleteAccountCubit>(
+          create: (_) => getIt<DeleteAccountCubit>(),
+          child: const DeleteAccountPage(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.accountSuspended,
+        builder: (context, state) =>
+            AccountSuspendedPage(launcher: getIt<LinkLauncher>()),
+      ),
+      GoRoute(
+        path: AppRoutes.updateRequired,
+        builder: (context, state) =>
+            UpdateRequiredPage(launcher: getIt<LinkLauncher>()),
+      ),
+      GoRoute(
+        path: AppRoutes.help,
+        builder: (context, state) =>
+            HelpSafetyPage(launcher: getIt<LinkLauncher>()),
+      ),
+      GoRoute(
+        path: AppRoutes.openSource,
+        builder: (context, state) =>
+            OpenSourcePage(launcher: getIt<LinkLauncher>()),
       ),
       GoRoute(
         path: AppRoutes.pushPermission,

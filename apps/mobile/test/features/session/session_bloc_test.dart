@@ -154,7 +154,6 @@ void main() {
 
   for (final code in const [
     'UNAUTHENTICATED',
-    'ACCOUNT_SUSPENDED',
     'ACCOUNT_DELETED',
     'EMAIL_NOT_VERIFIED',
     'FORBIDDEN',
@@ -184,6 +183,47 @@ void main() {
       },
     );
   }
+
+  blocTest<SessionBloc, SessionState>(
+    'a suspended account stays signed in to Firebase',
+    setUp: () => when(() => sessionRepo.startSession()).thenAnswer(
+      (_) async =>
+          const Err(ApiFailure(statusCode: 403, code: 'ACCOUNT_SUSPENDED')),
+    ),
+    build: buildBloc,
+    act: (bloc) async {
+      bloc.add(const SessionStarted());
+      await Future<void>.delayed(Duration.zero);
+      accountController.add(_account);
+    },
+    expect: () => [
+      const SessionStarting(),
+      isA<SessionFailed>().having((s) => s.isSuspended, 'isSuspended', isTrue),
+    ],
+    verify: (_) => verifyNever(() => authRepo.signOut()),
+  );
+
+  blocTest<SessionBloc, SessionState>(
+    'SessionSuspended ends a ready session and is ignored otherwise',
+    build: buildBloc,
+    seed: () => const SessionReady(user: _user, onboarding: _onboardingLegal),
+    act: (bloc) => bloc
+      ..add(const SessionSuspended())
+      ..add(const SessionSuspended()),
+    expect: () => [const SessionFailed(SessionFailed.suspendedFailure)],
+  );
+
+  blocTest<SessionBloc, SessionState>(
+    'a refresh that finds the account suspended ends the session',
+    setUp: () => when(() => sessionRepo.fetchMe()).thenAnswer(
+      (_) async =>
+          const Err(ApiFailure(statusCode: 403, code: 'ACCOUNT_SUSPENDED')),
+    ),
+    build: buildBloc,
+    seed: () => const SessionReady(user: _user, onboarding: _onboardingLegal),
+    act: (bloc) => bloc.add(const SessionRefreshRequested()),
+    expect: () => [const SessionFailed(SessionFailed.suspendedFailure)],
+  );
 
   blocTest<SessionBloc, SessionState>(
     'does not sign out on non-fatal NetworkFailure',

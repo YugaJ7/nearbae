@@ -46,6 +46,11 @@ final class SessionSignOutRequested extends SessionEvent {
   const new();
 }
 
+/// The server closed the live connection because the account was suspended.
+final class SessionSuspended extends SessionEvent {
+  const new();
+}
+
 /// Re-fetches the current user's private profile (`GET /v1/me`) without
 /// leaving `SessionReady` (e.g. after joining or creating a circle).
 final class SessionRefreshRequested extends SessionEvent {

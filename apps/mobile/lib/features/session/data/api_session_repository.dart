@@ -69,7 +69,7 @@ final class ApiSessionRepository implements SessionRepository {
   ) async {
     try {
       final response = await _meClient.updateMe(
-        body: UpdateMeRequest(
+        body: _FullProfileUpdate(
           name: draft.name,
           gender: draft.gender.toApi(),
           avatar: draft.avatarColor.toApi(),
@@ -95,4 +95,13 @@ final class ApiSessionRepository implements SessionRepository {
       return Err(mapDioException(e));
     }
   }
+}
+
+/// Sends `upiId` also when it is `null`: that removes it, while a missing key
+/// means "keep it", and the generated request leaves null fields out.
+class _FullProfileUpdate extends UpdateMeRequest {
+  const new({super.name, super.gender, super.avatar, super.upiId});
+
+  @override
+  Map<String, Object?> toJson() => {...super.toJson(), 'upiId': upiId};
 }
