@@ -33,6 +33,21 @@ enum NbAvatarColor {
 
   /// Canonical server identifier for this colour.
   String get id => name;
+
+  /// Fill and letter colour of an avatar in this colour.
+  ({Color fill, Color foreground}) resolve(BuildContext context) {
+    final c = context.nbColors;
+    final onTint = Theme.of(context).brightness == Brightness.dark
+        ? c.bgCanvas
+        : c.textPrimary;
+    return switch (this) {
+      blue => (fill: c.bgAccent, foreground: c.textOnInverse),
+      amber => (fill: c.bgWarning, foreground: c.textWarning),
+      teal => (fill: c.brandTeal, foreground: onTint),
+      coral => (fill: c.illustrationCoral, foreground: onTint),
+      neutral => (fill: c.bgRaised, foreground: c.textPrimary),
+    };
+  }
 }
 
 /// Radio-group picker for choosing an [NbAvatarColor] using initial avatars.
@@ -62,7 +77,6 @@ class NbAvatarColorPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.nbColors;
-    final brightness = Theme.of(context).brightness;
     final onSelected = this.onSelected;
     final duration = NbMotion.durationOf(context, NbMotion.fast);
 
@@ -75,10 +89,10 @@ class NbAvatarColorPicker extends StatelessWidget {
         children: [
           for (final color in NbAvatarColor.values)
             _buildOption(
+              context,
               color: color,
               isSelected: color == selected,
               colors: c,
-              brightness: brightness,
               duration: duration,
               onTap: onSelected == null ? null : () => onSelected(color),
             ),
@@ -87,15 +101,15 @@ class NbAvatarColorPicker extends StatelessWidget {
     );
   }
 
-  Widget _buildOption({
+  Widget _buildOption(
+    BuildContext context, {
     required NbAvatarColor color,
     required bool isSelected,
     required NbColors colors,
-    required Brightness brightness,
     required Duration duration,
     required VoidCallback? onTap,
   }) {
-    final (fill, foreground) = _resolveColors(color, colors, brightness);
+    final (:fill, :foreground) = color.resolve(context);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: isSelected,
@@ -124,22 +138,4 @@ class NbAvatarColorPicker extends StatelessWidget {
       ),
     );
   }
-
-  static (Color, Color) _resolveColors(
-    NbAvatarColor color,
-    NbColors c,
-    Brightness brightness,
-  ) => switch (color) {
-    NbAvatarColor.blue => (c.bgAccent, c.textOnInverse),
-    NbAvatarColor.amber => (c.bgWarning, c.textWarning),
-    NbAvatarColor.teal => (
-      c.brandTeal,
-      brightness == Brightness.dark ? c.bgCanvas : c.textPrimary,
-    ),
-    NbAvatarColor.coral => (
-      c.illustrationCoral,
-      brightness == Brightness.dark ? c.bgCanvas : c.textPrimary,
-    ),
-    NbAvatarColor.neutral => (c.bgRaised, c.textPrimary),
-  };
 }

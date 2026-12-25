@@ -40,6 +40,7 @@ export 'src/molecules/nb_quick_replies.dart';
 export 'src/molecules/nb_radar_ping.dart';
 export 'src/molecules/nb_range_indicator.dart';
 export 'src/molecules/nb_snack_bar.dart';
+export 'src/molecules/nb_stat_row.dart';
 export 'src/molecules/nb_system_message.dart';
 export 'src/molecules/nb_toast.dart';
 export 'src/molecules/nb_toggle_card.dart';

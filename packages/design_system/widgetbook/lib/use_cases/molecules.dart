@@ -111,6 +111,18 @@ List<WidgetbookComponent> moleculeComponents() => [
       );
     }),
   ]),
+  component('NbStatRow', [
+    useCase(
+      'Profile figures',
+      (_) => const NbStatRow(
+        stats: [
+          NbStat(value: '₹240', label: 'Fees saved', tone: NbStatTone.savings),
+          NbStat(value: '8', label: 'Orders pooled'),
+          NbStat(value: '96%', label: 'Positive', tone: NbStatTone.positive),
+        ],
+      ),
+    ),
+  ]),
   component('SettingsRow', [
     useCase(
       'Profile list',
