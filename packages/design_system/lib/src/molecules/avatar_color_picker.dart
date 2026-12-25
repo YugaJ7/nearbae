@@ -116,6 +116,7 @@ class NbAvatarColorPicker extends StatelessWidget {
       enabled: onTap != null,
       label: semanticLabelFor(color),
       excludeSemantics: true,
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: AnimatedContainer(

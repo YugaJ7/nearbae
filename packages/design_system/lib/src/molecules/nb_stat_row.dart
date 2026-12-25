@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae_design_system/src/atoms/nb_count_up.dart';
 import 'package:nearbae_design_system/src/tokens/nb_context.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 
@@ -22,6 +23,7 @@ class NbStat {
     required this.label,
     this.tone = NbStatTone.neutral,
     this.semanticLabel,
+    this.countUp,
   });
 
   /// Formatted figure, e.g. `₹240`.
@@ -33,6 +35,10 @@ class NbStat {
 
   /// Read instead of `value, label`, for figures that need explaining.
   final String? semanticLabel;
+
+  /// Set to count up to the figure instead of showing [value] at once. The
+  /// last step must read the same as [value].
+  final ({int amount, String Function(int amount) format})? countUp;
 }
 
 /// Equal columns of figures with a caption each (Profile, SPEC §9.5).
@@ -64,6 +70,13 @@ class _StatColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.nbColors;
     final t = context.nbText;
+    final style = t.titleLarge.copyWith(
+      color: switch (stat.tone) {
+        NbStatTone.neutral => c.textPrimary,
+        NbStatTone.savings => c.textWarning,
+        NbStatTone.positive => c.textSuccess,
+      },
+    );
     return Semantics(
       label: stat.semanticLabel ?? '${stat.value}, ${stat.label}',
       excludeSemantics: true,
@@ -73,17 +86,14 @@ class _StatColumn extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              stat.value,
-              maxLines: 1,
-              style: t.titleLarge.copyWith(
-                color: switch (stat.tone) {
-                  NbStatTone.neutral => c.textPrimary,
-                  NbStatTone.savings => c.textWarning,
-                  NbStatTone.positive => c.textSuccess,
-                },
+            child: switch (stat.countUp) {
+              null => Text(stat.value, maxLines: 1, style: style),
+              (:final amount, :final format) => NbCountUp(
+                amount: amount,
+                builder: (context, value) =>
+                    Text(format(value), maxLines: 1, style: style),
               ),
-            ),
+            },
           ),
           const SizedBox(height: NbSpacing.xs),
           Text(

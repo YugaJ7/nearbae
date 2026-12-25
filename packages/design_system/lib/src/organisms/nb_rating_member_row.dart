@@ -178,6 +178,7 @@ class _VoteButton extends StatelessWidget {
       enabled: onTap != null,
       label: label,
       excludeSemantics: true,
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: AnimatedContainer(

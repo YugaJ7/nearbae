@@ -57,6 +57,12 @@ class NbToggleCard extends StatelessWidget {
     final enabled = callback != null;
     final footnoteText = footnote;
     final duration = NbMotion.durationOf(context, NbMotion.fast);
+    final toggle = callback == null
+        ? null
+        : () {
+            unawaited(HapticFeedback.selectionClick());
+            callback(!value);
+          };
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -86,14 +92,10 @@ class NbToggleCard extends StatelessWidget {
                   label: label,
                   value: value ? onLabel : offLabel,
                   excludeSemantics: true,
+                  onTap: toggle,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: !enabled
-                        ? null
-                        : () {
-                            unawaited(HapticFeedback.selectionClick());
-                            callback(!value);
-                          },
+                    onTap: toggle,
                     child: Opacity(
                       opacity: enabled ? 1 : 0.4,
                       child: AnimatedContainer(

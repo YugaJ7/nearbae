@@ -260,6 +260,50 @@ List<WidgetbookComponent> atomComponents() => [
       ),
     ),
   ]),
+  component('NbCountUp', [
+    useCase(
+      'Count to a new figure',
+      (context) => NbCountUp(
+        amount: context.knobs.int.slider(
+          label: 'amount',
+          initialValue: 240,
+          max: 1000,
+        ),
+        builder: (context, value) => Text(
+          '₹$value',
+          style: context.nbText.displayScreen.copyWith(
+            color: context.nbColors.textPrimary,
+          ),
+        ),
+      ),
+    ),
+  ]),
+  component('NbEntrance', [
+    useCase('List', (context) {
+      final replay = context.knobs.int.slider(label: 'replay', max: 10);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < 6; i++)
+            NbEntrance(
+              key: ValueKey((replay, i)),
+              id: '$replay-$i',
+              index: i,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: NbSpacing.sm),
+                child: _Box('Item ${i + 1}'),
+              ),
+            ),
+        ],
+      );
+    }),
+  ]),
+  component('NbFadeThrough', [
+    useCase('Switch', (context) {
+      final page = context.knobs.int.slider(label: 'page', max: 2);
+      return NbFadeThrough(trigger: page, child: _Box('Page ${page + 1}'));
+    }),
+  ]),
   component('NbPressable', [
     useCase(
       'Press scale',
@@ -340,4 +384,21 @@ class _ToggleDemoState extends State<_ToggleDemo> {
       ],
     );
   }
+}
+
+class _Box extends StatelessWidget {
+  const new(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(NbSpacing.lg),
+    decoration: BoxDecoration(
+      color: context.nbColors.bgSurface,
+      borderRadius: NbRadius.all(NbRadius.md),
+      border: Border.all(color: context.nbColors.borderDefault),
+    ),
+    child: Text(label),
+  );
 }

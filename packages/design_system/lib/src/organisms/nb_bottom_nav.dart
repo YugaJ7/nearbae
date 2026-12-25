@@ -140,6 +140,7 @@ class _NavTab extends StatelessWidget {
       selected: isSelected,
       label: item.semanticLabel ?? item.label,
       excludeSemantics: true,
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: ConstrainedBox(

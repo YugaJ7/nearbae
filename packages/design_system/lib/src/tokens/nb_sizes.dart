@@ -19,6 +19,9 @@ abstract final class NbSizes {
   static const double avatarSm = 32;
   static const double avatarMd = 42;
   static const double avatarLg = 48;
+
+  /// Diameter of the 60-second request countdown.
+  static const double countdownRing = 80;
   static const double avatarXl = 64;
 
   static const double iconSm = 20;

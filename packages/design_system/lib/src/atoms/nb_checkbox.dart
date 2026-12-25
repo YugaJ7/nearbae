@@ -35,19 +35,21 @@ class NbCheckbox extends StatelessWidget {
     final c = context.nbColors;
     final onChanged = this.onChanged;
     final duration = NbMotion.durationOf(context, NbMotion.fast);
+    final toggle = onChanged == null
+        ? null
+        : () {
+            unawaited(HapticFeedback.selectionClick());
+            onChanged(!value);
+          };
 
     return Semantics(
       checked: value,
       enabled: onChanged != null,
       label: semanticLabel,
       excludeSemantics: true,
+      onTap: toggle,
       child: NbPressable(
-        onTap: onChanged == null
-            ? null
-            : () {
-                unawaited(HapticFeedback.selectionClick());
-                onChanged(!value);
-              },
+        onTap: toggle,
         child: AnimatedOpacity(
           duration: duration,
           opacity: onChanged == null ? 0.4 : 1,

@@ -67,9 +67,11 @@ class NbToast extends StatelessWidget {
             if (action != null) ...[
               const SizedBox(width: NbSpacing.md),
               Semantics(
+                container: true,
                 button: true,
                 excludeSemantics: true,
                 label: action,
+                onTap: onAction,
                 child: NbPressable(
                   onTap: onAction,
                   child: ConstrainedBox(

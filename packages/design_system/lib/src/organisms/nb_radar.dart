@@ -324,6 +324,7 @@ class _NbRadarBlipTag extends StatelessWidget {
       button: true,
       excludeSemantics: true,
       label: '$label, $distanceLabel',
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: ConstrainedBox(

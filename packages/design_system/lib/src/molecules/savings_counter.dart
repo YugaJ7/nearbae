@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae_design_system/src/atoms/nb_count_up.dart';
 import 'package:nearbae_design_system/src/tokens/nb_context.dart';
-import 'package:nearbae_design_system/src/tokens/nb_motion.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 import 'package:nearbae_design_system/src/tokens/nb_typography.dart';
 
@@ -9,8 +9,7 @@ typedef SavingsFormatter = String Function(int amount);
 
 /// "Delivery fees saved" hero number on Home (SPEC §9.5, §11).
 ///
-/// Counts up from the previous [amount] with motion/slow; jumps straight to
-/// the value under reduce motion. The figure uses the mono/number metrics
+/// Counts up with [NbCountUp]. The figure uses the mono/number metrics
 /// (70/76, −8 %) in Inter 800, which is what `design/Home.png` shows (the
 /// spec's IBM Plex Mono is used for overlines only; see design-map).
 class SavingsCounter extends StatelessWidget {
@@ -53,11 +52,9 @@ class SavingsCounter extends StatelessWidget {
             style: t.monoOverline.copyWith(color: c.textWarning),
           ),
           const SizedBox(height: NbSpacing.sm),
-          TweenAnimationBuilder<int>(
-            tween: IntTween(end: amount),
-            duration: NbMotion.durationOf(context, NbMotion.slow),
-            curve: NbMotion.countUpCurve,
-            builder: (context, value, _) => FittedBox(
+          NbCountUp(
+            amount: amount,
+            builder: (context, value) => FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(format(value), maxLines: 1, style: figure),

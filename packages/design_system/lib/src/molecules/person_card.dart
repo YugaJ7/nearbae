@@ -101,6 +101,7 @@ class PersonCard extends StatelessWidget {
             enabled: onAsk != null,
             label: '$askLabel $name',
             excludeSemantics: true,
+            onTap: onAsk,
             child: NbPressable(
               onTap: onAsk,
               child: Opacity(

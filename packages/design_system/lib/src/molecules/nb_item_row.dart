@@ -108,6 +108,7 @@ class _RowIconAction extends StatelessWidget {
       button: true,
       label: semanticLabel,
       excludeSemantics: true,
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: SizedBox.square(

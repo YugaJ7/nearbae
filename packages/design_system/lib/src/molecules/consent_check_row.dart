@@ -65,6 +65,8 @@ class ConsentCheckRow extends StatelessWidget {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            // The checkbox next to it already offers this to screen readers.
+            excludeFromSemantics: true,
             onTap: onChanged == null ? null : () => onChanged!(!value),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: NbSpacing.md),
@@ -78,11 +80,13 @@ class ConsentCheckRow extends StatelessWidget {
                           alignment: PlaceholderAlignment.baseline,
                           baseline: TextBaseline.alphabetic,
                           child: Semantics(
+                            container: true,
                             button: true,
                             link: true,
                             enabled: enabled,
                             label: seg.text,
                             excludeSemantics: true,
+                            onTap: enabled ? onLinkTap : null,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: enabled ? onLinkTap : null,

@@ -59,6 +59,7 @@ class NbNearbyPersonTile extends StatelessWidget {
       button: true,
       label: semanticLabel ?? defaultSemanticParts.join(', '),
       excludeSemantics: true,
+      onTap: onTap,
       child: NbPressable(
         onTap: onTap,
         child: ConstrainedBox(
@@ -79,65 +80,69 @@ class NbNearbyPersonTile extends StatelessWidget {
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Row(
                         children: [
-                          Flexible(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.bodyStrong.copyWith(
-                                color: c.textPrimary,
-                              ),
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.bodyStrong.copyWith(
+                                      color: c.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                if (isVerified) ...[
+                                  const SizedBox(width: NbSpacing.xs),
+                                  NbIcon(
+                                    NbIcons.shieldCheck,
+                                    size: NbSizes.iconSm,
+                                    color: c.iconPrimary,
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
-                          if (isVerified) ...[
-                            const SizedBox(width: NbSpacing.xs),
-                            NbIcon(
-                              NbIcons.shieldCheck,
-                              size: NbSizes.iconSm,
-                              color: c.iconPrimary,
-                            ),
-                          ],
+                          const SizedBox(width: NbSpacing.sm),
+                          Text(
+                            distanceLabel,
+                            style: t.bodyStrong.copyWith(color: c.textPrimary),
+                          ),
                         ],
                       ),
                       const SizedBox(height: NbSpacing.xxs),
-                      Text(
-                        platformLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.captionDefault.copyWith(color: c.textMuted),
+                      // Side by side when both fit, below each other when not.
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: NbSpacing.sm,
+                        runSpacing: NbSpacing.xxs,
+                        children: [
+                          for (final line in [platformLabel, ?deliveryGap])
+                            Text(
+                              line,
+                              style: t.captionDefault.copyWith(
+                                color: c.textMuted,
+                              ),
+                            ),
+                        ],
                       ),
                       if (badge != null) ...[
                         const SizedBox(height: NbSpacing.xs),
-                        NbBadge(label: badge, tone: NbBadgeTone.success),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: NbBadge(
+                            label: badge,
+                            tone: NbBadgeTone.success,
+                          ),
+                        ),
                       ],
                     ],
                   ),
-                ),
-                const SizedBox(width: NbSpacing.sm),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      distanceLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyStrong.copyWith(color: c.textPrimary),
-                    ),
-                    if (deliveryGap != null) ...[
-                      const SizedBox(height: NbSpacing.xxs),
-                      Text(
-                        deliveryGap,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.captionDefault.copyWith(color: c.textMuted),
-                      ),
-                    ],
-                  ],
                 ),
               ],
             ),

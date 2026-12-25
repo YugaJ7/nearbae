@@ -73,6 +73,7 @@ class NbGoogleButton extends StatelessWidget {
       enabled: _enabled,
       label: label,
       excludeSemantics: true,
+      onTap: _enabled ? onPressed : null,
       child: NbPressable(
         onTap: _enabled ? onPressed : null,
         child: AnimatedOpacity(

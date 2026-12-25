@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nearbae_design_system/src/tokens/nb_context.dart';
 import 'package:nearbae_design_system/src/tokens/nb_motion.dart';
 import 'package:nearbae_design_system/src/tokens/nb_radius.dart';
+import 'package:nearbae_design_system/src/tokens/nb_sizes.dart';
 import 'package:nearbae_design_system/src/tokens/nb_spacing.dart';
 
 /// Hero countdown card with tabular `mm:ss` timer, caption, and circular
@@ -19,7 +20,7 @@ class NbCountdownRing extends StatelessWidget {
     required this.semanticLabel,
     super.key,
     this.total = const Duration(seconds: 60),
-    this.ringSize = 80,
+    this.ringSize = NbSizes.countdownRing,
   });
 
   /// Time remaining until expiry; clamped to `[Duration.zero, total]`.
