@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 9 — settings and safety (ADR 0036): edit profile, blocked users, report or block, help, open source and delete account from Profile; full-screen "update required" and "account suspended" states; account deletion with a purge after 6 days; admin endpoints for reports, suspension and deletion by email. Order runs (Phase 7) moved to v2
+**Status:** Phase 10 — polish and release (ADR 0037): analytics without personal data, list, tab and match animations, screen-reader fixes, key screens checked at three phone sizes, an admin tool, and the Google Play texts and screenshots. Next: the closed test on Google Play.
 
 ## Repository layout
 
@@ -105,6 +105,8 @@ The workflow builds the signed APK, then creates tag `v0.1.0` and a GitHub Relea
 - [Architecture Decision Records](docs/adr/README.md)
 - [Architecture](docs/architecture.md)
 - [Tooling](docs/tooling.md)
+- [Google Play data safety](docs/play-data-safety.md) and [store listing](docs/play-store-listing.md)
+- [Admin tool](apps/server/README.md#admin-tool)
 
 ---
 

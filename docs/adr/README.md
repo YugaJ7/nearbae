@@ -40,6 +40,7 @@ Format and rules: [0001](0001-record-architecture-decisions.md). **Where an ADR 
 | [0034](0034-phase-6-group-order.md) | Phase 6 group order: items, payments, close-and-delete, ratings, timers | Accepted | §6.3, §6.5, §13; extends 0019 #7, 0020, 0023, 0031 #5, 0033 |
 | [0035](0035-phase-8-notification-inbox.md) | Phase 8 notification inbox, settings, production indexes; order runs are v2 | Accepted | §14, §20; extends 0031 #1, 0032 |
 | [0036](0036-phase-9-settings-safety.md) | Phase 9 settings, report and block, account deletion, admin endpoints | Accepted | §12, §13, §15, §20; overrides 0025 #6; extends 0025 #10, #12, 0034 #13 |
+| [0037](0037-phase-10-polish-and-release.md) | Phase 10 polish, analytics, admin tool and release preparation | Accepted | §9.6, §11, §15, §19, §20; extends 0025 #3, 0027, 0036 #8, #16 |
 
 ## Open verifications (human)
 - Atlas: is a Free cluster offered in Mumbai? (0005)

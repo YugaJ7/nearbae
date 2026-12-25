@@ -187,7 +187,7 @@ The women-only feature (women-only circles, women-only intents, and `womenOnlyRa
 | Ratings | Until account deletion (totals shown) | `ratings` + `users.stats`. **The 90-day TTL proposed in data-model §5 conflicts with the policy and must not be applied unless the policy changes.** | data-model §4/§5 |
 | Notification token | Until sign-out or deletion | `devices` (named `deviceTokens` in early designs) + 60-day staleness TTL | 2.13 |
 | Terms acceptance | Until account deletion | `users.legal` | 2.1 |
-| Reports and blocks | Up to 1 year | `reports` (evidence removed 30 days after resolution, proposed); `blocks` TTL 1 year, paused while an open report links the pair; `accountTombstones` (suspended only) TTL 1 year | 2.10, 2.11, 2.17 |
+| Reports and blocks | Up to 1 year | `reports` (evidence removed 30 days after resolution, proposed); `blocks` TTL 1 year, paused while an open report links the pair; `accountTombstones` (suspended, hidden by reports or an upheld report; ADR 0037) TTL 1 year | 2.10, 2.11, 2.17 |
 | Inbox notifications | 30 days | 30-day TTL; chat-derived rows are deleted earlier, with the chat, by `group.purge` | 2.12 |
 
 ### 4.2 Rights and consent

@@ -219,7 +219,7 @@ flowchart TD
 **Details:**
 - The server **never** trusts client claims. It reads `email`, `email_verified`, `firebase.sign_in_provider` and the custom claim `admin` from the verified token. The `admin` claim counts only if the UID is also in the server env `ADMIN_UIDS` (ADR 0025).
 - `POST /v1/auth/session`, admin and dev routes, `DELETE /v1/me` and the socket handshake use `verifyIdToken(token, checkRevoked = true)`, so a revoked session or a deleted Firebase user stops working at once on those paths. Other routes rely on the 1 h token lifetime plus the `users.status` check.
-- `POST /v1/auth/session` never recreates a profile for a UID whose user is `deleted` or `suspended`, and rejects sign-ins matching an `accountTombstones` row (UID or SHA-256 of the email; suspended accounts only, 1 year), so a suspended user cannot delete and re-register.
+- `POST /v1/auth/session` never recreates a profile for a UID whose user is `deleted` or `suspended`, and rejects sign-ins matching an `accountTombstones` row (UID or SHA-256 of the email; accounts suspended, hidden by reports or with an upheld report, 1 year; ADR 0037), so a suspended user cannot delete and re-register.
 - `emailDomain` *(v2, switched off in v1 when `CIRCLES_ENABLED=false`)*: in v1 `POST /v1/auth/session` skips email-domain auto-join; in v2 it is used only when `email_verified` is true, only for domains a **staff admin** has set on a circle (exact match), and never for public webmail domains (`FREE_MAIL_DOMAINS`; ADR 0024).
 - Re-acceptance:
   - `GET /v1/legal/current` is compared with `users.legal.*Version` at every session start.

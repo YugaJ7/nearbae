@@ -86,6 +86,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | activeGroupId | ObjectId → groups | no | Default `null`. **Enforces one active group per user** (conditional update `{_id, activeGroupId: null}`, except an open group host with room accepting joiners, ADR 0032) |
 | moderation | `{ openReportCount: Int, hiddenFromNearby: Boolean }` | yes | `openReportCount` counts only **qualifying** open reports: distinct reporters who shared a group or a request with the target in the last 30 days (ADR 0025, anti-brigading). Hidden when `openReportCount >= 3`. When a report is actioned or dismissed the count is decremented (if it was qualifying) and `hiddenFromNearby` is cleared once the count is < 3, unless `status = suspended` |
 | suspension | `{ reason: String, at: Date }` | no | Set while `status = suspended` |
+| reinstatedAt | Date | no | The last reinstatement; reports upheld before it no longer bar the person from returning (ADR 0037) |
 | lastNearbyPushAt | Date | no | Throttles the "someone nearby is ordering" push to max 1 per 15 min per receiver (ADR 0032). Also limits the inbox rows, so it is used up even when no push was sent (ADR 0035 #7) |
 | requestLockSeq | Int | no | Bumped inside every request-send transaction for both users, so parallel sends serialise (threat model T13l) |
 | deletedAt | Date | no | Set on soft delete |
@@ -443,17 +444,19 @@ One row per **active member** of a group that closed with the order placed (`com
 It is seeded on boot if missing and cached in memory for 60 s. It is served by `GET /v1/app/config` and `GET /v1/legal/current`. **Size:** about 2 KB.
 
 ### 2.17 `accountTombstones` (new; ADR 0025)
-Stops a **suspended** user from deleting the account and signing up again.
+Stops someone who is **suspended**, **hidden by reports** or the subject of an **upheld report** from deleting the
+account and signing up again with a clean record (ADR 0037).
 
 | Field | Type | Notes |
 |---|---|---|
 | firebaseUid | String | The UID at the time of deletion |
 | emailHash | String | SHA-256 hex of the lowercased, trimmed email (no plain email kept) |
-| reason | `"suspended"` | Only suspended accounts get a tombstone; ordinary deletions do not |
+| userId | ObjectId? | The deleted user, to lift or confirm a `hidden` row when an admin resolves the reports |
+| reason | `"suspended"` \| `"upheld"` \| `"hidden"` \| `"lifted"` | The status at deletion; an admin upheld a report with `suspended` or `deleted`; or three or more qualifying open reports. `lifted` does not bar: too few reports still stand, but some are open, and upholding one makes it `upheld`. Ordinary deletions leave no tombstone |
 | createdAt | Date | |
 | expiresAt | Date | `createdAt + 365 d` (matches "Reports and blocks — up to 1 year") |
 
-**Indexes:** `{firebaseUid: 1}`, `{emailHash: 1}`, `{expiresAt: 1}` **TTL** (`expireAfterSeconds: 0`).
+**Indexes:** `{firebaseUid: 1}`, `{emailHash: 1}`, `{userId: 1}`, `{expiresAt: 1}` **TTL** (`expireAfterSeconds: 0`).
 **Use:** `POST /v1/auth/session` rejects a sign-in whose UID or email hash matches (`ACCOUNT_SUSPENDED`).
 **Size:** about 0.15 KB; tiny volume.
 
@@ -580,7 +583,7 @@ erDiagram
 | Active groups | Never auto-closed after ordering (ADR 0023): closed only when every member marks received, then deleted immediately (ADR 0034 #1) | — | until everyone marks received |
 | Rating prompts (`ratingPrompts`) | Submit or skip (`POST` / `DELETE /v1/me/rating-prompts/{id}`) | TTL `ratingPrompts.expiresAt` (`expireAfterSeconds: 0`) | submit/skip or close + 24 h (ADR 0034 #6) |
 | Blocks | — | TTL `blocks.expiresAt` | created + 1 year (paused while an open report links the pair) |
-| Account tombstones (suspended only) | — | TTL `accountTombstones.expiresAt` | 1 year |
+| Account tombstones (suspended, hidden or reported with an upheld decision) | A `hidden` or `lifted` row is deleted when every report about the person is decided and none was upheld (ADR 0037) | TTL `accountTombstones.expiresAt` | 1 year |
 | Idempotency keys | — | TTL `idempotencyKeys.createdAt` (24 h) | 24 h |
 | Invite attempts | — | TTL `inviteAttempts.expiresAt` (`expireAfterSeconds: 0`) | end of hour window |
 | Circle creations | — | TTL `circleCreations.createdAt` (24 h) | 24 h |
