@@ -69,11 +69,11 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 ### 2.1 `users`
 | Field | Type | Req | Notes |
 |---|---|---|---|
-| firebaseUid | String | yes* | `$unset` on soft delete |
+| firebaseUid | String | yes* | `$unset` once the Firebase user is deleted, right after the soft delete (retried by the sweeper, ADR 0036 #7) |
 | email | String (lowercase) | yes* | `$unset` on soft delete |
-| emailDomain | String | yes | e.g. `abes.ac.in`; used for circle auto-join. Kept after soft delete until purge (no PII alone) |
+| emailDomain | String | yes | e.g. `abes.ac.in`; used for circle auto-join. Set to `deleted` on soft delete |
 | emailVerified | Boolean | yes | From the Firebase token |
-| name | String ≤ 40 | yes after onboarding | |
+| name | String ≤ 40 | yes after onboarding | `$unset` on soft delete; others see "Deleted user" |
 | gender | `Gender` | yes after onboarding | Optional (`prefer_not` available); kept in v1 but unused for matching or visibility (ADR 0031) |
 | avatar | `{ type: AvatarType, value: String }` | yes | `initial` → colour token id; `preset` → preset id |
 | upiId | String ≤ 60 | no | Validated `^[\w.\-]{2,256}@[a-zA-Z]{2,64}$`; shown only to fellow group members |
@@ -85,6 +85,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 | status | `UserStatus` | yes | Default `active` |
 | activeGroupId | ObjectId → groups | no | Default `null`. **Enforces one active group per user** (conditional update `{_id, activeGroupId: null}`, except an open group host with room accepting joiners, ADR 0032) |
 | moderation | `{ openReportCount: Int, hiddenFromNearby: Boolean }` | yes | `openReportCount` counts only **qualifying** open reports: distinct reporters who shared a group or a request with the target in the last 30 days (ADR 0025, anti-brigading). Hidden when `openReportCount >= 3`. When a report is actioned or dismissed the count is decremented (if it was qualifying) and `hiddenFromNearby` is cleared once the count is < 3, unless `status = suspended` |
+| suspension | `{ reason: String, at: Date }` | no | Set while `status = suspended` |
 | lastNearbyPushAt | Date | no | Throttles the "someone nearby is ordering" push to max 1 per 15 min per receiver (ADR 0032). Also limits the inbox rows, so it is used up even when no push was sent (ADR 0035 #7) |
 | requestLockSeq | Int | no | Bumped inside every request-send transaction for both users, so parallel sends serialise (threat model T13l) |
 | deletedAt | Date | no | Set on soft delete |
@@ -100,7 +101,7 @@ Size estimates are BSON sizes before WiredTiger compression; the budget in §4 u
 
 **Writes:** created on the first session; profile changes are occasional; `stats` and `moderation` use `$inc`.
 **Size:** about 1.2 KB.
-**Retention:** until account deletion + 7 days (`account.purge` job; no TTL because the purge must cascade).
+**Retention:** until account deletion + 6 days (`AccountSweeper`, ADR 0036 #6; no TTL because the purge must cascade).
 
 ### 2.2 `circles` *(v2 — switched off in v1 via `CIRCLES_ENABLED=false`, ADR 0031)*
 | Field | Type | Req | Notes |
@@ -330,15 +331,18 @@ Writes are accepted only against an open `ratingPrompts` document (`POST /v1/me/
 | details | String ≤ 1000 | no | |
 | evidence | `{ messages: [{senderId, body, createdAt}] ≤ 50 }` | no | Snapshot of the group chat taken **at report time**, because the chat is deleted when the group closes (ADR 0034 #1) (privacy policy exception for active safety reports) |
 | status | `ReportStatus` | yes | |
-| resolution | `{ action: ReportAction, note: String, adminId: ObjectId, resolvedAt: Date }` | no | |
+| qualifies | Boolean | yes | Decided when the report is filed: the two shared a group, a request or a finished order in the last 30 days (ADR 0036 #11) |
+| resolution | `{ action: ReportAction, note: String, adminId: ObjectId, resolvedAt: Date }` | no | `action` is only a record (ADR 0036 #13) |
+| expiresAt | Date | no | Set when resolved: `max(now, createdAt + 365 d)`. Open reports have none; the sweeper drops them after a year |
 
 **Indexes:**
 - `{status: 1, createdAt: -1}`: admin queue
 - `{targetUserId: 1, status: 1}`: open-report count for auto-hide
 - `{reporterId: 1, targetUserId: 1}` unique partial `{status: "open"}`: one open report per pair, so 3 reports means 3 distinct reporters
+- `{expiresAt: 1}` **TTL** (`expireAfterSeconds: 0`)
 
 **Size:** about 1–15 KB with evidence.
-**Retention:** proposed: `evidence` is `$unset` 30 days after resolution, the report is kept 1 year (§6).
+**Retention:** `evidence` is `$unset` 30 days after resolution; a resolved report is kept until 1 year after it was filed (ADR 0036 #12). A report about a purged account is deleted as soon as it is resolved.
 
 ### 2.12 `notifications` (inbox)
 | Field | Type | Req | Notes |
@@ -412,10 +416,12 @@ One row per **active member** of a group that closed with the order placed (`com
 | shareInr | Int ≥ 0 | |
 | feeSavedInr | Int | |
 | coMembers | `[String]` | First names of the other members active at close (ADR 0034 #5) |
+| coMemberIds | `[ObjectId]` | The same people in the same order; missing on older rows. Finds the name to replace when one of them deletes the account (ADR 0036 #15) |
 
 **Indexes:**
 - `{userId: 1, closedAt: -1}`: `GET /v1/me/orders`
 - `{userId: 1, groupRef: 1}` unique
+- `{groupRef: 1}`: finds the other rows of an order when a member deletes the account
 
 **Size:** about 0.2 KB.
 **Retention:** until account deletion.
@@ -582,9 +588,10 @@ erDiagram
 | Notifications | — | TTL `notifications.createdAt` (30 d) | 30 days |
 | Device tokens (`devices`) | FCM `UNREGISTERED` → delete; `POST /v1/me/devices/unregister` → delete | TTL `devices.lastSeenAt` (60 d, `DEVICE_TTL_SECONDS`) | |
 | Jobs | — | TTL `jobs.completedAt` (7 d) | |
-| Ratings | `account.purge` job | TTL `ratings.createdAt` (90 d, ADR 0019 #15) | |
-| Account (user, memberships, blocks, ratings, orderHistory, own reports, tokens, inbox) | Immediate soft delete + `account.purge` job | — | ≤ 7 days |
-| Report evidence | Admin resolution job step (proposed) | — | resolved + 30 days |
+| Ratings | Account purge (`AccountSweeper`) | TTL `ratings.createdAt` (90 d, ADR 0019 #15) | |
+| Account (user, memberships, blocks, ratings, orderHistory, own reports, tokens, inbox) | Immediate soft delete + purge by `AccountSweeper` (ADR 0036 #6) | — | 6 days, ≤ 7 days promised |
+| Report evidence | `AccountSweeper` | — | resolved + 30 days |
+| Reports | `AccountSweeper` (still open) | TTL `reports.expiresAt` (resolved) | filed + 1 year |
 
 The close procedure deletes in the order **messages → chat-derived inbox rows → requests for the group → group** (ADR 0034 #1).
 

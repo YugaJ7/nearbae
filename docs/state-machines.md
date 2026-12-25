@@ -207,17 +207,17 @@ stateDiagram-v2
     suspended --> active : admin reinstates
     active --> deleted : user deletes account (or under-18 found)
     suspended --> deleted : user or admin deletes
-    deleted --> [*] : account.purge after 7 days
+    deleted --> [*] : account.purge after 6 days
 ```
 
 | From → To | Trigger / actor | Side effects |
 |---|---|---|
 | — → `active` | `POST /v1/auth/session` with a valid, **non-revoked** Firebase ID token (`checkRevoked = true`) | rejected with `ACCOUNT_SUSPENDED` if the UID or email hash matches an `accountTombstones` row, and never recreates a profile for a UID whose user is `deleted` or `suspended`; otherwise create `users` doc; `needsOnboarding` flags until legal acceptance, profile and circle are complete (the guard on other endpoints returns `ONBOARDING_INCOMPLETE`, `LEGAL_ACCEPTANCE_REQUIRED`) |
-| `active` → `suspended` | `POST /v1/admin/users/:id/suspend` · admin (custom claim) | revoke Firebase refresh tokens; active intent → `cancelled`; pending requests → `cancelled (account_closed)`; leave any `open` group (as §3 leave); auth guard rejects further calls with `ACCOUNT_SUSPENDED`; socket disconnected |
+| `active` → `suspended` | `POST /v1/admin/users/:id/suspend` · admin (custom claim) | the Firebase sign-in stays valid (ADR 0036 #16); active intent → `cancelled`; pending requests → `cancelled (account_closed)`; leave any `open` group (as §3 leave); in an `ordered` group they stay and count as received (ADR 0036 #1); auth guard rejects further calls with `ACCOUNT_SUSPENDED`; socket disconnected |
 | `suspended` → `active` | `POST /v1/admin/users/:id/reinstate` · admin | `moderation.hiddenFromNearby` re-evaluated (< 3 qualifying open reports → cleared) |
-| `active`/`suspended` → `deleted` | `DELETE /v1/me` · user; or the web delete-account flow | **Immediately**: `deletedAt`; `$unset email, firebaseUid, upiId`; delete the Firebase Auth user; delete device tokens and inbox notifications; intent → `cancelled`; requests → `cancelled (account_closed)`; leave the open group (if `ordered`, the member stays in the snapshot as "Deleted user"); cancel hosted runs and leave joined runs; hidden everywhere; job+ `account.purge` (+7 days) |
+| `active`/`suspended` → `deleted` | `DELETE /v1/me` · user; or `POST /v1/admin/users/delete` · admin, for requests by email | **Immediately**: `deletedAt`; `$unset name, email, gender, upiId`; delete the Firebase Auth user, then `$unset firebaseUid`; delete device tokens and inbox notifications; intent → `cancelled`; requests → `cancelled (account_closed)`; leave the open group (if `ordered`, the member stays in the snapshot as "Deleted user" and counts as received, ADR 0036 #1); cancel hosted runs and leave joined runs; hidden everywhere; purged after 6 days |
 | suspended user deletes | (as above) | additionally insert an `accountTombstones` row `{firebaseUid, emailHash, reason: suspended, expiresAt: +1 y}` **before** the email is `$unset` |
-| `deleted` → purged | `account.purge` job | delete the user doc, memberships (decrement `memberCount`), blocks (both directions), ratings (from and to; user totals are not recalculated for others), orderHistory, the reports they filed; reports **about** them with `status = open` keep only `targetUserId` until resolved (privacy policy: "except … an active safety report") |
+| `deleted` → purged | `AccountSweeper` (ADR 0036 #7) | delete the user doc, memberships (decrement `memberCount`), blocks (both directions), ratings (from and to; user totals are not recalculated for others), orderHistory, the reports they filed; reports **about** them with `status = open` keep only `targetUserId` until resolved (privacy policy: "except … an active safety report") |
 
 ---
 
@@ -232,7 +232,7 @@ stateDiagram-v2
 | `group.delivery-reminder` | orderPlacedAt + 30·n min, n = 1..3 | group `ordered` and `remindersSent < n` | in-process timer plus 30 s sweeper backstop (`orderPlacedAt`, `remindersSent`, ADR 0034 #13); no jobs collection |
 | `run.reminder` | scheduledAt − 10 min | run `scheduled` | `run.reminder:{runId}` |
 | `run.start` | scheduledAt | run `scheduled` | `run.start:{runId}` |
-| `account.purge` | deletedAt + 7 days | user `deleted` | `account.purge:{userId}` |
+| `account.purge` | deletedAt + 6 days | user `deleted` and the Firebase user is gone | `AccountSweeper`: 1 min after start, then every 10 min; also finishes interrupted deletions and drops old report evidence; no jobs collection (ADR 0036 #7) |
 
 Scheduler behaviour (detail in `architecture.md`):
 - It polls `jobs` every ≤ 5 s. It claims a job with `findOneAndUpdate {status: pending, runAt <= now}` → `running`, `lockedUntil = now + 60 s`.
@@ -241,8 +241,9 @@ Scheduler behaviour (detail in `architecture.md`):
 - Render may sleep, so on wake the scheduler runs every overdue job in `runAt` order. That is safe because every handler re-checks its guard.
 
 ## 8. Moderation (auto-hide and unhide)
-- On `POST /v1/reports`: the report **qualifies** only if the reporter shared a group or a request (any status) with the target in the last 30 days (ADR 0025). A qualifying open report increments the target's `moderation.openReportCount`; at **≥ 3** the target gets `hiddenFromNearby = true` (their intents vanish from nearby, ws `nearby.changed {op: removed}`).
-- On `PATCH /v1/admin/reports/:id` to `actioned` or `dismissed`: decrement `openReportCount` if the report qualified; if the count drops below 3 **and** the user is not `suspended`, set `hiddenFromNearby = false`.
+- On `POST /v1/reports`: the report **qualifies** only if the reporter shared a group or a request (any status) with the target in the last 30 days (ADR 0025). The target's `moderation.openReportCount` is counted again from its qualifying open reports; at **≥ 3** the target gets `hiddenFromNearby = true` (their intents vanish from nearby, ws `nearby.changed {op: removed}`).
+- On `PATCH /v1/admin/reports/:id` to `actioned` or `dismissed`: count `openReportCount` again; if it drops below 3 **and** the user is not `suspended`, set `hiddenFromNearby = false`.
+- Deleting an account stops its own open reports from counting (ADR 0036 #8). An open report is dropped a year after it was filed, and the target is counted again.
 - An open report linking a blocked pair pauses that block's 1-year expiry (data-model §2.10).
 
 ## 9. Open questions (for review)

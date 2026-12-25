@@ -64,19 +64,21 @@ The reference frames are Figma exports at **@2x** of 390×844 frames (1 logical 
 | runs | Run starting → group | — | awaiting |
 | notifications | Inbox (grouped by day) | `Notifications.png` | ref; implemented: `InboxPage` (`/notifications`), golden `inbox_loaded` |
 | notifications | Empty state | — | awaiting |
-| safety | Report or block | `Report or block.png` | ref |
-| safety | Blocked users | `Blocked users.png` | ref |
-| settings | Profile & settings (stats) | `Profile & settings.png` | ref |
-| settings | Edit profile | `Edit profile.png` | ref |
+| safety | Report or block | `Report or block.png` | ref; implemented: `ReportSheet`, golden `report_sheet`; safety reasons instead of item problems (ADR 0036 #3) |
+| safety | Blocked users | `Blocked users.png` | ref; implemented: `BlockedUsersPage` (`/settings/blocked`), golden `blocked_users_page`; the filled list is awaiting |
+| settings | Profile & settings (stats) | `Profile & settings.png` | ref; implemented: `ProfilePage`, golden `profile_page` |
+| settings | Edit profile | `Edit profile.png` | ref; implemented: `EditProfilePage` (`/profile/edit`), golden `account_pages` |
 | settings | Order history | `Order history.png` | ref; implemented: `OrderHistoryPage` (`/orders`), golden `orders_history_loaded` |
 | settings | Notification settings | `Notification settings.png` | ref; implemented: `NotificationSettingsPage` (`/settings/notifications`), golden `notification_settings_loaded`; switches instead of arrows, v1 categories (ADR 0035) |
-| settings | Privacy settings | `Privacy settings.png` | ref |
-| settings | Open-source project | `Open-source project.png` | ref |
-| settings | Delete account (confirmation) | `Delete account.png` | ref |
-| settings | Appearance (System / Light / Dark), Help & safety, Log out | — | awaiting |
-| system | Update required (§16) | — | awaiting |
+| settings | Privacy settings | `Privacy settings.png` | **removed** (ADR 0036 #2) |
+| settings | Open-source project | `Open-source project.png` | ref; implemented: `OpenSourcePage` (`/open-source`), golden `help_pages` |
+| settings | Delete account (confirmation) | `Delete account.png` | ref; implemented: `DeleteAccountPage` (`/account/delete`), golden `account_pages` |
+| settings | Appearance (System / Light / Dark), Log out | — | awaiting; implemented: `ProfilePage` |
+| settings | Help & safety | — | awaiting; implemented: `HelpSafetyPage` (`/help`), golden `help_pages` |
+| system | Account suspended | — | awaiting; implemented: `AccountSuspendedPage` (`/account/suspended`), golden `account_pages` |
+| system | Update required (§16) | — | awaiting; implemented: `UpdateRequiredPage` (`/update-required`), golden `help_pages` |
 
-**Coverage:** 51 PNGs: 43 refs, 6 variants, 2 outdated. All 51 are mapped. 18 rows are awaiting a design reference.
+**Coverage:** 51 PNGs: 43 refs, 6 variants, 2 outdated. All 51 are mapped. 20 rows are awaiting a design reference.
 
 **Golden test naming:** use `<feature>_<screen>_<state>` in snake_case, for example `nearby_radar_default`, `group_order_pay_default`. Each golden is rendered at 360×800, 390×844 and 412×915, in light and dark, at 1.0× and 1.3× text scale (§9.7).
 
