@@ -42,11 +42,11 @@ export class AccountSuspensionService {
     await this.detacher.detach(userId, now);
   }
 
-  async reinstate(userId: Types.ObjectId): Promise<void> {
+  async reinstate(userId: Types.ObjectId, now: Date = new Date()): Promise<void> {
     const user = await this.users
       .findOneAndUpdate(
         { _id: userId, status: 'suspended' },
-        { $set: { status: 'active' }, $unset: { suspension: 1 } },
+        { $set: { status: 'active', reinstatedAt: now }, $unset: { suspension: 1 } },
         { returnDocument: 'after' },
       )
       .lean<User>()

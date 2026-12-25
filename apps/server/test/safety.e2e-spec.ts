@@ -3,7 +3,6 @@ import { type Model, Types } from 'mongoose';
 
 import { MESSAGE_MODEL, type Message } from '../src/messages/message.schema';
 import { BLOCK_MODEL, type Block } from '../src/nearby/visibility/block.schema';
-import { ORDER_HISTORY_MODEL, type OrderHistory } from '../src/orders/order-history.schema';
 import { REQUEST_MODEL, type Request } from '../src/requests/request.schema';
 import { BlocksService } from '../src/safety/blocks.service';
 import { REPORT_MODEL, type Report } from '../src/safety/report.schema';
@@ -54,27 +53,6 @@ describe('/v1/blocks and /v1/reports (e2e)', () => {
     return people
       .call('post', '/reports', from)
       .send({ targetUserId: target.userId, reason: 'no_show', ...extra });
-  }
-
-  /** An old finished order together, so a report from `a` about `b` counts for auto-hide. */
-  async function orderedTogether(a: Person, b: Person, daysAgo: number): Promise<void> {
-    const groupRef = new Types.ObjectId().toHexString();
-    const row: Omit<OrderHistory, '_id' | 'userId'> = {
-      groupRef,
-      closedAt: new Date(Date.now() - daysAgo * DAY_MS),
-      platform: 'blinkit',
-      origin: 'match',
-      groupSize: 2,
-      role: 'joiner',
-      cartValueInr: 40,
-      shareInr: 40,
-      feeSavedInr: 25,
-      coMembers: [],
-    };
-    await people.model<OrderHistory>(ORDER_HISTORY_MODEL).create([
-      { ...row, userId: new Types.ObjectId(a.userId) },
-      { ...row, userId: new Types.ObjectId(b.userId) },
-    ]);
   }
 
   describe('blocks', () => {
@@ -233,8 +211,8 @@ describe('/v1/blocks and /v1/reports (e2e)', () => {
       ];
       const stranger = await people.create('Stranger');
       const longAgo = await people.create('LongAgo');
-      await orderedTogether(longAgo, target, 40);
-      for (const reporter of reporters) await orderedTogether(reporter, target, 5);
+      await people.orderedTogether(longAgo, target, 40);
+      for (const reporter of reporters) await people.orderedTogether(reporter, target, 5);
 
       await report(stranger, target).expect(201);
       await report(longAgo, target).expect(201);
@@ -263,7 +241,7 @@ describe('/v1/blocks and /v1/reports (e2e)', () => {
     it('counts a report on the second try when the first one stopped halfway', async () => {
       const a = await people.create('Asha');
       const target = await people.create('Tara');
-      await orderedTogether(a, target, 5);
+      await people.orderedTogether(a, target, 5);
       await report(a, target).expect(201);
       const uncounted = { moderation: { openReportCount: 0, hiddenFromNearby: false } };
       await users.updateOne({ _id: target.userId }, { $set: uncounted }).exec();
@@ -277,7 +255,7 @@ describe('/v1/blocks and /v1/reports (e2e)', () => {
     it('drops an open report after a year, and lets the block expire again', async () => {
       const a = await people.create('Asha');
       const target = await people.create('Tara');
-      await orderedTogether(a, target, 5);
+      await people.orderedTogether(a, target, 5);
       await report(a, target, { alsoBlock: true }).expect(201);
       const service = app.get(ReportsService);
 

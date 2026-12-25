@@ -1,4 +1,4 @@
-import { Schema, type Types } from 'mongoose';
+import { type QueryFilter, Schema, type Types } from 'mongoose';
 
 import { MESSAGE_MAX_LENGTH } from '../messages/message.schema';
 import { ADMIN_NOTE_MAX_LENGTH, REPORT_DETAILS_MAX_LENGTH } from './safety.constants';
@@ -22,6 +22,8 @@ export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 export const REPORT_ACTIONS = ['none', 'warned', 'suspended', 'deleted'] as const;
 export type ReportAction = (typeof REPORT_ACTIONS)[number];
+/** The decisions that keep a person from coming back after deleting the account (ADR 0037 #1). */
+export const UPHELD_ACTIONS: readonly ReportAction[] = ['suspended', 'deleted'];
 
 export interface EvidenceMessage {
   readonly senderId: Types.ObjectId;
@@ -53,6 +55,11 @@ export interface Report {
   readonly createdAt: Date;
   /** Set when the report is resolved: a year after it was filed. The sweeper drops open ones. */
   readonly expiresAt?: Date;
+}
+
+/** The reports that count towards hiding this person from nearby. */
+export function openQualifying(targetUserId: Types.ObjectId): QueryFilter<Report> {
+  return { targetUserId, status: 'open', qualifies: true };
 }
 
 export const ReportSchema = new Schema<Report>(

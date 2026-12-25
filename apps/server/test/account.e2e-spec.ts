@@ -396,6 +396,154 @@ describe('account deletion, suspension and the admin queue (e2e)', () => {
       expect(refused.body).toMatchObject({ error: { code: 'ACCOUNT_SUSPENDED' } });
     });
 
+    describe('someone hidden by reports who deletes the account (ADR 0037)', () => {
+      /** Three people who met the person report them; returns the report ids. */
+      async function hide(target: Person): Promise<string[]> {
+        return (await reportedBy(target, ['Bela', 'Chitra', 'Divya'])).map(({ id }) => id);
+      }
+
+      async function reportedBy(
+        target: Person,
+        names: readonly string[],
+      ): Promise<{ id: string; reporter: Person }[]> {
+        const filedBy: { id: string; reporter: Person }[] = [];
+        for (const name of names) {
+          const reporter = await people.create(name);
+          await people.orderedTogether(reporter, target, 5);
+          const filed = await people
+            .call('post', '/reports', reporter)
+            .send({ targetUserId: target.userId, reason: 'harassment', alsoBlock: false })
+            .expect(201);
+          filedBy.push({ id: (filed.body as { id: string }).id, reporter });
+        }
+        expect((await stored(target))?.moderation.hiddenFromNearby).toBe(true);
+        return filedBy;
+      }
+
+      async function signUpAgain(person: Person, status: 201 | 403): Promise<void> {
+        const token = identity.idToken(`${person.uid}-again`, { email: person.email });
+        await people.call('post', '/auth/session', { token }).expect(status);
+      }
+
+      function decide(reportId: string | undefined, status: string, action: string) {
+        return people
+          .call('patch', `/admin/reports/${String(reportId)}`, admin)
+          .send({ status, action })
+          .expect(200);
+      }
+
+      it('cannot sign up again until an admin dismisses the reports', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+        await signUpAgain(a, 403);
+
+        await sweepAt(7); // The purge keeps the reports, and with them the bar.
+        await signUpAgain(a, 403);
+
+        await decide(reports[0], 'dismissed', 'none');
+        await signUpAgain(a, 201);
+      });
+
+      it('stays out for the full year once an admin upholds a report', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+
+        await decide(reports[0], 'actioned', 'deleted');
+        await decide(reports[1], 'dismissed', 'none');
+        await decide(reports[2], 'dismissed', 'none');
+
+        await signUpAgain(a, 403);
+      });
+
+      it('is out again when an admin dismisses one report and then upholds another', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+
+        await decide(reports[0], 'dismissed', 'none');
+        await decide(reports[1], 'actioned', 'deleted');
+
+        await signUpAgain(a, 403);
+      });
+
+      it('stays out when the last two reports are decided at the same moment', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+        await decide(reports[0], 'dismissed', 'none');
+
+        await Promise.all([
+          decide(reports[1], 'dismissed', 'none'),
+          decide(reports[2], 'actioned', 'deleted'),
+        ]);
+
+        await signUpAgain(a, 403);
+      });
+
+      it('leaves nothing behind once every report is dismissed', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+
+        for (const report of reports) await decide(report, 'dismissed', 'none');
+
+        const tombstones = people.model<AccountTombstone>(ACCOUNT_TOMBSTONE_MODEL);
+        expect(await tombstones.countDocuments({ firebaseUid: a.uid }).exec()).toBe(0);
+      });
+
+      it('stays out when an admin upheld a report before the account was deleted', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await decide(reports[0], 'actioned', 'deleted');
+        await people
+          .call('post', '/admin/users/delete', admin)
+          .send({ email: a.email })
+          .expect(204);
+
+        await decide(reports[1], 'dismissed', 'none');
+        await signUpAgain(a, 403);
+      });
+
+      it('stays out when the people who reported leave', async () => {
+        const a = await people.create('Asha');
+        const reporters = await reportedBy(a, ['Bela', 'Chitra', 'Divya']);
+        await people.call('delete', '/me', a).expect(204);
+
+        for (const { reporter } of reporters) {
+          await people.call('delete', '/me', reporter).expect(204);
+        }
+
+        await signUpAgain(a, 403);
+      });
+
+      it('may sign up again when a report only led to a warning, or the admin takes it back', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await people.call('delete', '/me', a).expect(204);
+
+        await decide(reports[0], 'actioned', 'suspended');
+        await signUpAgain(a, 403);
+        await decide(reports[0], 'actioned', 'warned');
+        await signUpAgain(a, 201);
+      });
+
+      it('forgets a report upheld before the person was reinstated', async () => {
+        const a = await people.create('Asha');
+        const reports = await hide(a);
+        await decide(reports[0], 'actioned', 'suspended');
+        await people
+          .call('post', `/admin/users/${a.userId}/suspend`, admin)
+          .send({ reason: 'harassment' })
+          .expect(204);
+        await people.call('post', `/admin/users/${a.userId}/reinstate`, admin).expect(204);
+
+        await people.call('delete', '/me', a).expect(204);
+        await signUpAgain(a, 201);
+      });
+    });
+
     it('deletes by email in any letter case, 404 when nobody has it', async () => {
       const a = await people.create('Asha');
       await people

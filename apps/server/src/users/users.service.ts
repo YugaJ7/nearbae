@@ -23,7 +23,7 @@ export class UsersService {
   /**
    * `POST /v1/auth/session`: returns the caller's user, creating it on first sign-in. Requires a
    * verified email. A `suspended` or `deleted` user is never re-created or reactivated, and neither
-   * is someone who deleted a suspended account in the last year.
+   * is someone who deleted a suspended or hidden account in the last year.
    */
   async startSession(identity: VerifiedIdentity): Promise<SessionUser> {
     const normalized =

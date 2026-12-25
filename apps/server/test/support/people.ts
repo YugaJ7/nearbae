@@ -1,15 +1,17 @@
 import type { INestApplication } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import { type Model, Types } from 'mongoose';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 
 import type { IntentDto } from '../../src/intents/intents.dto';
 import { LocationWriteLimiter } from '../../src/intents/location-write-limiter';
+import { ORDER_HISTORY_MODEL, type OrderHistory } from '../../src/orders/order-history.schema';
 import type { RequestAcceptedDto, RequestDto } from '../../src/requests/requests.dto';
 import { FAKE_APP_CHECK_TOKEN, type FakeIdentityVerifier } from './fake-identity-verifier';
 import { onboard } from './onboard';
 
+const DAY_MS = 24 * 60 * 60_000;
 const ORIGIN = { lat: 28.6331, lng: 77.4465 };
 
 export interface Person {
@@ -80,6 +82,26 @@ export class People {
       .send({ toIntentId: target.id })
       .expect(201);
     return res.body as RequestDto;
+  }
+
+  /** An old finished order together, so a report from `a` about `b` counts for auto-hide. */
+  async orderedTogether(a: Person, b: Person, daysAgo: number): Promise<void> {
+    const row: Omit<OrderHistory, '_id' | 'userId'> = {
+      groupRef: new Types.ObjectId().toHexString(),
+      closedAt: new Date(Date.now() - daysAgo * DAY_MS),
+      platform: 'blinkit',
+      origin: 'match',
+      groupSize: 2,
+      role: 'joiner',
+      cartValueInr: 40,
+      shareInr: 40,
+      feeSavedInr: 25,
+      coMembers: [],
+    };
+    await this.model<OrderHistory>(ORDER_HISTORY_MODEL).create([
+      { ...row, userId: new Types.ObjectId(a.userId) },
+      { ...row, userId: new Types.ObjectId(b.userId) },
+    ]);
   }
 
   /** Two people in a fresh `host_needed` group; returns its id. */

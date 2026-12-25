@@ -32,6 +32,7 @@ on a missing/invalid key or an unsafe switch; the error lists the offending keys
 | `test` | Unit tests (`src/**/*.spec.ts`) |
 | `test:e2e` | End-to-end tests (`test/**/*.e2e-spec.ts`) against an in-memory MongoDB |
 | `test:cov` | Unit tests with coverage |
+| `admin` | The admin tool, see below |
 | `openapi:generate-client` | Regenerates the Dart client (`melos run codegen:api`) |
 
 ### Tests and MongoDB
@@ -82,6 +83,32 @@ on a missing/invalid key or an unsafe switch; the error lists the offending keys
 - `ADMIN_UIDS` is a comma-separated list of Firebase UIDs allowed to call `/v1/admin/*` routes.
   The caller's token must carry the `admin: true` custom claim **and** their UID must appear in
   `ADMIN_UIDS` (`src/admin/admin.guard.ts`, ADR 0025 #3).
+
+### Admin tool
+
+Handles reports and deletion requests against the live server from your own computer (ADR 0037). It changes real
+accounts.
+
+```
+pnpm --filter @nearbae/server admin reports [open|actioned|dismissed]
+pnpm --filter @nearbae/server admin resolve <reportId> dismissed [note]
+pnpm --filter @nearbae/server admin resolve <reportId> actioned <warned|suspended|deleted> [note]
+pnpm --filter @nearbae/server admin suspend <userId> <reason>
+pnpm --filter @nearbae/server admin reinstate <userId>
+pnpm --filter @nearbae/server admin delete-user <email>
+```
+
+To act on a report, run `suspend` with the user ID shown under "About" first, then `resolve`: closing a report can make
+a hidden person visible again. `delete-user` is for people who asked by email to be deleted.
+
+One-time setup:
+
+1. Sign in to the app once with the account that should be the admin.
+2. Copy its **User UID** from Firebase console → Authentication → Users.
+3. Put the UID first in `ADMIN_UIDS`, both in Render → Environment and in `apps/server/.env`.
+4. Put the service account in `FIREBASE_SERVICE_ACCOUNT_BASE64` in `apps/server/.env`, and make sure
+   `apps/mobile/android/app/google-services.json` exists. Both files are git-ignored.
+5. Run `admin reports`. The free server needs about a minute to wake up.
 
 ## Deploy (Render, ADR 0009)
 

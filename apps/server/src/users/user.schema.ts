@@ -73,6 +73,8 @@ export interface User {
   readonly activeGroupId?: Types.ObjectId | null;
   readonly moderation: UserModeration;
   readonly suspension?: UserSuspension;
+  /** The last time an admin lifted a suspension; reports upheld before it no longer count (ADR 0037). */
+  readonly reinstatedAt?: Date;
   readonly lastNearbyPushAt?: Date;
   /** Bumped inside every request-send transaction so parallel sends touching a user conflict (ADR 0032). */
   readonly requestLockSeq?: number;
@@ -145,6 +147,7 @@ export const UserSchema = new Schema<User>(
       ),
       required: false,
     },
+    reinstatedAt: { type: Date },
     lastNearbyPushAt: { type: Date },
     requestLockSeq: { type: Number },
     deletedAt: { type: Date },

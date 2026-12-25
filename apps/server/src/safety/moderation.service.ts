@@ -5,7 +5,7 @@ import type { ClientSession, Connection, Model, Types } from 'mongoose';
 import { INTENT_MODEL, type Intent } from '../intents/intent.schema';
 import { NearbyFanout } from '../realtime/nearby-fanout';
 import { USER_MODEL, type User } from '../users/user.schema';
-import { REPORT_MODEL, type Report } from './report.schema';
+import { openQualifying, REPORT_MODEL, type Report } from './report.schema';
 import { AUTO_HIDE_REPORTS } from './safety.constants';
 
 type Visibility = 'hidden' | 'shown' | 'unchanged';
@@ -66,7 +66,7 @@ export class ModerationService {
     if (user === null) return 'unchanged';
 
     const openReportCount = await this.reports
-      .countDocuments({ targetUserId: targetId, status: 'open', qualifies: true })
+      .countDocuments(openQualifying(targetId))
       .session(session)
       .exec();
     const hiddenFromNearby = openReportCount >= AUTO_HIDE_REPORTS;

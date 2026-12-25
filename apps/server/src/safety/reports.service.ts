@@ -1,6 +1,6 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { type Model, type QueryFilter, type Types, mongo } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { type Connection, type Model, type QueryFilter, type Types, mongo } from 'mongoose';
 
 import { AppException } from '../common/errors/app-exception';
 import { GROUP_MODEL, type Group } from '../groups/group.schema';
@@ -18,6 +18,7 @@ import {
   type ReportReason,
   type ReportStatus,
 } from './report.schema';
+import { ReturnBarService } from './return-bar.service';
 import {
   EVIDENCE_MAX_MESSAGES,
   EVIDENCE_RETENTION_MS,
@@ -52,6 +53,7 @@ export class ReportsService {
   private readonly logger = new Logger(ReportsService.name);
 
   constructor(
+    @InjectConnection() private readonly connection: Connection,
     @InjectModel(REPORT_MODEL) private readonly reports: Model<Report>,
     @InjectModel(USER_MODEL) private readonly users: Model<User>,
     @InjectModel(GROUP_MODEL) private readonly groups: Model<Group>,
@@ -60,6 +62,7 @@ export class ReportsService {
     @InjectModel(ORDER_HISTORY_MODEL) private readonly history: Model<OrderHistory>,
     private readonly blocks: BlocksService,
     private readonly moderation: ModerationService,
+    private readonly returnBar: ReturnBarService,
   ) {}
 
   async file(
@@ -136,39 +139,12 @@ export class ReportsService {
     adminId: Types.ObjectId,
     now: Date = new Date(),
   ): Promise<Report> {
-    const existing = await this.reports.findById(reportId).lean<Report>().exec();
-    const updated =
-      existing === null
-        ? null
-        : await this.reports
-            .findOneAndUpdate(
-              { _id: reportId },
-              {
-                $set: {
-                  status: decision.status,
-                  resolution: {
-                    action: decision.action,
-                    ...(decision.note === undefined ? {} : { note: decision.note }),
-                    adminId,
-                    resolvedAt: now,
-                  },
-                  expiresAt: new Date(
-                    Math.max(now.getTime(), existing.createdAt.getTime() + SAFETY_RETENTION_MS),
-                  ),
-                },
-              },
-              { returnDocument: 'after', runValidators: true },
-            )
-            .lean<Report>()
-            .exec();
-    if (updated === null) {
-      throw new AppException('NOT_FOUND', 'Report not found', HttpStatus.NOT_FOUND);
-    }
+    const updated = await this.storeDecision(reportId, decision, adminId, now);
+    await this.blocks.syncExpiry(updated.reporterId, updated.targetUserId, now);
+    await this.moderation.recount(updated.targetUserId, now);
     // The target's account is gone and this was the last reason to keep the report (ADR 0036).
     const target = await this.users.exists({ _id: updated.targetUserId }).exec();
     if (target === null) await this.reports.deleteOne({ _id: reportId }).exec();
-    await this.blocks.syncExpiry(updated.reporterId, updated.targetUserId, now);
-    await this.moderation.recount(updated.targetUserId, now);
     this.logger.log(
       { reportId: reportId.toHexString(), status: updated.status, action: decision.action },
       'Report resolved',
@@ -210,6 +186,52 @@ export class ReportsService {
       await this.moderation.recount(report.targetUserId, now);
     }
     return old.length;
+  }
+
+  /** The report and what it means for coming back after a deletion change together (ADR 0037 #1). */
+  private async storeDecision(
+    reportId: Types.ObjectId,
+    decision: ReportDecision,
+    adminId: Types.ObjectId,
+    now: Date,
+  ): Promise<Report> {
+    const session = await this.connection.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        const before = await this.reports.findById(reportId).session(session).lean<Report>().exec();
+        if (before === null) throw reportNotFound();
+        // Makes a deletion of this account at the same moment conflict, so one of the two starts over.
+        await this.users
+          .updateOne({ _id: before.targetUserId }, { $inc: { requestLockSeq: 1 } }, { session })
+          .exec();
+        const after = await this.reports
+          .findOneAndUpdate(
+            { _id: reportId },
+            {
+              $set: {
+                status: decision.status,
+                resolution: {
+                  action: decision.action,
+                  ...(decision.note === undefined ? {} : { note: decision.note }),
+                  adminId,
+                  resolvedAt: now,
+                },
+                expiresAt: new Date(
+                  Math.max(now.getTime(), before.createdAt.getTime() + SAFETY_RETENTION_MS),
+                ),
+              },
+            },
+            { returnDocument: 'after', runValidators: true, session },
+          )
+          .lean<Report>()
+          .exec();
+        if (after === null) throw reportNotFound();
+        await this.returnBar.onDecision(before, after, session);
+        return after;
+      });
+    } finally {
+      await session.endSession();
+    }
   }
 
   /** `null` when this person already has an open report about the target. */
@@ -297,4 +319,8 @@ export class ReportsService {
       .exec();
     return shared !== null;
   }
+}
+
+function reportNotFound(): AppException {
+  return new AppException('NOT_FOUND', 'Report not found', HttpStatus.NOT_FOUND);
 }

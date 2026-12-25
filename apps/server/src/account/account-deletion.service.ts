@@ -15,6 +15,7 @@ import { USER_MODEL, type User } from '../users/user.schema';
 import { userNotFound } from '../safety/blocks.service';
 import { ModerationService } from '../safety/moderation.service';
 import { REPORT_MODEL, type Report } from '../safety/report.schema';
+import { ReturnBarService } from '../safety/return-bar.service';
 import { AccountDetacher } from './account-detacher';
 
 export const DELETED_USER_NAME = 'Deleted user';
@@ -47,6 +48,7 @@ export class AccountDeletionService {
     @InjectModel(REPORT_MODEL) private readonly reports: Model<Report>,
     private readonly moderation: ModerationService,
     private readonly tombstones: AccountTombstones,
+    private readonly returnBar: ReturnBarService,
     private readonly detacher: AccountDetacher,
     private readonly emitter: RealtimeEmitter,
   ) {}
@@ -58,9 +60,11 @@ export class AccountDeletionService {
     } finally {
       await session.endSession();
     }
-    this.emitter.revokeSessions(userId.toHexString(), 'deleted');
     this.logger.log({ userId: userId.toHexString() }, 'Account deleted');
     await this.finish(userId, now);
+    // Last, so that the phone that asked is about to get its answer when it is signed out. Every call
+    // and new socket has been refused since the transaction.
+    this.emitter.revokeSessions(userId.toHexString(), 'deleted');
   }
 
   async deleteByEmail(rawEmail: string, now: Date = new Date()): Promise<void> {
@@ -131,13 +135,7 @@ export class AccountDeletionService {
       .exec();
     if (before === null) return;
 
-    if (
-      before.status === 'suspended' &&
-      before.firebaseUid !== undefined &&
-      before.email !== undefined
-    ) {
-      await this.tombstones.add(before.firebaseUid, before.email, now, session);
-    }
+    await this.barFromReturning(before, now, session);
     await this.devices.deleteMany({ userId }, { session }).exec();
     await this.inbox.deleteMany({ userId }, { session }).exec();
     await this.prompts.deleteMany({ userId }, { session }).exec();
@@ -150,6 +148,15 @@ export class AccountDeletionService {
       )
       .exec();
     await this.forgetInHistories(before, session);
+  }
+
+  /** Deleting the account must not wipe a suspension, or reports nobody has looked at yet. */
+  private async barFromReturning(user: User, now: Date, session: ClientSession): Promise<void> {
+    const { _id: userId, firebaseUid, email } = user;
+    if (firebaseUid === undefined || email === undefined) return;
+    const reason = await this.returnBar.reasonFor(user, session);
+    if (reason === null) return;
+    await this.tombstones.add({ userId, firebaseUid, email, reason }, now, session);
   }
 
   /**
