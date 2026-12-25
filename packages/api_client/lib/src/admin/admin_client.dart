@@ -2,19 +2,36 @@
 
 import 'dart:convert' as convert;
 
-import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
+import 'package:dio/dio.dart'
+    show Dio, Options, ResponseType, CancelToken, RequestOptions;
+import 'package:retrofit/retrofit.dart'
+    show
+        RestApi,
+        Extras,
+        CancelRequest,
+        POST,
+        ParseErrorLogger,
+        Body,
+        Headers,
+        Header;
 
 import '../auth/models/object_id.dart' as models show ObjectId;
 import '../circles/models/circle_detail.dart' as models show CircleDetail;
 import '../safety/models/report_status.dart' as models show ReportStatus;
 import 'models/admin_circle_update.dart' as models show AdminCircleUpdate;
+import 'models/admin_delete_user_request.dart' show AdminDeleteUserRequest;
 import 'models/admin_report.dart' as models show AdminReport;
 import 'models/admin_report_page.dart' as models show AdminReportPage;
 import 'models/admin_report_update.dart' as models show AdminReportUpdate;
 import 'models/admin_suspend_request.dart' as models show AdminSuspendRequest;
 
-class AdminClient {
-  AdminClient(this._transport);
+part 'admin_client.g.dart';
+
+@RestApi(headers: {'Accept': 'application/json'})
+abstract class AdminClient {
+  AdminClient._(this._transport);
+
+  factory AdminClient(Dio dio) => _AdminClientWithOptions(dio);
 
   final Dio _transport;
 
@@ -96,6 +113,9 @@ class AdminClient {
   }
 
   /// Resolve a report
+  ///
+  /// `action` records what the admin decided. It does not change the account: call suspend or delete for that
+  /// (ADR 0036). Resolving re-counts the target's open reports and can show them in nearby again.
   Future<models.AdminReport> adminResolveReport({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -176,7 +196,7 @@ class AdminClient {
 
   /// Suspend a user
   ///
-  /// Revokes Firebase refresh tokens, cancels the intent and pending requests, leaves any open group, disconnects sockets.
+  /// Cancels the intent and pending requests, leaves any open group, disconnects sockets. The user stays signed in to Firebase and can still delete the account (ADR 0036).
   Future<void> adminSuspendUser({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -331,6 +351,125 @@ class AdminClient {
     );
   }
 
+  Future<void> _adminDeleteUserWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+    required AdminDeleteUserRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+        if (xRequestId != null) "X-Request-Id": xRequestId,
+      },
+    );
+    await _transport.request<dynamic>(
+      "/v1/admin/users/delete",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Delete an account by email
+  ///
+  /// For deletion requests that arrive by email, and accounts of people under 18 (ADR 0036). Same effect as
+  /// `DELETE /v1/me`. The email is in the body so it never reaches access logs.
+  @POST('/v1/admin/users/delete')
+  @Headers({'Content-Type': 'application/json'})
+  Future<void> adminDeleteUser({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// Client-generated UUID for tracing; echoed back in the `X-Request-Id` response header.
+    @Header('X-Request-Id') String? xRequestId,
+    @Body() required AdminDeleteUserRequest body,
+  });
+
   /// Set a circle's verified email domains
   ///
   /// Platform admin only (ADR 0024). Circle creators cannot set `emailDomains`. Domains in
@@ -411,5 +550,71 @@ class AdminClient {
       cancelToken: cancelToken,
     );
     return models.CircleDetail.fromJson(response.data as Map<String, Object?>);
+  }
+}
+
+class _AdminClientWithOptions extends _AdminClient {
+  _AdminClientWithOptions(Dio dio) : super._(dio, dio);
+
+  @override
+  Future<void> adminDeleteUser({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {
+          "url": "https://{service}.onrender.com",
+          "description":
+              "Render free web service (single environment — ADR 0014)",
+          "variables": {
+            "service": {
+              "default": "nearbae-api",
+              "description":
+                  "Render service name (final name chosen in Phase 1).",
+            },
+          },
+        },
+        {
+          "url": "http://localhost:3000",
+          "description": "Local development server",
+        },
+      ],
+      "openapi.security": [
+        {"firebaseIdToken": [], "appCheck": []},
+        {"firebaseIdToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "firebaseIdToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "Firebase ID token (JWT)",
+          "description": "Firebase Auth ID token from the app (Google or email-link sign-in), verified with firebase-admin.",
+        },
+        "appCheck": {
+          "type": "apiKey",
+          "name": "X-Firebase-AppCheck",
+          "in": "header",
+          "description": "Firebase App Check token (Play Integrity; debug provider only on named developer devices). Enforced in production (the server will not boot with `APP_CHECK_ENFORCE=false` outside development/test or on Render).",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? xRequestId,
+    required AdminDeleteUserRequest body,
+  }) {
+    return options == null
+        ? super.adminDeleteUser(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
+            body: body,
+          )
+        : _adminDeleteUserWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            xRequestId: xRequestId,
+            body: body,
+          );
   }
 }

@@ -2,6 +2,7 @@
 
 export 'admin/admin_client.dart';
 export 'admin/models/admin_circle_update.dart';
+export 'admin/models/admin_delete_user_request.dart';
 export 'admin/models/admin_report.dart';
 export 'admin/models/admin_report_evidence.dart';
 export 'admin/models/admin_report_evidence_messages_item.dart';

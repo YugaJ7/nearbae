@@ -220,9 +220,10 @@ abstract class MeClient {
 
   /// Delete my account
   ///
-  /// Immediate soft delete (hidden everywhere, email/UPI/Firebase user removed, intent and requests cancelled, open
-  /// group left) and `account.purge` scheduled for +7 days. Also used by the web delete-account page
-  /// (`https://nearbae-in.web.app/delete-account`). Allowed below the minimum app version.
+  /// Immediate soft delete: name, email, UPI ID, gender and the Firebase user are removed, the intent and pending
+  /// requests are cancelled and an open group is left. In an `ordered` group the member stays as "Deleted user" and
+  /// counts as received, so the group can still close. The rest is purged within 7 days (ADR 0036). Suspended users
+  /// may delete too. Allowed below the minimum app version.
   @DELETE('/v1/me')
   Future<void> deleteMe({
     @Extras()

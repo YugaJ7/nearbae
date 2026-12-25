@@ -23,8 +23,7 @@ info:
       in the server env `ADMIN_UIDS`; the claim alone returns 403 `FORBIDDEN` (ADR 0025).
     - **App Check**: `X-Firebase-AppCheck` header (Play Integrity in release, debug provider only on named, rotated
       developer devices). Required in production: the server refuses to boot with `APP_CHECK_ENFORCE=false` unless
-      `NODE_ENV` is `development`/`test` and `RENDER` is unset (ADR 0025). `POST /v1/requests`, the payment POSTs and
-      `POST /v1/reports` also **consume** the token (replay protection); a replayed token returns `APP_CHECK_FAILED`.
+      `NODE_ENV` is `development`/`test` and `RENDER` is unset (ADR 0025). Tokens are not consumed (ADR 0008, 0036).
     - **Rate limits**: a per-IP limit (Express `trust proxy = 1` behind Render) runs **before** authentication; per-user
       limits run after it. Exceeding either returns 429 `THROTTLED`.
     - **Group access**: only current active members can read or act on a group; on close the group is deleted
@@ -72,6 +71,7 @@ info:
     - `GET /v1/circles/mine` — my verified circles (home, runs, intent sheet).
     - `GET /v1/circle-invites/{code}` — preview a circle from an invite link (`/join/CODE` carries only the code).
     - `POST /v1/admin/users/{userId}/reinstate` — admin reverses a suspension (state-machines §6).
+    - `POST /v1/admin/users/delete` — admin deletes an account by email (ADR 0036).
     - `PATCH /v1/admin/circles/{circleId}` — platform admin sets a circle's `emailDomains` (ADR 0024).
   x-spec-drift:
     - SPEC §6.4 `groups` 48 h purge replaced by immediate delete-at-close + slim `orderHistory` rows and 24 h `ratingPrompts` (ADR 0031 #5, ADR 0034 #1, #5, #6).
@@ -309,9 +309,10 @@ paths:
       operationId: deleteMe
       summary: Delete my account
       description: |
-        Immediate soft delete (hidden everywhere, email/UPI/Firebase user removed, intent and requests cancelled, open
-        group left) and `account.purge` scheduled for +7 days. Also used by the web delete-account page
-        (`https://nearbae-in.web.app/delete-account`). Allowed below the minimum app version.
+        Immediate soft delete: name, email, UPI ID, gender and the Firebase user are removed, the intent and pending
+        requests are cancelled and an open group is left. In an `ordered` group the member stays as "Deleted user" and
+        counts as received, so the group can still close. The rest is purged within 7 days (ADR 0036). Suspended users
+        may delete too. Allowed below the minimum app version.
       x-onboarding: allowed
       responses:
         "204":
@@ -2034,7 +2035,7 @@ paths:
       description: |
         Takes effect at once for nearby, requests (pending ones → `cancelled (blocked)`), run joins (`BLOCKED`) and run start
         (the later joiner of a blocked pair is dropped). It does **not** remove either user from a group they already share
-        (open question for the human). Blocks expire after 1 year (privacy policy), paused while an open report links the pair.
+        (ADR 0019 #14). Blocks expire after 1 year (privacy policy), paused while an open report links the pair.
       x-onboarding: allowed
       requestBody:
         required: true
@@ -2080,10 +2081,12 @@ paths:
       operationId: reportUser
       summary: Report a user (optionally in a group)
       description: |
-        With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes, ADR 0034 #1).
+        With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes,
+        ADR 0034 #1). If the caller is not an active member of that group, or the target was never in it, the report is
+        still filed, without `groupId` or evidence.
         3 **qualifying** open reports (distinct reporters who shared a group or a request with the target in the last 30
         days) auto-hide the target from nearby; resolving reports can unhide them (state-machines §8). `alsoBlock` blocks
-        in the same call. Consumes the App Check token (replay protection).
+        in the same call, also when the answer is `REPORT_ALREADY_OPEN`.
       x-onboarding: allowed
       requestBody:
         required: true
@@ -2157,6 +2160,9 @@ paths:
       tags: [admin]
       operationId: adminResolveReport
       summary: Resolve a report
+      description: |
+        `action` records what the admin decided. It does not change the account: call suspend or delete for that
+        (ADR 0036). Resolving re-counts the target's open reports and can show them in nearby again.
       x-required-claim: admin
       requestBody:
         required: true
@@ -2193,7 +2199,7 @@ paths:
       tags: [admin]
       operationId: adminSuspendUser
       summary: Suspend a user
-      description: Revokes Firebase refresh tokens, cancels the intent and pending requests, leaves any open group, disconnects sockets.
+      description: Cancels the intent and pending requests, leaves any open group, disconnects sockets. The user stays signed in to Firebase and can still delete the account (ADR 0036).
       x-required-claim: admin
       requestBody:
         required: true
@@ -2236,6 +2242,36 @@ paths:
         "409":
           $ref: "#/components/responses/Conflict"
       x-error-codes: [USER_NOT_SUSPENDED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
+
+  /v1/admin/users/delete:
+    parameters:
+      - $ref: "#/components/parameters/RequestIdHeader"
+    post:
+      tags: [admin]
+      operationId: adminDeleteUser
+      summary: Delete an account by email
+      description: |
+        For deletion requests that arrive by email, and accounts of people under 18 (ADR 0036). Same effect as
+        `DELETE /v1/me`. The email is in the body so it never reaches access logs.
+      x-required-claim: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminDeleteUserRequest" }
+            example: { email: aditi@example.com }
+      responses:
+        "204":
+          description: Deleted.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      x-error-codes: [VALIDATION_FAILED, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND]
 
   /v1/dev/seed:
     parameters:
@@ -4248,6 +4284,12 @@ components:
           maxItems: 5
           description: Lowercase institutional domains. Public webmail domains are rejected (`EMAIL_DOMAIN_NOT_ALLOWED`).
           items: { type: string, pattern: '^[a-z0-9.-]+\.[a-z]{2,}$' }
+    AdminDeleteUserRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
     AdminSuspendRequest:
       type: object
       additionalProperties: false

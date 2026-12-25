@@ -219,7 +219,7 @@ abstract class SafetyClient {
   ///
   /// Takes effect at once for nearby, requests (pending ones → `cancelled (blocked)`), run joins (`BLOCKED`) and run start
   /// (the later joiner of a blocked pair is dropped). It does **not** remove either user from a group they already share
-  /// (open question for the human). Blocks expire after 1 year (privacy policy), paused while an open report links the pair.
+  /// (ADR 0019 #14). Blocks expire after 1 year (privacy policy), paused while an open report links the pair.
   @POST('/v1/blocks')
   @Headers({'Content-Type': 'application/json'})
   Future<void> blockUser({
@@ -419,10 +419,12 @@ abstract class SafetyClient {
 
   /// Report a user (optionally in a group)
   ///
-  /// With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes, ADR 0034 #1).
+  /// With `groupId`, the last ≤ 50 chat messages are snapshotted as evidence (the chat is deleted when the group closes,
+  /// ADR 0034 #1). If the caller is not an active member of that group, or the target was never in it, the report is
+  /// still filed, without `groupId` or evidence.
   /// 3 **qualifying** open reports (distinct reporters who shared a group or a request with the target in the last 30
   /// days) auto-hide the target from nearby; resolving reports can unhide them (state-machines §8). `alsoBlock` blocks
-  /// in the same call. Consumes the App Check token (replay protection).
+  /// in the same call, also when the answer is `REPORT_ALREADY_OPEN`.
   @POST('/v1/reports')
   @Headers({'Content-Type': 'application/json'})
   Future<ReportCreated> reportUser({
