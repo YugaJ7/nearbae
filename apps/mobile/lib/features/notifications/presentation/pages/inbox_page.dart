@@ -214,28 +214,37 @@ class _InboxList extends StatelessWidget {
             l10n.inbox_subtitle,
             style: t.bodyDefault.copyWith(color: c.textMuted),
           ),
-          for (final (:day, :items) in days) ...[
-            const SizedBox(height: NbSpacing.lg),
-            Semantics(
-              header: true,
-              child: Text(
-                inboxDayLabel(context, day, now),
-                style: t.labelDefault.copyWith(color: c.textSecondary),
+          for (final (index, (:day, :items)) in days.indexed)
+            NbEntrance(
+              key: ValueKey(day),
+              id: '$day',
+              index: index,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: NbSpacing.lg),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      inboxDayLabel(context, day, now),
+                      style: t.labelDefault.copyWith(color: c.textSecondary),
+                    ),
+                  ),
+                  const SizedBox(height: NbSpacing.sm),
+                  _InboxCard(
+                    children: [
+                      for (final item in items)
+                        _InboxRow(
+                          key: ValueKey(item.id),
+                          item: item,
+                          now: now,
+                          onTap: () => onOpen(item),
+                        ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: NbSpacing.sm),
-            _InboxCard(
-              children: [
-                for (final item in items)
-                  _InboxRow(
-                    key: ValueKey(item.id),
-                    item: item,
-                    now: now,
-                    onTap: () => onOpen(item),
-                  ),
-              ],
-            ),
-          ],
           if (state.isLoadingMore) ...[
             const SizedBox(height: NbSpacing.lg),
             const Center(child: CircularProgressIndicator()),

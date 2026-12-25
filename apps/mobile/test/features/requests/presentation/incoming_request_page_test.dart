@@ -140,6 +140,20 @@ void main() {
     expect(find.text('match:grp-7'), findsOneWidget);
   });
 
+  testWidgets('shows a skeleton, not a spinner, while loading', (tester) async {
+    when(() => repo.getRequest('req-1'))
+        .thenAnswer((_) => Completer<Result<JoinRequest, AppFailure>>().future);
+    final cubit = IncomingRequestCubit.forTesting(repo, realtime);
+    addTearDown(cubit.close);
+    unawaited(cubit.load('req-1'));
+
+    await tester.pumpWidget(wrapWithRouter(cubit));
+    await tester.pump();
+
+    expect(find.byType(NbSkeleton), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets('a request accepted earlier opens its group', (tester) async {
     when(() => repo.getRequest('req-1')).thenAnswer(
       (_) async => Ok(
@@ -296,6 +310,89 @@ void main() {
       expect(find.text('Aman is blocked.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets(
+    'a request that ends under a newer one leaves the newer one open',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      void Function(Timer)? tick;
+      var time = now;
+      when(() => repo.getRequest('req-1'))
+          .thenAnswer((_) async => Ok(_sampleIncoming()));
+      final cubit = IncomingRequestCubit.forTesting(
+        repo,
+        realtime,
+        now: () => time,
+        periodicTimer: (_, callback) {
+          tick = callback;
+          return _FakeTimer();
+        },
+      );
+      addTearDown(cubit.close);
+      await cubit.load('req-1');
+      final router = GoRouter(
+        initialLocation: '/nearby',
+        routes: [
+          GoRoute(
+            path: '/nearby',
+            builder: (_, _) => const Scaffold(body: Text('nearby')),
+          ),
+          GoRoute(
+            path: '/older',
+            builder: (_, _) =>
+                IncomingRequestPage(requestId: 'req-1', cubit: cubit),
+          ),
+          GoRoute(
+            path: '/newer',
+            builder: (_, _) => const Scaffold(body: Text('newer request')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          theme: NbTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      );
+      unawaited(router.push('/older'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      unawaited(router.push('/newer'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      time = now.add(const Duration(minutes: 5));
+      tick!(_FakeTimer());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(cubit.state, isA<IncomingRequestExpired>());
+      expect(find.text('newer request'), findsOneWidget);
+
+      router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('nearby'), findsOneWidget);
+    },
+  );
+
+  testWidgets('the loading screen fits a phone held sideways', (tester) async {
+    tester.view.physicalSize = const Size(640, 280);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final cubit = IncomingRequestCubit.forTesting(repo, realtime);
+    addTearDown(cubit.close);
+
+    await tester.pumpWidget(wrapWithRouter(cubit));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('shows failure state on load error', (tester) async {

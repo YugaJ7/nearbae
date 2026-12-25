@@ -54,4 +54,8 @@ void main() {
     fileName: 'profile_page',
     scenarios: {'default': _buildProfile},
   );
+
+  storeScreenshot('6_profile', builder: _buildProfile);
+
+  keyScreenTest('Profile', fileName: 'sizes_profile', builder: _buildProfile);
 }

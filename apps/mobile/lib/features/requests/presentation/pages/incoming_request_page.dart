@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,9 +48,23 @@ class _IncomingRequestView extends StatefulWidget {
 }
 
 class _IncomingRequestViewState extends State<_IncomingRequestView> {
-  /// The report sheet is open. A request that ends meanwhile must not close it:
-  /// this page leaves once the sheet is gone.
-  bool _isReporting = false;
+  /// Nothing lies on top of this page: no report sheet and no newer request. A
+  /// request that ends while covered must not close what covers it, so the page
+  /// leaves once it is on top again.
+  bool _isOnTop = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final wasOnTop = _isOnTop;
+    _isOnTop = ModalRoute.isCurrentOf(context) ?? true;
+    if (wasOnTop || !_isOnTop) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _leaveIfEnded(context, context.read<IncomingRequestCubit>().state);
+      }
+    });
+  }
 
   void _goNearby(BuildContext context) {
     if (context.canPop()) {
@@ -60,27 +75,20 @@ class _IncomingRequestViewState extends State<_IncomingRequestView> {
   }
 
   Future<void> _reportSender(BuildContext context, RequestUser sender) async {
-    final cubit = context.read<IncomingRequestCubit>();
-    _isReporting = true;
     final blocked = await showReportSheet(
       context,
       target: (userId: sender.id, name: sender.name),
     );
-    _isReporting = false;
-    if (!context.mounted) return;
-    if (blocked) {
-      _goNearby(context);
-    } else {
-      _leaveIfEnded(context, cubit.state);
-    }
+    if (blocked && context.mounted) _goNearby(context);
   }
 
   void _leaveIfEnded(BuildContext context, IncomingRequestState state) {
-    if (_isReporting) return;
+    if (!_isOnTop) return;
     switch (state) {
       case IncomingRequestDeclined():
         _goNearby(context);
       case IncomingRequestExpired():
+        unawaited(HapticFeedback.warningNotification());
         NbSnackBar.show(context, context.l10n.requests_incoming_expired_toast);
         _goNearby(context);
       default:
@@ -115,8 +123,10 @@ class _IncomingRequestViewState extends State<_IncomingRequestView> {
       },
       builder: (context, state) {
         final isLoaded = state is IncomingRequestLoaded;
+        final isLoading =
+            state is IncomingRequestInitial || state is IncomingRequestLoading;
         return ScreenScaffold(
-          isScrollable: isLoaded,
+          isScrollable: isLoaded || isLoading,
           header: Row(
             children: [
               NbIconButton(
@@ -146,8 +156,8 @@ class _IncomingRequestViewState extends State<_IncomingRequestView> {
             ],
           ),
           body: switch (state) {
-            IncomingRequestInitial() || IncomingRequestLoading() =>
-              const Center(child: CircularProgressIndicator()),
+            IncomingRequestInitial() ||
+            IncomingRequestLoading() => const _IncomingSkeleton(),
             IncomingRequestLoaded(
               :final request,
               :final remaining,
@@ -173,13 +183,44 @@ class _IncomingRequestViewState extends State<_IncomingRequestView> {
               onPrimary: () =>
                   context.read<IncomingRequestCubit>().load(widget.requestId),
             ),
-            IncomingRequestAccepted() || IncomingRequestDeclined() =>
-              const Center(child: CircularProgressIndicator()),
+            // The page is already on its way out.
+            IncomingRequestAccepted() ||
+            IncomingRequestDeclined() => const SizedBox.shrink(),
           },
         );
       },
     );
   }
+}
+
+class _IncomingSkeleton extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: context.l10n.common_loading_label,
+    child: const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: NbSkeleton(height: NbSizes.skeletonTitleHeight)),
+            SizedBox(width: NbSpacing.xl),
+            NbSkeleton(height: NbSizes.countdownRing, isCircle: true),
+          ],
+        ),
+        SizedBox(height: NbSpacing.lg),
+        NbSkeleton(height: NbSizes.skeletonTitleHeight),
+        SizedBox(height: NbSpacing.md),
+        FractionallySizedBox(
+          widthFactor: NbSizes.skeletonSubtitleWidthFactor,
+          child: NbSkeleton(),
+        ),
+        SizedBox(height: NbSpacing.xl),
+        NbSkeleton(height: NbSizes.avatarLg),
+      ],
+    ),
+  );
 }
 
 class _IncomingLoadedBody extends StatelessWidget {

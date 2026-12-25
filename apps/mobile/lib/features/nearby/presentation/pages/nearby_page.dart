@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -357,6 +358,10 @@ class _NearbyOutgoingScopeState extends State<_NearbyOutgoingScope> {
         }
         final notice = state.notice;
         if (notice == null) return;
+        if (notice is OutgoingDeclinedNotice ||
+            notice is OutgoingExpiredNotice) {
+          unawaited(HapticFeedback.warningNotification());
+        }
         final message = switch (notice) {
           OutgoingSlotsFullNotice() => l10n.requests_slots_full,
           OutgoingJoinedGroupNotice() => l10n.requests_joined_group_toast,

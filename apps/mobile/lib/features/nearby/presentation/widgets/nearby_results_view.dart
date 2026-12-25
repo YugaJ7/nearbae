@@ -59,17 +59,13 @@ Future<void> showNearbyPersonAskSheet(
       title: displayName,
       closeLabel: l10n.common_back,
       onClose: () => Navigator.of(sheetContext).pop(),
-      actions: Semantics(
-        button: true,
-        label: actionSemantic,
-        excludeSemantics: true,
-        child: NbButton(
-          label: actionLabel,
-          onPressed: () {
-            Navigator.of(sheetContext).pop();
-            onAsk();
-          },
-        ),
+      actions: NbButton(
+        label: actionLabel,
+        semanticLabel: actionSemantic,
+        onPressed: () {
+          Navigator.of(sheetContext).pop();
+          onAsk();
+        },
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,8 +302,12 @@ class NearbyResultsView extends StatelessWidget {
             color: c.borderDefault,
             endIndent: _dividerEndIndent,
           ),
-          itemBuilder: (context, index) =>
-              _buildPersonTile(context, l10n, people[index]),
+          itemBuilder: (context, index) => NbEntrance(
+            key: ValueKey(people[index].intentId),
+            id: people[index].intentId,
+            index: index,
+            child: _buildPersonTile(context, l10n, people[index]),
+          ),
         ),
       ],
     );
@@ -357,17 +357,13 @@ class NearbyResultsView extends StatelessWidget {
           ),
         ),
         const SizedBox(width: NbSpacing.md),
-        Semantics(
-          button: true,
-          label: semanticLabel,
-          excludeSemantics: true,
-          child: NbButton(
-            label: buttonLabel,
-            variant: NbButtonVariant.tonal,
-            compact: true,
-            isExpanded: false,
-            onPressed: () => (onAskPerson ?? onPersonTap)(entry),
-          ),
+        NbButton(
+          label: buttonLabel,
+          semanticLabel: semanticLabel,
+          variant: NbButtonVariant.tonal,
+          compact: true,
+          isExpanded: false,
+          onPressed: () => (onAskPerson ?? onPersonTap)(entry),
         ),
       ],
     );

@@ -221,6 +221,10 @@ class _Stats extends StatelessWidget {
           value: formatAmountInr(l10n, user.feesSavedInr),
           label: l10n.profile_stat_saved,
           tone: NbStatTone.savings,
+          countUp: (
+            amount: user.feesSavedInr,
+            format: (amount) => formatAmountInr(l10n, amount),
+          ),
         ),
         NbStat(value: '${user.ordersPooled}', label: l10n.profile_stat_orders),
         if (positive == null)

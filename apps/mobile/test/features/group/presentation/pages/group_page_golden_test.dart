@@ -56,6 +56,17 @@ List<ChatMessage> _handoverChat() => [
 
 void main() {
   group('Group order screen goldens', () {
+    storeScreenshot(
+      '5_group',
+      builder: () => _groupScreen(userId: joinerId, group: groupFixture()),
+    );
+
+    keyScreenTest(
+      'Group',
+      fileName: 'sizes_group',
+      builder: () => _groupScreen(userId: joinerId, group: groupFixture()),
+    );
+
     mobileScreenGoldenTest(
       'Joiner with a pending payment',
       fileName: 'group_order_pay_default',

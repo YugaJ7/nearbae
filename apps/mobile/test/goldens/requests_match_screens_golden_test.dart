@@ -29,14 +29,14 @@ void _noop() {}
 
 final _now = DateTime.utc(2026, 12, 16, 18);
 
-JoinRequest _sampleRequest() => JoinRequest(
+JoinRequest _sampleRequest({String? circle = 'Hostel C'}) => JoinRequest(
   id: 'req-1',
-  from: const RequestUser(
+  from: RequestUser(
     id: 'u1',
     name: 'Aman',
     ratingUp: 4,
     ratingDown: 0,
-    verifiedCircleName: 'Hostel C',
+    verifiedCircleName: circle,
   ),
   to: const RequestUser(
     id: 'u2',
@@ -78,7 +78,57 @@ const _sampleGroup = MatchGroup(
   ],
 );
 
+Widget _incomingRequest([JoinRequest? request]) {
+  final repo = _GoldenRequestsRepo();
+  final realtime = _GoldenRealtimeClient();
+  when(() => realtime.requestUpdated)
+      .thenAnswer((_) => const Stream<RequestUpdatedEvent>.empty());
+  when(() => repo.getRequest('req-1'))
+      .thenAnswer((_) async => Ok(request ?? _sampleRequest()));
+  final cubit = IncomingRequestCubit.forTesting(
+    repo,
+    realtime,
+    now: () => _now,
+    periodicTimer: (_, _) => _FakeTimer(),
+  );
+  unawaited(cubit.load('req-1'));
+  return IncomingRequestPage(requestId: 'req-1', cubit: cubit);
+}
+
+Widget _match([MatchGroup group = _sampleGroup]) {
+  final repo = _GoldenMatchRepo();
+  when(() => repo.getGroup('grp-1')).thenAnswer((_) async => Ok(group));
+  final cubit = MatchCubit(repo);
+  unawaited(cubit.load('grp-1'));
+  return MatchPage(groupId: 'grp-1', cubit: cubit, currentUserId: 'u1');
+}
+
 void main() {
+  // The store shows v1 as it is: circles are switched off (ADR 0031).
+  storeScreenshot(
+    '3_request',
+    builder: () => _incomingRequest(_sampleRequest(circle: null)),
+  );
+  storeScreenshot(
+    '4_match',
+    builder: () => _match(
+      _sampleGroup.copyWith(
+        members: [
+          for (final member in _sampleGroup.members)
+            member.copyWith(verifiedCircleName: null, ratingUp: 0),
+        ],
+      ),
+    ),
+  );
+
+  keyScreenTest(
+    'Incoming request',
+    fileName: 'sizes_incoming_request',
+    builder: _incomingRequest,
+  );
+
+  keyScreenTest('Match', fileName: 'sizes_match', builder: _match);
+
   group('Request and Match screen goldens', () {
     mobileScreenGoldenTest(
       'Request sent sheet',
@@ -99,39 +149,13 @@ void main() {
     mobileScreenGoldenTest(
       'Incoming request page',
       fileName: 'incoming_request_page',
-      scenarios: {
-        'default': () {
-          final repo = _GoldenRequestsRepo();
-          final realtime = _GoldenRealtimeClient();
-          when(() => realtime.requestUpdated)
-              .thenAnswer((_) => const Stream<RequestUpdatedEvent>.empty());
-          when(() => repo.getRequest('req-1'))
-              .thenAnswer((_) async => Ok(_sampleRequest()));
-          final cubit = IncomingRequestCubit.forTesting(
-            repo,
-            realtime,
-            now: () => _now,
-            periodicTimer: (_, _) => _FakeTimer(),
-          );
-          unawaited(cubit.load('req-1'));
-          return IncomingRequestPage(requestId: 'req-1', cubit: cubit);
-        },
-      },
+      scenarios: {'default': _incomingRequest},
     );
 
     mobileScreenGoldenTest(
       'Match page',
       fileName: 'match_page',
-      scenarios: {
-        'default': () {
-          final repo = _GoldenMatchRepo();
-          when(() => repo.getGroup('grp-1'))
-              .thenAnswer((_) async => const Ok(_sampleGroup));
-          final cubit = MatchCubit(repo);
-          unawaited(cubit.load('grp-1'));
-          return MatchPage(groupId: 'grp-1', cubit: cubit, currentUserId: 'u1');
-        },
-      },
+      scenarios: {'default': _match},
     );
   });
 }

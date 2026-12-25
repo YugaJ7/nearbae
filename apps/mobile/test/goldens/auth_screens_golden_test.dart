@@ -10,6 +10,12 @@ void _noop() {}
 void _noopString(String _) {}
 
 void main() {
+  keyScreenTest(
+    'Sign in',
+    fileName: 'sizes_sign_in',
+    builder: () => const SignInPage(onGoogle: _noop, onEmail: _noop),
+  );
+
   mobileScreenGoldenTest(
     'SignInPage',
     fileName: 'sign_in_page',

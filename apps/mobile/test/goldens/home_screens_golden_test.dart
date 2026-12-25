@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -18,6 +19,7 @@ import 'package:nearbae/features/session/presentation/bloc/session_bloc.dart';
 import 'package:nearbae/features/session/presentation/bloc/session_event.dart';
 
 import '../helpers/golden_app.dart';
+import '../helpers/session_harness.dart';
 
 class _GoldenStorage extends Mock implements Storage;
 
@@ -48,7 +50,7 @@ LiveIntent _sampleIntent() => LiveIntent(
   createdAt: _now,
 );
 
-Widget _buildHome({required bool withLiveStrip}) {
+Widget _buildHome({required bool withLiveStrip, SessionHarness? session}) {
   final storage = _GoldenStorage();
   when(() => storage.read(any())).thenReturn(null);
   when(() => storage.write(any(), any<dynamic>())).thenAnswer((_) async {});
@@ -71,10 +73,12 @@ Widget _buildHome({required bool withLiveStrip}) {
     providers: [
       BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
       BlocProvider<SessionBloc>(
-        create: (_) => SessionBloc(
-          authRepository: authRepo,
-          sessionRepository: sessionRepo,
-        )..add(const SessionStarted()),
+        create: (_) =>
+            session?.bloc ??
+            (SessionBloc(
+              authRepository: authRepo,
+              sessionRepository: sessionRepo,
+            )..add(const SessionStarted())),
       ),
       BlocProvider<LiveIntentCubit>(
         create: (_) {
@@ -100,6 +104,27 @@ Widget _buildHome({required bool withLiveStrip}) {
 }
 
 void main() {
+  storeScreenshot(
+    '1_home',
+    builder: () {
+      final session = SessionHarness();
+      unawaited(session.start());
+      return _buildHome(withLiveStrip: false, session: session);
+    },
+    // Lets the session start, then the figure appear.
+    pumpBeforeTest: (tester) async {
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('₹240'), findsOneWidget);
+    },
+  );
+
+  keyScreenTest(
+    'Home',
+    fileName: 'sizes_home',
+    builder: () => _buildHome(withLiveStrip: true),
+  );
+
   mobileScreenGoldenTest(
     'home screen without and with live strip',
     fileName: 'home_screens',

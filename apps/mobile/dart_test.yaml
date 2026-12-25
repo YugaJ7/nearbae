@@ -1,3 +1,6 @@
 tags:
   golden:
     description: Alchemist golden tests (update with melos run goldens:update).
+  store-shots:
+    description: Writes the Google Play screenshots to brand/play/screenshots.
+    skip: Run on purpose with `flutter test --tags store-shots --run-skipped`.

@@ -289,4 +289,32 @@ void main() {
       ),
     },
   );
+
+  storeScreenshot(
+    '2_nearby',
+    pumpBeforeTest: _pumpAsyncBlocAndSettle,
+    builder: () => _buildNearbyScenario(
+      listResult: Ok(_samplePeople()),
+      activeIntent: activeIntent,
+    ),
+  );
+
+  keyScreenTest(
+    'Nearby',
+    fileName: 'sizes_nearby',
+    pumpBeforeTest: _pumpAsyncBlocAndSettle,
+    builder: () => _buildNearbyScenario(
+      listResult: Ok(_samplePeople()),
+      activeIntent: activeIntent,
+    ),
+  );
+
+  keyScreenTest(
+    'Intent sheet',
+    fileName: 'sizes_intent_sheet',
+    // Reads "In your cart" (#586171 on #FAFAFB, 6:1) as 3.4:1.
+    checksContrast: false,
+    pumpBeforeTest: _pumpAsyncBlocAndSettle,
+    builder: _buildIntentSheetEditing,
+  );
 }

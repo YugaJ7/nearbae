@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/result.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/features/intent/domain/intent.dart';
@@ -14,6 +17,82 @@ import 'package:nearbae_design_system/nearbae_design_system.dart';
 class _MockMatchRepository extends Mock implements MatchRepository;
 
 void main() {
+  Widget page(MatchCubit cubit, {bool reduceMotion = false}) => MaterialApp(
+    theme: NbTheme.light(),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+      child: child!,
+    ),
+    home: MatchPage(groupId: 'grp-1', cubit: cubit, currentUserId: 'me'),
+  );
+
+  MatchMember member(String id, String name) => MatchMember(
+    userId: id,
+    firstName: name,
+    ratingUp: 0,
+    ratingDown: 0,
+    shareInr: 50,
+    isActive: true,
+  );
+
+  MatchCubit loadedCubit() {
+    final repo = _MockMatchRepository();
+    when(() => repo.getGroup('grp-1')).thenAnswer(
+      (_) async => Ok(
+        MatchGroup(
+          id: 'grp-1',
+          platform: DeliveryPlatform.blinkit,
+          members: [member('me', 'Aman'), member('u2', 'Riya')],
+        ),
+      ),
+    );
+    return MatchCubit(repo);
+  }
+
+  testWidgets('shows a skeleton, not a spinner, while loading', (tester) async {
+    final repo = _MockMatchRepository();
+    final answer = Completer<Result<MatchGroup, AppFailure>>();
+    when(() => repo.getGroup('grp-1')).thenAnswer((_) => answer.future);
+    final cubit = MatchCubit(repo);
+    unawaited(cubit.load('grp-1'));
+
+    await tester.pumpWidget(page(cubit));
+
+    expect(find.byType(NbSkeleton), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('the two names slide together from their own sides', (
+    tester,
+  ) async {
+    final cubit = loadedCubit();
+    await cubit.load('grp-1');
+    final you = find.text('You');
+    final them = find.text('Riya').first;
+
+    await tester.pumpWidget(page(cubit));
+    final youStart = tester.getCenter(you).dx;
+    final themStart = tester.getCenter(them).dx;
+    await tester.pumpAndSettle();
+
+    expect(youStart, lessThan(tester.getCenter(you).dx));
+    expect(themStart, greaterThan(tester.getCenter(them).dx));
+  });
+
+  testWidgets('nothing moves under reduce motion', (tester) async {
+    final cubit = loadedCubit();
+    await cubit.load('grp-1');
+    final you = find.text('You');
+
+    await tester.pumpWidget(page(cubit, reduceMotion: true));
+    final start = tester.getCenter(you);
+    await tester.pump(NbMotion.slow);
+
+    expect(tester.getCenter(you), start);
+  });
+
   testWidgets(
     'renders matched members, amounts, and navigates to /groups/{id}',
     (tester) async {

@@ -11,6 +11,8 @@ import 'package:nearbae/core/di/injection.dart';
 import 'package:nearbae/core/errors/app_failure.dart';
 import 'package:nearbae/core/errors/failure_message.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/observability/analytics.dart';
+import 'package:nearbae/core/observability/analytics_events.dart';
 import 'package:nearbae/core/platform/link_launcher.dart';
 import 'package:nearbae/core/platform/mail_app_launcher.dart';
 import 'package:nearbae/core/push/push_service.dart';
@@ -204,7 +206,16 @@ GoRouter createAppRouter({
         builder: (context, state) => BlocProvider<SignInCubit>(
           create: (_) => SignInCubit(
             authRepository,
-            onSignedIn: () => sessionBloc.add(const SessionRetryRequested()),
+            onSignedIn: () {
+              sessionBloc.add(const SessionRetryRequested());
+              if (getIt.isRegistered<AnalyticsService>()) {
+                unawaited(
+                  getIt<AnalyticsService>().logEvent(AnalyticsEvents.signIn, {
+                    'method': 'google',
+                  }),
+                );
+              }
+            },
           ),
           child: BlocBuilder<SignInCubit, SignInState>(
             builder: (context, signInState) {
@@ -992,7 +1003,9 @@ class _MainShell extends StatelessWidget {
     return Scaffold(
       // Mounted once for all tabs: the indexed stack keeps every branch alive,
       // so a listener per page would push the incoming screen twice.
-      body: IncomingRequestListener(child: navigationShell),
+      body: IncomingRequestListener(
+        child: NbFadeThrough(trigger: currentIndex, child: navigationShell),
+      ),
       bottomNavigationBar: NbBottomNav(
         currentIndex: currentIndex,
         activeColor: currentIndex == 0 ? colors.textPrimary : colors.bgAccent,

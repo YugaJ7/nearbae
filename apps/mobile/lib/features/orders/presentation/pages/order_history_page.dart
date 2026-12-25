@@ -246,7 +246,12 @@ class _OrderHistoryLoadedBody extends StatelessWidget {
                           padding: EdgeInsets.symmetric(vertical: NbSpacing.md),
                           child: NbDivider(),
                         ),
-                      _OrderRow(entry: state.items[i]),
+                      NbEntrance(
+                        key: ValueKey(state.items[i].id),
+                        id: state.items[i].id,
+                        index: i,
+                        child: _OrderRow(entry: state.items[i]),
+                      ),
                     ],
                   ],
                 ),
