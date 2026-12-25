@@ -4,6 +4,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ThrottlerModule, minutes } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
+import { AccountModule } from './account/account.module';
+import { AdminSafetyModule } from './admin/admin-safety.module';
 import { AppConfigModule } from './app-config/app-config.module';
 import { AuthModule } from './auth/auth.module';
 import { IP_THROTTLER, USER_THROTTLER } from './common/http/throttler.guards';
@@ -26,6 +28,7 @@ import { LegalModule } from './legal/legal.module';
 import { MeModule } from './me/me.module';
 import { NearbyModule } from './nearby/nearby.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { SafetyModule } from './safety/safety.module';
 import { SessionModule } from './session/session.module';
 import { UsersModule } from './users/users.module';
 import { RequestsModule } from './requests/requests.module';
@@ -85,6 +88,9 @@ const SERVER_SELECTION_TIMEOUT_MS = 10_000;
     MessagesModule,
     OrdersModule,
     RatingsModule,
+    SafetyModule,
+    AccountModule,
+    AdminSafetyModule,
   ],
   providers: [IndexBuilder],
 })

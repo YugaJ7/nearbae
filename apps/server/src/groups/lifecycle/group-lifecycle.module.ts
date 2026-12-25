@@ -31,5 +31,6 @@ import { RefundReminders } from './refund-reminders';
         config.get('INTENT_LOCATION_FUZZ_M', { infer: true }),
     },
   ],
+  exports: [GroupLifecycleService],
 })
 export class GroupLifecycleModule {}

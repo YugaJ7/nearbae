@@ -151,7 +151,7 @@ export class GroupEventsAdapter implements GroupEventsPort {
         );
 
         await this.safely(groupId, async () => {
-          if (isCompleted && ratingPromptId !== null) {
+          if (ratingPromptId !== null) {
             await this.sendOrderPush({
               userId: member.userId,
               type: 'rate_order',
@@ -161,7 +161,8 @@ export class GroupEventsAdapter implements GroupEventsPort {
               tag: `group:${groupId}:closed`,
               data: { groupId, ratingPromptId },
             });
-          } else {
+          } else if (!isCompleted) {
+            // Completed without a prompt: the others deleted their accounts, nobody is left to rate.
             await this.sendOrderPush({
               userId: member.userId,
               type: 'group_closed',

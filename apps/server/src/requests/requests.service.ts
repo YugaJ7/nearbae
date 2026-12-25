@@ -234,6 +234,15 @@ export class RequestsService {
     );
   }
 
+  /** Cancels every pending request to or from a suspended or deleted account. */
+  async cancelAllFor(userId: Types.ObjectId, now: Date = new Date()): Promise<Request[]> {
+    return this.cancelMatching(
+      { $or: [{ fromUserId: userId }, { toUserId: userId }] },
+      now,
+      'account_closed',
+    );
+  }
+
   private async cancelMatching(
     filter: QueryFilter<Request>,
     now: Date,

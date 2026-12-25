@@ -1,5 +1,6 @@
 import { AppException } from '../common/errors/app-exception';
 import type { VerifiedIdentity } from '../firebase/identity-verifier';
+import type { AccountTombstones } from './account-tombstones';
 import { storedUser } from './testing/user.fixtures';
 import type { User } from './user.schema';
 import type { NewUser, ProvisionResult, UsersRepository } from './users.repository';
@@ -14,6 +15,14 @@ function identity(overrides: Partial<VerifiedIdentity> = {}): VerifiedIdentity {
     adminClaim: false,
     ...overrides,
   };
+}
+
+class FakeTombstones {
+  barred = false;
+
+  isBarred(): Promise<boolean> {
+    return Promise.resolve(this.barred);
+  }
 }
 
 class FakeRepository {
@@ -45,14 +54,26 @@ async function codeOf(promise: Promise<unknown>): Promise<string> {
 
 describe('UsersService', () => {
   let repository: FakeRepository;
+  let tombstones: FakeTombstones;
   let service: UsersService;
 
   beforeEach(() => {
     repository = new FakeRepository();
-    service = new UsersService(repository as unknown as UsersRepository);
+    tombstones = new FakeTombstones();
+    service = new UsersService(
+      repository as unknown as UsersRepository,
+      tombstones as unknown as AccountTombstones,
+    );
   });
 
   describe('startSession', () => {
+    it('refuses someone who deleted a suspended account, and creates nothing', async () => {
+      tombstones.barred = true;
+
+      expect(await codeOf(service.startSession(identity()))).toBe('403 ACCOUNT_SUSPENDED {}');
+      expect(repository.provisioned).toHaveLength(0);
+    });
+
     it('creates a new user with a lowercased email, its domain and an initial avatar', async () => {
       const result = await service.startSession(identity());
 

@@ -111,6 +111,17 @@ export class NearbyFanout implements IntentEventsPort, OnModuleDestroy {
     this.enqueueNearby(viewerUserId, authorIntentId, { op: 'removed', intentId: authorIntentId });
   }
 
+  /** The author was hidden by moderation: the intent stays live, but viewers drop it. */
+  async onAuthorHidden(intent: Intent): Promise<void> {
+    await this.fanOutNearbyRemoval(intent);
+    if (intent.groupId != null) await this.fanOutGroup(intent.groupId);
+  }
+
+  /** Who `userId` may see changed (block, unblock): the app refetches its nearby list. */
+  resync(userId: string): void {
+    this.emitter.emitToUser(userId, 'nearby.changed', { op: 'resync' });
+  }
+
   async onIntentExpired(intent: Intent, eventId?: string): Promise<void> {
     await this.fanOutNearbyRemoval(intent);
     if (intent.groupId != null) await this.fanOutGroup(intent.groupId);

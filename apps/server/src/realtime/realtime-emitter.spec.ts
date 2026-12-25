@@ -65,6 +65,30 @@ describe('RealtimeEmitter', () => {
     expect(JSON.stringify(debugSpy.mock.calls)).not.toContain('should-not-appear-in-logs');
   });
 
+  it('revokeSessions says why, then disconnects every socket of the user', () => {
+    jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
+    const emitter = new RealtimeEmitter();
+    const calls: string[] = [];
+    const disconnectSockets = jest.fn(() => calls.push('disconnect'));
+    const emit = jest.fn(() => calls.push('emit'));
+    const inRoom = jest.fn().mockReturnValue({ disconnectSockets });
+    emitter.setServer({
+      to: jest.fn().mockReturnValue({ emit }),
+      in: inRoom,
+      adapter: { rooms: new Map<string, Set<string>>() },
+    } as unknown as Namespace);
+
+    emitter.revokeSessions('u1', 'suspended');
+
+    expect(emit).toHaveBeenCalledWith(
+      'session.revoked',
+      expect.objectContaining({ data: { reason: 'suspended' } }),
+    );
+    expect(inRoom).toHaveBeenCalledWith('user:u1');
+    expect(disconnectSockets).toHaveBeenCalledWith(true);
+    expect(calls).toEqual(['emit', 'disconnect']);
+  });
+
   it('does not throw if server is not initialized', () => {
     const debugSpy = jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => {});
     const emitter = new RealtimeEmitter();

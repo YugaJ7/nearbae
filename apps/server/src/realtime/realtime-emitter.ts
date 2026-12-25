@@ -2,7 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Namespace, Socket } from 'socket.io';
 
-import { groupRoom, userRoom, type RtEnvelope } from './realtime.types';
+import {
+  groupRoom,
+  userRoom,
+  type RtEnvelope,
+  type SessionRevokedPayload,
+  type SessionRevokedReason,
+} from './realtime.types';
 
 /**
  * Stateless Socket.IO event emitter for the `/v1` namespace.
@@ -72,6 +78,13 @@ export class RealtimeEmitter {
   /** Every socket leaves `group:{groupId}` (on close/delete). */
   closeGroupRoom(groupId: string): void {
     this.namespace?.in(groupRoom(groupId)).socketsLeave(groupRoom(groupId));
+  }
+
+  /** Tells every socket of `userId` why its session ended, then disconnects them. */
+  revokeSessions(userId: string, reason: SessionRevokedReason): void {
+    const payload: SessionRevokedPayload = { reason };
+    this.emitToUser(userId, 'session.revoked', payload);
+    this.namespace?.in(userRoom(userId)).disconnectSockets(true);
   }
 
   /** True when `userId` has at least one live socket (message pushes are skipped then). */

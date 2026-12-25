@@ -21,9 +21,16 @@ import { REQUEST_MODEL, type Request } from '../../requests/request.schema';
 import { USER_MODEL, type User } from '../../users/user.schema';
 import { activeMembers } from '../access/group-access';
 import { GROUP_EVENTS, type GroupClosed, type GroupEventsPort } from '../events/group-events.port';
-import { GROUP_MODEL, type Group, type GroupCloseReason } from '../group.schema';
+import {
+  GROUP_MODEL,
+  type Group,
+  type GroupCloseReason,
+  type GroupMemberDoc,
+} from '../group.schema';
 
-type MemberUser = Pick<User, '_id' | 'name' | 'avatar'>;
+type MemberUser = Pick<User, '_id' | 'name' | 'avatar' | 'status'>;
+
+const DELETED_USER_NAME = 'Deleted user';
 
 /**
  * The close procedure (state-machines §3, ADR 0034 #1, #5, #6, ADR 0020, 0023). One transaction:
@@ -175,15 +182,19 @@ export class GroupCloser {
   ): Promise<Map<string, string>> {
     const members = activeMembers(group);
     const users = await this.users
-      .find({ _id: { $in: members.map((m) => m.userId) } }, { name: 1, avatar: 1 })
+      .find({ _id: { $in: members.map((m) => m.userId) } }, { name: 1, avatar: 1, status: 1 })
       .session(session)
       .lean<MemberUser[]>()
       .exec();
-    const byId = new Map(users.map((u) => [u._id.toHexString(), u]));
+    // A deleted account (or one already purged) gets no stats, history or prompt, and nobody rates it.
+    const byId = new Map(
+      users.filter((u) => u.status !== 'deleted').map((u) => [u._id.toHexString(), u]),
+    );
+    const isLive = (member: GroupMemberDoc): boolean => byId.has(member.userId.toHexString());
     const orderRef = group._id.toHexString();
     const promptIds = new Map<string, string>();
 
-    for (const member of members) {
+    for (const member of members.filter(isLive)) {
       const id = member.userId.toHexString();
       const others = members.filter((m) => !m.userId.equals(member.userId));
       await this.users
@@ -206,11 +217,16 @@ export class GroupCloser {
             cartValueInr: member.cartValueInr,
             shareInr: member.shareInr,
             feeSavedInr: member.feeSavedInr,
-            coMembers: others.map((o) => firstNameOf(byId.get(o.userId.toHexString())?.name)),
+            coMembers: others.map((o) =>
+              isLive(o) ? firstNameOf(byId.get(o.userId.toHexString())?.name) : DELETED_USER_NAME,
+            ),
+            coMemberIds: others.map((o) => o.userId),
           },
         ],
         { session },
       );
+      const rateable = others.filter(isLive);
+      if (rateable.length === 0) continue;
       const promptId = new Types.ObjectId();
       await this.prompts.create(
         [
@@ -220,7 +236,7 @@ export class GroupCloser {
             orderRef,
             platform: group.platform,
             closedAt: now,
-            targets: others.map((o) => {
+            targets: rateable.map((o) => {
               const user = byId.get(o.userId.toHexString());
               return {
                 userId: o.userId,
