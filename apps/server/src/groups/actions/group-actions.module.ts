@@ -16,5 +16,6 @@ import { GroupActionsService } from './group-actions.service';
   imports: [GroupsModule, MessagesModule, GroupTimersModule],
   controllers: [GroupActionsController],
   providers: [GroupActionsService, GroupActionMessages],
+  exports: [GroupActionsService],
 })
 export class GroupActionsModule {}

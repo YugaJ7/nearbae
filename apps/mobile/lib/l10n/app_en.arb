@@ -766,7 +766,7 @@
     "placeholders": {
       "email": {
         "type": "String",
-        "example": "support@nearbae.in"
+        "example": "nearbae.help@gmail.com"
       }
     }
   },
@@ -2053,7 +2053,7 @@
       }
     }
   },
-  "profile_title": "Profile",
+  "profile_title": "Your profile",
   "@profile_title": {
     "description": "Profile tab title"
   },
@@ -3123,5 +3123,455 @@
   "inbox_load_more": "Show more",
   "@inbox_load_more": {
     "description": "Button that loads older notifications."
+  },
+  "report_person_gone": "We couldn’t find that person. Their account may be gone.",
+  "@report_person_gone": {
+    "description": "Error when the person to report or block no longer exists."
+  },
+  "common_open_failed": "Couldn’t open the link.",
+  "@common_open_failed": {
+    "description": "Shown when no app could open a web link."
+  },
+  "profile_edit_title": "Edit profile",
+  "@profile_edit_title": {
+    "description": "Title of the edit profile screen, and of the profile row that opens it."
+  },
+  "profile_edit_subtitle": "Hosts need a UPI ID so neighbours can pay their share.",
+  "@profile_edit_subtitle": {
+    "description": "Line under the edit profile title."
+  },
+  "profile_edit_upi_note": "Your UPI ID is shown only to people in your order group.",
+  "@profile_edit_upi_note": {
+    "description": "Privacy note under the UPI field when editing the profile."
+  },
+  "profile_edit_save": "Save changes",
+  "@profile_edit_save": {
+    "description": "Button that saves the edited profile."
+  },
+  "profile_edit_saved": "Profile saved.",
+  "@profile_edit_saved": {
+    "description": "Message after the profile was saved."
+  },
+  "profile_edit_row_subtitle": "Name, colour and UPI ID",
+  "@profile_edit_row_subtitle": {
+    "description": "Line under the Edit profile row."
+  },
+  "profile_stat_saved": "Fees saved",
+  "@profile_stat_saved": {
+    "description": "Caption of the total delivery fees saved."
+  },
+  "profile_stat_orders": "Orders pooled",
+  "@profile_stat_orders": {
+    "description": "Caption of the number of shared orders."
+  },
+  "profile_stat_positive": "Positive",
+  "@profile_stat_positive": {
+    "description": "Caption of the share of positive ratings."
+  },
+  "profile_stat_positive_value": "{percent}%",
+  "@profile_stat_positive_value": {
+    "description": "Share of positive ratings.",
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "example": "96"
+      }
+    }
+  },
+  "profile_stat_no_ratings_value": "–",
+  "@profile_stat_no_ratings_value": {
+    "description": "Shown instead of a percentage before the first rating."
+  },
+  "profile_stat_no_ratings_semantic": "No ratings yet",
+  "@profile_stat_no_ratings_semantic": {
+    "description": "Screen reader text before the first rating."
+  },
+  "profile_section_preferences": "Preferences",
+  "@profile_section_preferences": {
+    "description": "Heading above notification and blocking rows on Profile."
+  },
+  "profile_section_about": "Help and about",
+  "@profile_section_about": {
+    "description": "Heading above the help and legal rows on Profile."
+  },
+  "profile_notifications_row_subtitle": "Nearby orders, requests and messages",
+  "@profile_notifications_row_subtitle": {
+    "description": "Line under the Notification settings row."
+  },
+  "profile_blocked_row_subtitle": "Manage who can see you",
+  "@profile_blocked_row_subtitle": {
+    "description": "Line under the Blocked users row."
+  },
+  "profile_orders_row_subtitle": "Your past pooled orders",
+  "@profile_orders_row_subtitle": {
+    "description": "Line under the Order history row."
+  },
+  "profile_help_row_subtitle": "Tips for safe handovers",
+  "@profile_help_row_subtitle": {
+    "description": "Line under the Help & safety row."
+  },
+  "profile_open_source_row_subtitle": "Free and open source",
+  "@profile_open_source_row_subtitle": {
+    "description": "Line under the Open source row."
+  },
+  "profile_logout_row_subtitle": "Sign out of this device",
+  "@profile_logout_row_subtitle": {
+    "description": "Line under the Log out row."
+  },
+  "profile_delete_row": "Delete account",
+  "@profile_delete_row": {
+    "description": "Profile row that opens account deletion."
+  },
+  "profile_delete_row_subtitle": "Permanently remove your data",
+  "@profile_delete_row_subtitle": {
+    "description": "Line under the Delete account row."
+  },
+  "blocked_title": "Blocked users",
+  "@blocked_title": {
+    "description": "Title of the blocked users list and of the row that opens it."
+  },
+  "blocked_subtitle": "People you block can’t send you requests or see you in Nearby.",
+  "@blocked_subtitle": {
+    "description": "Line under the blocked users title."
+  },
+  "blocked_empty": "No blocked users.",
+  "@blocked_empty": {
+    "description": "Shown when nobody is blocked."
+  },
+  "blocked_unblock": "Unblock",
+  "@blocked_unblock": {
+    "description": "Button that unblocks a person."
+  },
+  "blocked_unblock_semantic": "Unblock {name}",
+  "@blocked_unblock_semantic": {
+    "description": "Screen reader label of the unblock button.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "blocked_unblocked": "{name} is unblocked.",
+  "@blocked_unblocked": {
+    "description": "Message after unblocking someone.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_title": "Report or block",
+  "@report_title": {
+    "description": "Title of the report sheet and of the entries that open it."
+  },
+  "report_intro": "Tell us what {name} did. They won’t see your report.",
+  "@report_intro": {
+    "description": "Line under the report sheet title.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_reason_label": "Reason",
+  "@report_reason_label": {
+    "description": "Heading above the report reasons."
+  },
+  "report_reason_harassment": "Harassment",
+  "@report_reason_harassment": {
+    "description": "Report reason."
+  },
+  "report_reason_unsafe": "Unsafe behaviour",
+  "@report_reason_unsafe": {
+    "description": "Report reason."
+  },
+  "report_reason_no_show": "Didn’t show up",
+  "@report_reason_no_show": {
+    "description": "Report reason."
+  },
+  "report_reason_payment": "Payment issue",
+  "@report_reason_payment": {
+    "description": "Report reason."
+  },
+  "report_reason_fake": "Fake profile",
+  "@report_reason_fake": {
+    "description": "Report reason."
+  },
+  "report_reason_underage": "Under 18",
+  "@report_reason_underage": {
+    "description": "Report reason."
+  },
+  "report_reason_spam": "Spam",
+  "@report_reason_spam": {
+    "description": "Report reason."
+  },
+  "report_reason_other": "Other",
+  "@report_reason_other": {
+    "description": "Report reason."
+  },
+  "report_reason_required": "Choose a reason.",
+  "@report_reason_required": {
+    "description": "Error when reporting without a reason."
+  },
+  "report_details_label": "Optional details",
+  "@report_details_label": {
+    "description": "Heading above the free text of a report."
+  },
+  "report_details_hint": "What happened?",
+  "@report_details_hint": {
+    "description": "Placeholder of the free text of a report."
+  },
+  "report_block_note": "Blocking hides both of you from each other in Nearby.",
+  "@report_block_note": {
+    "description": "Explains what blocking does."
+  },
+  "report_chat_note": "The latest messages of your group chat are sent with the report.",
+  "@report_chat_note": {
+    "description": "Shown when reporting from a group."
+  },
+  "report_submit": "Send report",
+  "@report_submit": {
+    "description": "Button that sends the report."
+  },
+  "report_block": "Block {name}",
+  "@report_block": {
+    "description": "Button that blocks the person.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_sent_title": "Report sent",
+  "@report_sent_title": {
+    "description": "Sheet title after a report was sent."
+  },
+  "report_sent_body": "Thanks for telling us. We’ll look into it.",
+  "@report_sent_body": {
+    "description": "Sheet text after a report was sent."
+  },
+  "report_already_title": "Already reported",
+  "@report_already_title": {
+    "description": "Sheet title when an open report exists."
+  },
+  "report_already_body": "You’ve already reported {name}. We’re looking into it.",
+  "@report_already_body": {
+    "description": "Sheet text when an open report exists.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_done": "Done",
+  "@report_done": {
+    "description": "Closes the sheet after a report."
+  },
+  "report_blocked": "{name} is blocked.",
+  "@report_blocked": {
+    "description": "Message after blocking someone.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_blocked_in_group": "{name} is blocked. You both stay in this group until it ends.",
+  "@report_blocked_in_group": {
+    "description": "Message after blocking someone from a shared group.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "report_pick_title": "Who is it about?",
+  "@report_pick_title": {
+    "description": "Title when choosing which group member to report."
+  },
+  "report_person_semantic": "Report or block {name}",
+  "@report_person_semantic": {
+    "description": "Screen reader label of a report button.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Neha"
+      }
+    }
+  },
+  "delete_account_title": "Delete your account?",
+  "@delete_account_title": {
+    "description": "Title of the account deletion screen."
+  },
+  "delete_account_body": "Your profile, ratings and order history will be permanently deleted. This can’t be undone.",
+  "@delete_account_body": {
+    "description": "Explains account deletion."
+  },
+  "delete_account_timing": "Messages you sent and the rest of your data are erased within 7 days.",
+  "@delete_account_timing": {
+    "description": "When the last data is erased after deleting the account."
+  },
+  "delete_account_active_group": "You’re in an active order. Settle your payment with the group before you delete.",
+  "@delete_account_active_group": {
+    "description": "Warning when deleting during an active order."
+  },
+  "delete_account_name": "Name",
+  "@delete_account_name": {
+    "description": "Row label on the account deletion screen."
+  },
+  "delete_account_saved": "Fees saved",
+  "@delete_account_saved": {
+    "description": "Row label on the account deletion screen."
+  },
+  "delete_account_keep": "Keep my account",
+  "@delete_account_keep": {
+    "description": "Button that leaves the account deletion screen."
+  },
+  "delete_account_confirm": "Delete account",
+  "@delete_account_confirm": {
+    "description": "Button that deletes the account."
+  },
+  "delete_account_dialog_title": "Delete it for good?",
+  "@delete_account_dialog_title": {
+    "description": "Title of the last confirmation before deleting."
+  },
+  "delete_account_dialog_body": "You’ll be signed out and your account can’t be restored.",
+  "@delete_account_dialog_body": {
+    "description": "Text of the last confirmation before deleting."
+  },
+  "delete_account_done": "Your account was deleted.",
+  "@delete_account_done": {
+    "description": "Message after the account was deleted."
+  },
+  "help_title": "Help & safety",
+  "@help_title": {
+    "description": "Title of the help screen and of the row that opens it."
+  },
+  "help_heading": "Stay safe when you share an order.",
+  "@help_heading": {
+    "description": "Heading of the help screen."
+  },
+  "help_tip_meet_title": "Meet in a public spot",
+  "@help_tip_meet_title": {
+    "description": "Safety tip title."
+  },
+  "help_tip_meet_body": "Hand over at the gate, reception or a shop, not inside a room.",
+  "@help_tip_meet_body": {
+    "description": "Safety tip text."
+  },
+  "help_tip_pay_title": "Pay only inside your group",
+  "@help_tip_pay_title": {
+    "description": "Safety tip title."
+  },
+  "help_tip_pay_body": "Use the host’s UPI ID shown in the group. Nearbae never asks for a PIN, OTP or card details.",
+  "@help_tip_pay_body": {
+    "description": "Safety tip text."
+  },
+  "help_tip_privacy_title": "Keep personal details private",
+  "@help_tip_privacy_title": {
+    "description": "Safety tip title."
+  },
+  "help_tip_privacy_body": "People only see your first name and a rough distance. Don’t share your room number in chat.",
+  "@help_tip_privacy_body": {
+    "description": "Safety tip text."
+  },
+  "help_tip_report_title": "Report or block anyone",
+  "@help_tip_report_title": {
+    "description": "Safety tip title."
+  },
+  "help_tip_report_body": "Use the menu in a group, on a request or on the rating screen.",
+  "@help_tip_report_body": {
+    "description": "Safety tip text."
+  },
+  "help_emergency": "In danger? Call 112 right away.",
+  "@help_emergency": {
+    "description": "Emergency number for India."
+  },
+  "help_contact": "Email support",
+  "@help_contact": {
+    "description": "Button that starts an email to support."
+  },
+  "help_contact_subject": "Nearbae help",
+  "@help_contact_subject": {
+    "description": "Subject of the support email."
+  },
+  "help_no_mail_app": "No email app found. Write to {email}.",
+  "@help_no_mail_app": {
+    "description": "Shown when no email app could be opened.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "nearbae.help@gmail.com"
+      }
+    }
+  },
+  "open_source_title": "Open source",
+  "@open_source_title": {
+    "description": "Title of the open source screen and of the row that opens it."
+  },
+  "open_source_heading": "Built in the open.",
+  "@open_source_heading": {
+    "description": "Heading of the open source screen."
+  },
+  "open_source_body": "Nearbae is free and open source. Read the code, report a bug or send a fix.",
+  "@open_source_body": {
+    "description": "Text of the open source screen."
+  },
+  "open_source_github": "View project on GitHub",
+  "@open_source_github": {
+    "description": "Row that opens the repository."
+  },
+  "open_source_github_subtitle": "MIT licence",
+  "@open_source_github_subtitle": {
+    "description": "Line under the repository row."
+  },
+  "open_source_licences": "Third-party licences",
+  "@open_source_licences": {
+    "description": "Row that lists the licences of bundled packages."
+  },
+  "open_source_licences_subtitle": "Packages Nearbae is built with",
+  "@open_source_licences_subtitle": {
+    "description": "Line under the licences row."
+  },
+  "update_required_title": "Time to update",
+  "@update_required_title": {
+    "description": "Title when this app version is too old."
+  },
+  "update_required_body": "This version of Nearbae no longer works. Update to keep sharing orders.",
+  "@update_required_body": {
+    "description": "Text when this app version is too old."
+  },
+  "update_required_action": "Update Nearbae",
+  "@update_required_action": {
+    "description": "Button that opens the store listing."
+  },
+  "update_required_failed": "Couldn’t open the Play Store. Search there for Nearbae.",
+  "@update_required_failed": {
+    "description": "Shown when the store listing could not be opened."
+  },
+  "suspended_title": "Your account is suspended",
+  "@suspended_title": {
+    "description": "Title shown to a suspended user."
+  },
+  "suspended_body": "You can’t use Nearbae for now. If you think this is a mistake, write to {email}.",
+  "@suspended_body": {
+    "description": "Text shown to a suspended user.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "nearbae.help@gmail.com"
+      }
+    }
+  },
+  "suspended_subject": "Suspended account",
+  "@suspended_subject": {
+    "description": "Subject of the email a suspended user sends."
   }
 }

@@ -24,6 +24,8 @@ export interface OrderHistory {
   readonly feeSavedInr: number;
   /** First names of the other members active at close (ADR 0034 #5, human decision). */
   readonly coMembers: readonly string[];
+  /** Who `coMembers` are, in the same order, so a deleted account can be found (ADR 0036). */
+  readonly coMemberIds?: readonly Types.ObjectId[];
 }
 
 export const OrderHistorySchema = new Schema<OrderHistory>(
@@ -39,9 +41,11 @@ export const OrderHistorySchema = new Schema<OrderHistory>(
     shareInr: { type: Number, required: true, min: 0 },
     feeSavedInr: { type: Number, required: true, min: 0 },
     coMembers: { type: [String], default: [] },
+    coMemberIds: { type: [Schema.Types.ObjectId], default: undefined },
   },
   { collection: 'orderHistory', versionKey: false },
 );
 
 OrderHistorySchema.index({ userId: 1, closedAt: -1 });
 OrderHistorySchema.index({ userId: 1, groupRef: 1 }, { unique: true });
+OrderHistorySchema.index({ groupRef: 1 });

@@ -15,6 +15,8 @@ final class SessionUser {
     this.upiId,
     this.feesSavedInr = 0,
     this.ordersPooled = 0,
+    this.ratingUp = 0,
+    this.ratingDown = 0,
     this.activeGroupId,
   });
 
@@ -27,6 +29,14 @@ final class SessionUser {
   final bool verified;
   final int feesSavedInr;
   final int ordersPooled;
+  final int ratingUp;
+  final int ratingDown;
+
+  /// Share of positive ratings in whole percent, or `null` without ratings.
+  int? get positivePercent {
+    final total = ratingUp + ratingDown;
+    return total == 0 ? null : (ratingUp * 100 / total).round();
+  }
 
   /// The group this user is currently in, if any.
   final String? activeGroupId;
@@ -44,6 +54,8 @@ final class SessionUser {
           verified == other.verified &&
           feesSavedInr == other.feesSavedInr &&
           ordersPooled == other.ordersPooled &&
+          ratingUp == other.ratingUp &&
+          ratingDown == other.ratingDown &&
           activeGroupId == other.activeGroupId);
 
   @override
@@ -57,6 +69,8 @@ final class SessionUser {
     verified,
     feesSavedInr,
     ordersPooled,
+    ratingUp,
+    ratingDown,
     activeGroupId,
   );
 }

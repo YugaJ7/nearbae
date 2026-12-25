@@ -7,6 +7,11 @@ import { getMessaging, type Messaging } from 'firebase-admin/messaging';
 
 import type { EnvService } from '../config/env.config';
 import { decodeServiceAccount } from '../config/env.validation';
+import {
+  FIREBASE_ACCOUNTS,
+  type FirebaseAccounts,
+  FirebaseAdminAccounts,
+} from './firebase-accounts';
 import { FirebaseIdentityVerifier } from './firebase-identity-verifier';
 import { IDENTITY_VERIFIER, type IdentityVerifier } from './identity-verifier';
 
@@ -45,6 +50,19 @@ function firebaseApp(projectId: string, serviceAccountBase64: string | undefined
       },
     },
     {
+      provide: FIREBASE_ACCOUNTS,
+      inject: [ConfigService],
+      useFactory: (config: EnvService): FirebaseAccounts =>
+        new FirebaseAdminAccounts(
+          getAuth(
+            firebaseApp(
+              config.get('FIREBASE_PROJECT_ID', { infer: true }),
+              config.get('FIREBASE_SERVICE_ACCOUNT_BASE64', { infer: true }),
+            ),
+          ),
+        ),
+    },
+    {
       provide: FIREBASE_MESSAGING,
       inject: [ConfigService],
       useFactory: (config: EnvService): Messaging =>
@@ -56,6 +74,6 @@ function firebaseApp(projectId: string, serviceAccountBase64: string | undefined
         ),
     },
   ],
-  exports: [IDENTITY_VERIFIER, FIREBASE_MESSAGING],
+  exports: [IDENTITY_VERIFIER, FIREBASE_ACCOUNTS, FIREBASE_MESSAGING],
 })
 export class FirebaseAdminModule {}

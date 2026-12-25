@@ -2503,7 +2503,7 @@ abstract class AppLocalizations {
   /// Profile tab title
   ///
   /// In en, this message translates to:
-  /// **'Profile'**
+  /// **'Your profile'**
   String get profile_title;
 
   /// Section label for the theme choice on Profile
@@ -3717,6 +3717,582 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show more'**
   String get inbox_load_more;
+
+  /// Error when the person to report or block no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t find that person. Their account may be gone.'**
+  String get report_person_gone;
+
+  /// Shown when no app could open a web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the link.'**
+  String get common_open_failed;
+
+  /// Title of the edit profile screen, and of the profile row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profile_edit_title;
+
+  /// Line under the edit profile title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts need a UPI ID so neighbours can pay their share.'**
+  String get profile_edit_subtitle;
+
+  /// Privacy note under the UPI field when editing the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your UPI ID is shown only to people in your order group.'**
+  String get profile_edit_upi_note;
+
+  /// Button that saves the edited profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get profile_edit_save;
+
+  /// Message after the profile was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved.'**
+  String get profile_edit_saved;
+
+  /// Line under the Edit profile row.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, colour and UPI ID'**
+  String get profile_edit_row_subtitle;
+
+  /// Caption of the total delivery fees saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees saved'**
+  String get profile_stat_saved;
+
+  /// Caption of the number of shared orders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders pooled'**
+  String get profile_stat_orders;
+
+  /// Caption of the share of positive ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'Positive'**
+  String get profile_stat_positive;
+
+  /// Share of positive ratings.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String profile_stat_positive_value(int percent);
+
+  /// Shown instead of a percentage before the first rating.
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get profile_stat_no_ratings_value;
+
+  /// Screen reader text before the first rating.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet'**
+  String get profile_stat_no_ratings_semantic;
+
+  /// Heading above notification and blocking rows on Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get profile_section_preferences;
+
+  /// Heading above the help and legal rows on Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and about'**
+  String get profile_section_about;
+
+  /// Line under the Notification settings row.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby orders, requests and messages'**
+  String get profile_notifications_row_subtitle;
+
+  /// Line under the Blocked users row.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage who can see you'**
+  String get profile_blocked_row_subtitle;
+
+  /// Line under the Order history row.
+  ///
+  /// In en, this message translates to:
+  /// **'Your past pooled orders'**
+  String get profile_orders_row_subtitle;
+
+  /// Line under the Help & safety row.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips for safe handovers'**
+  String get profile_help_row_subtitle;
+
+  /// Line under the Open source row.
+  ///
+  /// In en, this message translates to:
+  /// **'Free and open source'**
+  String get profile_open_source_row_subtitle;
+
+  /// Line under the Log out row.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this device'**
+  String get profile_logout_row_subtitle;
+
+  /// Profile row that opens account deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get profile_delete_row;
+
+  /// Line under the Delete account row.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove your data'**
+  String get profile_delete_row_subtitle;
+
+  /// Title of the blocked users list and of the row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get blocked_title;
+
+  /// Line under the blocked users title.
+  ///
+  /// In en, this message translates to:
+  /// **'People you block can’t send you requests or see you in Nearby.'**
+  String get blocked_subtitle;
+
+  /// Shown when nobody is blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'No blocked users.'**
+  String get blocked_empty;
+
+  /// Button that unblocks a person.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get blocked_unblock;
+
+  /// Screen reader label of the unblock button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}'**
+  String blocked_unblock_semantic(String name);
+
+  /// Message after unblocking someone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is unblocked.'**
+  String blocked_unblocked(String name);
+
+  /// Title of the report sheet and of the entries that open it.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block'**
+  String get report_title;
+
+  /// Line under the report sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what {name} did. They won’t see your report.'**
+  String report_intro(String name);
+
+  /// Heading above the report reasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get report_reason_label;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Harassment'**
+  String get report_reason_harassment;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe behaviour'**
+  String get report_reason_unsafe;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn’t show up'**
+  String get report_reason_no_show;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment issue'**
+  String get report_reason_payment;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake profile'**
+  String get report_reason_fake;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 18'**
+  String get report_reason_underage;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Spam'**
+  String get report_reason_spam;
+
+  /// Report reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get report_reason_other;
+
+  /// Error when reporting without a reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a reason.'**
+  String get report_reason_required;
+
+  /// Heading above the free text of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional details'**
+  String get report_details_label;
+
+  /// Placeholder of the free text of a report.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get report_details_hint;
+
+  /// Explains what blocking does.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking hides both of you from each other in Nearby.'**
+  String get report_block_note;
+
+  /// Shown when reporting from a group.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest messages of your group chat are sent with the report.'**
+  String get report_chat_note;
+
+  /// Button that sends the report.
+  ///
+  /// In en, this message translates to:
+  /// **'Send report'**
+  String get report_submit;
+
+  /// Button that blocks the person.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String report_block(String name);
+
+  /// Sheet title after a report was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Report sent'**
+  String get report_sent_title;
+
+  /// Sheet text after a report was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for telling us. We’ll look into it.'**
+  String get report_sent_body;
+
+  /// Sheet title when an open report exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Already reported'**
+  String get report_already_title;
+
+  /// Sheet text when an open report exists.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ve already reported {name}. We’re looking into it.'**
+  String report_already_body(String name);
+
+  /// Closes the sheet after a report.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get report_done;
+
+  /// Message after blocking someone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked.'**
+  String report_blocked(String name);
+
+  /// Message after blocking someone from a shared group.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is blocked. You both stay in this group until it ends.'**
+  String report_blocked_in_group(String name);
+
+  /// Title when choosing which group member to report.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it about?'**
+  String get report_pick_title;
+
+  /// Screen reader label of a report button.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block {name}'**
+  String report_person_semantic(String name);
+
+  /// Title of the account deletion screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get delete_account_title;
+
+  /// Explains account deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile, ratings and order history will be permanently deleted. This can’t be undone.'**
+  String get delete_account_body;
+
+  /// When the last data is erased after deleting the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages you sent and the rest of your data are erased within 7 days.'**
+  String get delete_account_timing;
+
+  /// Warning when deleting during an active order.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re in an active order. Settle your payment with the group before you delete.'**
+  String get delete_account_active_group;
+
+  /// Row label on the account deletion screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get delete_account_name;
+
+  /// Row label on the account deletion screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees saved'**
+  String get delete_account_saved;
+
+  /// Button that leaves the account deletion screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep my account'**
+  String get delete_account_keep;
+
+  /// Button that deletes the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get delete_account_confirm;
+
+  /// Title of the last confirmation before deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it for good?'**
+  String get delete_account_dialog_title;
+
+  /// Text of the last confirmation before deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'You’ll be signed out and your account can’t be restored.'**
+  String get delete_account_dialog_body;
+
+  /// Message after the account was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get delete_account_done;
+
+  /// Title of the help screen and of the row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & safety'**
+  String get help_title;
+
+  /// Heading of the help screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe when you share an order.'**
+  String get help_heading;
+
+  /// Safety tip title.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet in a public spot'**
+  String get help_tip_meet_title;
+
+  /// Safety tip text.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over at the gate, reception or a shop, not inside a room.'**
+  String get help_tip_meet_body;
+
+  /// Safety tip title.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay only inside your group'**
+  String get help_tip_pay_title;
+
+  /// Safety tip text.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the host’s UPI ID shown in the group. Nearbae never asks for a PIN, OTP or card details.'**
+  String get help_tip_pay_body;
+
+  /// Safety tip title.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep personal details private'**
+  String get help_tip_privacy_title;
+
+  /// Safety tip text.
+  ///
+  /// In en, this message translates to:
+  /// **'People only see your first name and a rough distance. Don’t share your room number in chat.'**
+  String get help_tip_privacy_body;
+
+  /// Safety tip title.
+  ///
+  /// In en, this message translates to:
+  /// **'Report or block anyone'**
+  String get help_tip_report_title;
+
+  /// Safety tip text.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the menu in a group, on a request or on the rating screen.'**
+  String get help_tip_report_body;
+
+  /// Emergency number for India.
+  ///
+  /// In en, this message translates to:
+  /// **'In danger? Call 112 right away.'**
+  String get help_emergency;
+
+  /// Button that starts an email to support.
+  ///
+  /// In en, this message translates to:
+  /// **'Email support'**
+  String get help_contact;
+
+  /// Subject of the support email.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae help'**
+  String get help_contact_subject;
+
+  /// Shown when no email app could be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'No email app found. Write to {email}.'**
+  String help_no_mail_app(String email);
+
+  /// Title of the open source screen and of the row that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source'**
+  String get open_source_title;
+
+  /// Heading of the open source screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Built in the open.'**
+  String get open_source_heading;
+
+  /// Text of the open source screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearbae is free and open source. Read the code, report a bug or send a fix.'**
+  String get open_source_body;
+
+  /// Row that opens the repository.
+  ///
+  /// In en, this message translates to:
+  /// **'View project on GitHub'**
+  String get open_source_github;
+
+  /// Line under the repository row.
+  ///
+  /// In en, this message translates to:
+  /// **'MIT licence'**
+  String get open_source_github_subtitle;
+
+  /// Row that lists the licences of bundled packages.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party licences'**
+  String get open_source_licences;
+
+  /// Line under the licences row.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages Nearbae is built with'**
+  String get open_source_licences_subtitle;
+
+  /// Title when this app version is too old.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to update'**
+  String get update_required_title;
+
+  /// Text when this app version is too old.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Nearbae no longer works. Update to keep sharing orders.'**
+  String get update_required_body;
+
+  /// Button that opens the store listing.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Nearbae'**
+  String get update_required_action;
+
+  /// Shown when the store listing could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the Play Store. Search there for Nearbae.'**
+  String get update_required_failed;
+
+  /// Title shown to a suspended user.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended'**
+  String get suspended_title;
+
+  /// Text shown to a suspended user.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t use Nearbae for now. If you think this is a mistake, write to {email}.'**
+  String suspended_body(String email);
+
+  /// Subject of the email a suspended user sends.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended account'**
+  String get suspended_subject;
 }
 
 class _AppLocalizationsDelegate

@@ -235,3 +235,27 @@ export function decideMarkReceived(group: Group, userId: Types.ObjectId, now: Da
     change: { kind: 'received', actorId: userId },
   };
 }
+
+/**
+ * A suspended or deleted member of an `ordered` group counts as received, so the others can still
+ * close it (ADR 0036). Their UPI ID leaves the snapshot: every payment was settled before the order.
+ * `null` when there is nothing to change.
+ */
+export function decideSettleClosedAccount(
+  group: Group,
+  userId: Types.ObjectId,
+  now: Date,
+): GroupWrite | null {
+  const me = requireActiveMember(group, userId);
+  if (group.status !== 'ordered' || me.receivedAt !== null) return null;
+  const wasHost = group.hostId?.equals(userId) === true;
+  return {
+    update: {
+      $set: {
+        ...memberPaths(activeIndex(group, userId), { receivedAt: now }),
+        ...(wasHost ? { hostUpiId: null } : {}),
+      },
+    },
+    change: { kind: 'received', actorId: userId },
+  };
+}

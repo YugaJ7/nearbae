@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/common/http/configure-app';
+import { FIREBASE_ACCOUNTS } from '../../src/firebase/firebase-accounts';
 import { IDENTITY_VERIFIER } from '../../src/firebase/identity-verifier';
 import { FakeIdentityVerifier } from './fake-identity-verifier';
 
@@ -24,6 +25,8 @@ export async function createTestApp(
     controllers: [...(options.controllers ?? [])],
   })
     .overrideProvider(IDENTITY_VERIFIER)
+    .useValue(identity)
+    .overrideProvider(FIREBASE_ACCOUNTS)
     .useValue(identity)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });

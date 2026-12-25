@@ -409,7 +409,7 @@ describe('RequestsService', () => {
         { session: ctx.session },
       );
       expect(ctx.users.updateOne).toHaveBeenCalledWith(
-        { _id: sender._id, activeGroupId: null },
+        { _id: sender._id, activeGroupId: null, status: 'active' },
         { $set: { activeGroupId: groupId } },
         expect.anything(),
       );

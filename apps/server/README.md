@@ -67,6 +67,16 @@ on a missing/invalid key or an unsafe switch; the error lists the offending keys
   - `GET /v1/circles/:circleId/invite-link` — get shareable `https://nearbae-in.web.app/join/<CODE>` link.
   - `PATCH /v1/admin/circles/:circleId` — set a circle's verified `emailDomains` (rejects webmail; requires `admin` claim **and** UID listed in env `ADMIN_UIDS`, ADR 0024/0025).
 
+- **Phase 9 routes (`src/safety/`, `src/account/`, `src/admin/`, ADR 0036):**
+  - `DELETE /v1/me` — delete the account; also open to suspended users and outdated apps.
+  - `GET /v1/blocks`, `POST /v1/blocks`, `DELETE /v1/blocks/:userId` — list, block, unblock.
+  - `POST /v1/reports` — report a person; `alsoBlock` blocks them too.
+  - `GET /v1/admin/reports`, `PATCH /v1/admin/reports/:reportId` — report queue and decisions.
+  - `POST /v1/admin/users/:userId/suspend`, `POST /v1/admin/users/:userId/reinstate`.
+  - `POST /v1/admin/users/delete` — delete an account by its email address.
+  - `AccountSweeper` finishes interrupted deletions, purges accounts deleted 6 days ago and drops old
+    report evidence (1 minute after a start, then every 10 minutes).
+
 ### Environment note: `ADMIN_UIDS`
 
 - `ADMIN_UIDS` is a comma-separated list of Firebase UIDs allowed to call `/v1/admin/*` routes.

@@ -22,6 +22,7 @@ import 'package:nearbae/features/group/presentation/widgets/group_sheets.dart';
 import 'package:nearbae/features/group/presentation/widgets/group_split_card.dart';
 import 'package:nearbae/features/group/presentation/widgets/group_summary_header.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
+import 'package:nearbae/features/safety/presentation/widgets/report_sheet.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Group order screen (A5a/A5b, ADR 0034): order split, items, payments,
@@ -298,6 +299,8 @@ class _GroupPageState extends State<GroupPage> with WidgetsBindingObserver {
     switch (action) {
       case GroupMenuAction.findMore:
         bloc.add(const GroupEvent.findMore());
+      case GroupMenuAction.report:
+        await _reportMember(group);
       case GroupMenuAction.leave:
         final ok = await NbConfirmDialog.show(
           context,
@@ -325,6 +328,19 @@ class _GroupPageState extends State<GroupPage> with WidgetsBindingObserver {
           bloc.add(const GroupEvent.close());
         }
     }
+  }
+
+  Future<void> _reportMember(Group group) async {
+    final targets = <ReportTarget>[
+      for (final member in reportableMembers(group, widget.currentUserId))
+        (userId: member.userId, name: member.firstName),
+    ];
+    if (targets.isEmpty) return;
+    final target = targets.length == 1
+        ? targets.single
+        : await showReportTargetSheet(context, targets: targets);
+    if (target == null || !mounted) return;
+    await showReportSheet(context, target: target, groupId: group.id);
   }
 
   Future<void> _openPlatform(Group group) async {

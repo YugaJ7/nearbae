@@ -2,7 +2,7 @@
 
 Nearbae helps neighbours in hostels, PGs, shared flats, and apartment societies pool quick-commerce orders within 50–500 m to split delivery and small-cart fees. Users post what they need, scan nearby (auto-widening 50 → 100 → 200 → 500 m every 20 s when nobody is visible), connect in a temporary group chat, coordinate who hosts the order, pay the host via UPI, and hand over items at a public meeting point; once everyone marks received, the group is deleted at once and a rating prompt follows. (Circles and scheduled order runs are switched off in v1 and planned for v2.)
 
-**Status:** Phase 8 — notifications (ADR 0035): inbox at `/notifications` (bell on Home with a live unread dot), push switches at `/settings/notifications`. Order runs (Phase 7) moved to v2
+**Status:** Phase 9 — settings and safety (ADR 0036): edit profile, blocked users, report or block, help, open source and delete account from Profile; full-screen "update required" and "account suspended" states; account deletion with a purge after 6 days; admin endpoints for reports, suspension and deletion by email. Order runs (Phase 7) moved to v2
 
 ## Repository layout
 

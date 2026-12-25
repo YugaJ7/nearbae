@@ -23,7 +23,7 @@ Me _buildMe({
   upiId: upiId,
   stats: const UserStats(
     ratingUp: 4,
-    ratingDown: 0,
+    ratingDown: 1,
     ordersPooled: 3,
     feesSavedInr: Inr(120),
   ),
@@ -68,6 +68,8 @@ void main() {
           verified: true,
           feesSavedInr: 120,
           ordersPooled: 3,
+          ratingUp: 4,
+          ratingDown: 1,
         ),
       );
     });

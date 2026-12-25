@@ -30,4 +30,5 @@ export const RatingSchema = new Schema<Rating>(
 
 RatingSchema.index({ orderRef: 1, fromUserId: 1, toUserId: 1 }, { unique: true });
 RatingSchema.index({ toUserId: 1 });
+RatingSchema.index({ fromUserId: 1 });
 RatingSchema.index({ createdAt: 1 }, { expireAfterSeconds: RATING_TTL_SECONDS });

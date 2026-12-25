@@ -313,6 +313,35 @@ void main() {
     });
   });
 
+  test(
+    'a new session reconnects on resume after an earlier deletion',
+    () async {
+      final client = _FakeRealtimeClient();
+      final status = ServerStatusCubit();
+      final controller = RealtimeLifecycleController(
+        client: client,
+        authProvider: _FakeAuthProvider(),
+        sessionGate: const DefaultRealtimeSessionGate(),
+        serverStatusCubit: status,
+      );
+      client.emitSessionRevoked(RtSessionRevokedReason.deleted);
+      await pumpEventQueue();
+      controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(client.connectCalls, 0);
+
+      controller
+        ..sessionStarted()
+        ..didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(client.connectCalls, 1);
+
+      await controller.dispose();
+      await status.close();
+      await client.dispose();
+    },
+  );
+
   test('DefaultRealtimeSessionGate allows reconnect on resume', () async {
     const gate = DefaultRealtimeSessionGate();
     expect(await gate.canConnect(), isTrue);

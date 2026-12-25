@@ -89,6 +89,27 @@ abstract final class AppRoutes {
   /// Notification settings screen (push categories).
   static const String notificationSettings = '/settings/notifications';
 
+  /// Edit profile screen.
+  static const String profileEdit = '/profile/edit';
+
+  /// List of blocked people.
+  static const String blockedUsers = '/settings/blocked';
+
+  /// Account deletion screen.
+  static const String deleteAccount = '/account/delete';
+
+  /// Shown instead of the app while the account is suspended.
+  static const String accountSuspended = '/account/suspended';
+
+  /// Help & safety screen.
+  static const String help = '/help';
+
+  /// Open-source project screen.
+  static const String openSource = '/open-source';
+
+  /// Shown instead of the app when this version is too old.
+  static const String updateRequired = '/update-required';
+
   /// Notification permission rationale screen route.
   static const String pushPermission = '/notifications/permission';
 

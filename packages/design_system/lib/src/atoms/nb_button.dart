@@ -27,6 +27,7 @@ class NbButton extends StatelessWidget {
     this.leadingIcon,
     this.isDestructive = false,
     this.compact = false,
+    this.semanticLabel,
   });
 
   final String label;
@@ -41,6 +42,9 @@ class NbButton extends StatelessWidget {
 
   /// 48 px tall with small side padding, for inline actions in strips.
   final bool compact;
+
+  /// Read instead of [label], e.g. to name the person a row button acts on.
+  final String? semanticLabel;
 
   bool get _enabled => onPressed != null && !isLoading;
 
@@ -65,6 +69,7 @@ class NbButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
+                  semanticsLabel: semanticLabel,
                   style: style,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -76,7 +81,7 @@ class NbButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: _enabled,
-      label: isLoading ? label : null,
+      label: isLoading ? semanticLabel ?? label : null,
       excludeSemantics: isLoading,
       child: NbPressable(
         onTap: _enabled ? onPressed : null,

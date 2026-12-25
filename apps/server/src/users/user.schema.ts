@@ -47,6 +47,12 @@ export interface UserModeration {
   readonly hiddenFromNearby: boolean;
 }
 
+/** Why and when an admin suspended the account; only admins see it. */
+export interface UserSuspension {
+  readonly reason: string;
+  readonly at: Date;
+}
+
 /** A `users` document as stored (docs/data-model.md §2.1). Read with `.lean()`. */
 export interface User {
   readonly _id: Types.ObjectId;
@@ -66,6 +72,7 @@ export interface User {
   readonly status: UserStatus;
   readonly activeGroupId?: Types.ObjectId | null;
   readonly moderation: UserModeration;
+  readonly suspension?: UserSuspension;
   readonly lastNearbyPushAt?: Date;
   /** Bumped inside every request-send transaction so parallel sends touching a user conflict (ADR 0032). */
   readonly requestLockSeq?: number;
@@ -130,6 +137,13 @@ export const UserSchema = new Schema<User>(
     moderation: {
       openReportCount: nonNegativeInt,
       hiddenFromNearby: { type: Boolean, default: false },
+    },
+    suspension: {
+      type: new Schema(
+        { reason: { type: String, required: true }, at: { type: Date, required: true } },
+        { _id: false },
+      ),
+      required: false,
     },
     lastNearbyPushAt: { type: Date },
     requestLockSeq: { type: Number },

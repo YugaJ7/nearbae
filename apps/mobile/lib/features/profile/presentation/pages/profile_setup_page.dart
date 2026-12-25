@@ -1,8 +1,11 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nearbae/app/router/app_routes.dart';
 import 'package:nearbae/core/l10n/l10n.dart';
+import 'package:nearbae/core/widgets/sub_page_header.dart';
 import 'package:nearbae/features/profile/domain/profile_draft.dart';
 import 'package:nearbae/features/profile/domain/profile_validation.dart';
+import 'package:nearbae/features/profile/presentation/avatar_colors.dart';
 import 'package:nearbae/features/profile/presentation/cubit/profile_setup_cubit.dart';
 import 'package:nearbae/features/profile/presentation/cubit/profile_setup_state.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
@@ -16,6 +19,7 @@ class ProfileSetupPage extends StatelessWidget {
     required this.onSubmit,
     this.initial,
     this.isSubmitting = false,
+    this.isEditing = false,
     super.key,
   });
 
@@ -28,6 +32,9 @@ class ProfileSetupPage extends StatelessWidget {
   /// Disables inputs and shows a loading indicator on Continue while true.
   final bool isSubmitting;
 
+  /// Shows the "Edit profile" texts instead of the onboarding ones.
+  final bool isEditing;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ProfileSetupCubit>(
@@ -36,6 +43,7 @@ class ProfileSetupPage extends StatelessWidget {
         onSubmit: onSubmit,
         initial: initial,
         isSubmitting: isSubmitting,
+        isEditing: isEditing,
       ),
     );
   }
@@ -46,11 +54,13 @@ class _ProfileSetupView extends StatefulWidget {
     required this.onSubmit,
     required this.initial,
     required this.isSubmitting,
+    required this.isEditing,
   });
 
   final ValueChanged<ProfileDraft> onSubmit;
   final ProfileDraft? initial;
   final bool isSubmitting;
+  final bool isEditing;
 
   @override
   State<_ProfileSetupView> createState() => _ProfileSetupViewState();
@@ -105,43 +115,58 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
           _ => null,
         };
         final showGenderError = state.showErrors && state.genderMissing;
-        final selectedNbColor = _toNbAvatarColor(state.avatarColor);
+        final selectedNbColor = state.avatarColor.toNbColor();
         final canPop = Navigator.of(context).canPop();
 
         return ScreenScaffold(
-          header: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  if (canPop) ...[
-                    NbIconButton(
-                      icon: NbIcons.arrowLeft,
-                      semanticLabel: l10n.common_back,
-                      onPressed: widget.isSubmitting
-                          ? null
-                          : () => Navigator.of(context).maybePop(),
+          header: widget.isEditing
+              ? SubPageHeader(
+                  title: l10n.nav_profile,
+                  fallbackRoute: AppRoutes.profile,
+                  isEnabled: !widget.isSubmitting,
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        if (canPop) ...[
+                          NbIconButton(
+                            icon: NbIcons.arrowLeft,
+                            semanticLabel: l10n.common_back,
+                            onPressed: widget.isSubmitting
+                                ? null
+                                : () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(width: NbSpacing.md),
+                        ],
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              l10n.profile_setup_header_title,
+                              style: t.titleLarge.copyWith(
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: NbSpacing.md),
+                    const SizedBox(height: NbSpacing.md),
+                    const NbDivider(),
                   ],
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.profile_setup_header_title,
-                        style: t.titleLarge.copyWith(color: c.textPrimary),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: NbSpacing.md),
-              const NbDivider(),
-            ],
-          ),
+                ),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.isEditing) ...[
+                SubPageIntro(
+                  title: l10n.profile_edit_title,
+                  body: l10n.profile_edit_subtitle,
+                ),
+                const SizedBox(height: NbSpacing.sectionGap),
+              ],
               Text(
                 l10n.profile_setup_avatar_title,
                 style: t.headingSection.copyWith(color: c.textPrimary),
@@ -157,8 +182,7 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                 selected: selectedNbColor,
                 onSelected: widget.isSubmitting
                     ? null
-                    : (color) =>
-                          cubit.avatarSelected(_fromNbAvatarColor(color)),
+                    : (color) => cubit.avatarSelected(color.toColorId()),
                 semanticLabelFor: (color) {
                   final label = _avatarColorLabel(l10n, color);
                   return color == selectedNbColor
@@ -254,7 +278,9 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
                   const SizedBox(width: NbSpacing.sm),
                   Expanded(
                     child: Text(
-                      l10n.profile_setup_upi_help,
+                      widget.isEditing
+                          ? l10n.profile_edit_upi_note
+                          : l10n.profile_setup_upi_help,
                       style: t.captionDefault.copyWith(color: c.textMuted),
                     ),
                   ),
@@ -263,7 +289,9 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
             ],
           ),
           bottomActions: NbButton(
-            label: l10n.profile_setup_continue,
+            label: widget.isEditing
+                ? l10n.profile_edit_save
+                : l10n.profile_setup_continue,
             isLoading: widget.isSubmitting,
             onPressed: widget.isSubmitting
                 ? null
@@ -279,23 +307,6 @@ class _ProfileSetupViewState extends State<_ProfileSetupView> {
     if (trimmed.isEmpty) return '?';
     return String.fromCharCode(trimmed.runes.first).toUpperCase();
   }
-
-  static NbAvatarColor _toNbAvatarColor(AvatarColorId id) => switch (id) {
-    AvatarColorId.blue => NbAvatarColor.blue,
-    AvatarColorId.amber => NbAvatarColor.amber,
-    AvatarColorId.teal => NbAvatarColor.teal,
-    AvatarColorId.coral => NbAvatarColor.coral,
-    AvatarColorId.neutral => NbAvatarColor.neutral,
-  };
-
-  static AvatarColorId _fromNbAvatarColor(NbAvatarColor color) =>
-      switch (color) {
-        NbAvatarColor.blue => AvatarColorId.blue,
-        NbAvatarColor.amber => AvatarColorId.amber,
-        NbAvatarColor.teal => AvatarColorId.teal,
-        NbAvatarColor.coral => AvatarColorId.coral,
-        NbAvatarColor.neutral => AvatarColorId.neutral,
-      };
 
   static String _avatarColorLabel(AppLocalizations l10n, NbAvatarColor color) =>
       switch (color) {

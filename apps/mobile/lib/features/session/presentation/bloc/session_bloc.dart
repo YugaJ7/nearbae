@@ -15,7 +15,6 @@ import 'package:nearbae/features/session/presentation/bloc/session_state.dart';
 /// session in [SessionFailed] so the sign-in screen can display the error.
 const Set<String> _signOutErrorCodes = {
   'UNAUTHENTICATED',
-  'ACCOUNT_SUSPENDED',
   'ACCOUNT_DELETED',
   'EMAIL_NOT_VERIFIED',
   'FORBIDDEN',
@@ -33,6 +32,7 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
     on<SessionLegalAccepted>(_onLegalAccepted, transformer: droppable());
     on<SessionProfileSubmitted>(_onProfileSubmitted, transformer: droppable());
     on<SessionRefreshRequested>(_onRefreshRequested, transformer: droppable());
+    on<SessionSuspended>(_onSuspended);
     on<SessionSignOutRequested>(_onSignOutRequested, transformer: droppable());
   }
 
@@ -219,6 +219,16 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
               ),
             ),
           );
+        case Err<SessionUser, AppFailure>(
+          error: SessionFailed.suspendedFailure,
+        ):
+          emit(const SessionFailed(SessionFailed.suspendedFailure));
+        case Err<SessionUser, AppFailure>(:final ApiFailure error)
+            when error.isUnauthenticated:
+          // Refused with a fresh token too: the sign-in or the account is gone.
+          emit(SessionFailed(error));
+          _keepFailedOnSignOut = true;
+          await _authRepository.signOut();
         case Err<SessionUser, AppFailure>():
           // Keep the current SessionReady state on transient refresh errors.
           return;
@@ -229,6 +239,11 @@ final class SessionBloc extends Bloc<SessionEvent, SessionState> {
         completer.complete();
       }
     }
+  }
+
+  void _onSuspended(SessionSuspended event, Emitter<SessionState> emit) {
+    if (state is! SessionReady) return;
+    emit(const SessionFailed(SessionFailed.suspendedFailure));
   }
 
   Future<void> _onSignOutRequested(

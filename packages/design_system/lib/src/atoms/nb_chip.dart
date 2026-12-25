@@ -27,20 +27,23 @@ class NbChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.nbColors;
-    final onTap = onSelected;
+    final onSelected = this.onSelected;
+    final onTap = onSelected == null
+        ? null
+        : () {
+            unawaited(HapticFeedback.selectionClick());
+            onSelected();
+          };
     return Semantics(
       button: true,
       selected: isSelected,
       enabled: onTap != null,
       label: label,
+      // `excludeSemantics` drops the child's tap action.
+      onTap: onTap,
       excludeSemantics: true,
       child: NbPressable(
-        onTap: onTap == null
-            ? null
-            : () {
-                unawaited(HapticFeedback.selectionClick());
-                onTap();
-              },
+        onTap: onTap,
         child: AnimatedContainer(
           duration: NbMotion.durationOf(context, NbMotion.fast),
           curve: NbMotion.fastCurve,

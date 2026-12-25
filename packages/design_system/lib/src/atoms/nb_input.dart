@@ -22,6 +22,7 @@ class NbInput extends StatelessWidget {
     this.onSubmitted,
     this.isEnabled = true,
     this.maxLength,
+    this.maxLines = 1,
     this.autofillHints,
     this.inputFormatters,
   });
@@ -39,6 +40,9 @@ class NbInput extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final bool isEnabled;
   final int? maxLength;
+
+  /// Grows from one line up to this many.
+  final int maxLines;
   final Iterable<String>? autofillHints;
 
   /// Optional formatters, e.g. digits only for amounts.
@@ -63,6 +67,8 @@ class NbInput extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       maxLength: maxLength,
+      minLines: 1,
+      maxLines: maxLines,
       autofillHints: autofillHints,
       style: t.bodyDefault.copyWith(color: c.textPrimary),
       cursorColor: c.textAccent,

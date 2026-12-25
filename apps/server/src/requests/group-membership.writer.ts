@@ -192,7 +192,10 @@ export class GroupMembershipWriter {
     );
   }
 
-  /** The user's `activeGroupId` must still be empty: this write is the "one group per user" lock. */
+  /**
+   * The user's `activeGroupId` must still be empty: this write is the "one group per user" lock. An
+   * account suspended or deleted a moment ago cannot join either.
+   */
   private async claimSlot(
     userId: Types.ObjectId,
     groupId: Types.ObjectId,
@@ -200,7 +203,7 @@ export class GroupMembershipWriter {
   ): Promise<void> {
     const claimed = await this.users
       .updateOne(
-        { _id: userId, activeGroupId: null },
+        { _id: userId, activeGroupId: null, status: 'active' },
         { $set: { activeGroupId: groupId } },
         { session },
       )

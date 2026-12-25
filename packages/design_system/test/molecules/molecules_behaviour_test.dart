@@ -55,6 +55,26 @@ void main() {
     expect(find.text('60'), findsOneWidget);
   });
 
+  testWidgets('NbStatRow reads figure and caption, or the given text', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      nbTestApp(
+        const NbStatRow(
+          stats: [
+            NbStat(value: '8', label: 'Orders pooled'),
+            NbStat(value: '–', label: 'Positive', semanticLabel: 'No ratings'),
+          ],
+        ),
+      ),
+    );
+    expect(find.text('ORDERS POOLED'), findsOneWidget);
+    expect(find.bySemanticsLabel('8, Orders pooled'), findsOneWidget);
+    expect(find.bySemanticsLabel('No ratings'), findsOneWidget);
+    handle.dispose();
+  });
+
   testWidgets('SettingsRow is tappable', (tester) async {
     var taps = 0;
     await tester.pumpWidget(

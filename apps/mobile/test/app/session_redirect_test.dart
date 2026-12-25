@@ -44,7 +44,89 @@ const _privateLocations = <String>[
   ..._circleLocations,
 ];
 
+const _suspended = SessionFailed(SessionFailed.suspendedFailure);
+
+const _doneOnboarding = OnboardingStatus(
+  needsLegal: false,
+  needsProfile: false,
+  needsCircle: false,
+);
+
 void main() {
+  group('Suspended and outdated', () {
+    String? redirect(
+      String location,
+      SessionState session, {
+      bool updateRequired = false,
+    }) => resolveOnboardingRedirect(
+      location: location,
+      session: session,
+      onboardingSeen: true,
+      hasLocation: true,
+      updateRequired: updateRequired,
+    );
+
+    test('a suspended user only gets the few allowed screens', () {
+      for (final open in [
+        AppRoutes.accountSuspended,
+        AppRoutes.deleteAccount,
+        AppRoutes.legalTerms,
+        AppRoutes.legalPrivacy,
+      ]) {
+        expect(redirect(open, _suspended), isNull, reason: open);
+      }
+      for (final closed in [
+        AppRoutes.home,
+        AppRoutes.signIn,
+        AppRoutes.profileEdit,
+      ]) {
+        expect(
+          redirect(closed, _suspended),
+          AppRoutes.accountSuspended,
+          reason: closed,
+        );
+      }
+    });
+
+    test(
+      'an old version only shows the update screen, whatever the session',
+      () {
+        for (final session in const <SessionState>[
+          SessionSignedOut(),
+          _suspended,
+          SessionReady(user: _verifiedUser, onboarding: _doneOnboarding),
+        ]) {
+          expect(
+            redirect(AppRoutes.home, session, updateRequired: true),
+            AppRoutes.updateRequired,
+          );
+          expect(
+            redirect(AppRoutes.updateRequired, session, updateRequired: true),
+            isNull,
+          );
+        }
+      },
+    );
+
+    test('a ready session leaves both screens but opens the settings ones', () {
+      const ready = SessionReady(
+        user: _verifiedUser,
+        onboarding: _doneOnboarding,
+      );
+      expect(redirect(AppRoutes.accountSuspended, ready), AppRoutes.home);
+      expect(redirect(AppRoutes.updateRequired, ready), AppRoutes.home);
+      for (final open in [
+        AppRoutes.profileEdit,
+        AppRoutes.blockedUsers,
+        AppRoutes.deleteAccount,
+        AppRoutes.help,
+        AppRoutes.openSource,
+      ]) {
+        expect(redirect(open, ready), isNull, reason: open);
+      }
+    });
+  });
+
   group('SessionUnknown', () {
     test('stays on splash', () {
       expect(

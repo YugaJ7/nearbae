@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -316,5 +317,20 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('NbChip can be chosen with a screen reader', (tester) async {
+    final handle = tester.ensureSemantics();
+    var chosen = 0;
+    await tester.pumpWidget(
+      nbTestApp(
+        NbChip(label: 'Spam', isSelected: false, onSelected: () => chosen++),
+      ),
+    );
+    final node = tester.getSemantics(find.bySemanticsLabel('Spam'));
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    tester.semantics.tap(find.semantics.byLabel('Spam'));
+    expect(chosen, 1);
+    handle.dispose();
   });
 }

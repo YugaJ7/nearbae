@@ -11,6 +11,7 @@ import 'package:nearbae/core/l10n/l10n.dart';
 import 'package:nearbae/features/nearby/presentation/nearby_formatters.dart';
 import 'package:nearbae/features/ratings/domain/rating_prompt.dart';
 import 'package:nearbae/features/ratings/presentation/cubit/rating_cubit.dart';
+import 'package:nearbae/features/safety/presentation/widgets/report_sheet.dart';
 import 'package:nearbae_design_system/nearbae_design_system.dart';
 
 /// Post-order rating screen for [promptId].
@@ -243,16 +244,40 @@ class _TargetCard extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.all(NbSpacing.lg),
-          child: NbRatingMemberRow(
-            name: target.firstName,
-            subtitle: subtitle,
-            thumbsUpLabel: l10n.rating_thumbs_up,
-            thumbsDownLabel: l10n.rating_thumbs_down,
-            vote: vote,
-            onVoteChanged: isSubmitting ? null : onVoteChanged,
-            tags: allTagLabels,
-            selectedTags: selectedTags,
-            onTagToggled: isSubmitting ? null : onTagToggled,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              NbRatingMemberRow(
+                name: target.firstName,
+                subtitle: subtitle,
+                thumbsUpLabel: l10n.rating_thumbs_up,
+                thumbsDownLabel: l10n.rating_thumbs_down,
+                vote: vote,
+                onVoteChanged: isSubmitting ? null : onVoteChanged,
+                tags: allTagLabels,
+                selectedTags: selectedTags,
+                onTagToggled: isSubmitting ? null : onTagToggled,
+              ),
+              const SizedBox(height: NbSpacing.sm),
+              NbButton(
+                label: l10n.report_title,
+                semanticLabel: l10n.report_person_semantic(target.firstName),
+                variant: NbButtonVariant.text,
+                compact: true,
+                onPressed: isSubmitting
+                    ? null
+                    : () => unawaited(
+                        showReportSheet(
+                          context,
+                          target: (
+                            userId: target.userId,
+                            name: target.firstName,
+                          ),
+                        ),
+                      ),
+              ),
+            ],
           ),
         ),
       ),

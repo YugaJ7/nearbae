@@ -35,6 +35,7 @@ import {
   decideMarkReceived,
   decideSetMeetingPoint,
   decideSetMyItems,
+  decideSettleClosedAccount,
 } from './decisions';
 import { GroupActionMessages } from './group-action-messages';
 import type { MeetingPointRequestDto, MyItemsRequestDto } from './group-actions.dto';
@@ -253,6 +254,18 @@ export class GroupActionsService {
     const group = await this.recordReceived(user, groupId, now);
     if (everyoneReceived(group)) await this.closeCompleted(groupId, now);
     return group;
+  }
+
+  /** A suspended or deleted member stops holding up an `ordered` group (ADR 0036). */
+  async settleClosedAccount(
+    userId: Types.ObjectId,
+    groupId: Types.ObjectId,
+    now: Date,
+  ): Promise<void> {
+    const { group } = await this.mutator.mutate(groupId, userId, (g) =>
+      decideSettleClosedAccount(g, userId, now),
+    );
+    if (everyoneReceived(group)) await this.closeCompleted(groupId, now);
   }
 
   private async recordReceived(user: User, groupId: Types.ObjectId, now: Date): Promise<Group> {

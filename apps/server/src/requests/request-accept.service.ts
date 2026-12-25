@@ -208,7 +208,7 @@ export class RequestAcceptService {
       this.users.findById(request.fromUserId).session(session).lean<User>().exec(),
       this.users.findById(request.toUserId).session(session).lean<User>().exec(),
     ]);
-    if (!isLive(toIntent, now) || toUser === null) {
+    if (!isLive(toIntent, now) || toUser?.status !== 'active') {
       throw new AppException('INTENT_REQUIRED', 'Your search has ended', HttpStatus.CONFLICT);
     }
     if (!isLive(fromIntent, now) || fromUser?.status !== 'active') throw targetNotAvailable();

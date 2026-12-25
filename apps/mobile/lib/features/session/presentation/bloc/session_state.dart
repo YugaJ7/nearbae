@@ -103,6 +103,16 @@ final class SessionFailed extends SessionState {
   /// Failure returned while starting the session.
   final AppFailure failure;
 
+  /// Whether the account is suspended. The Firebase sign-in is kept then, so
+  /// the user can still contact support or delete the account.
+  bool get isSuspended => failure == suspendedFailure;
+
+  /// The failure that marks a suspended account.
+  static const ApiFailure suspendedFailure = ApiFailure(
+    statusCode: 403,
+    code: 'ACCOUNT_SUSPENDED',
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

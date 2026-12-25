@@ -72,6 +72,10 @@ class RealtimeLifecycleController with WidgetsBindingObserver {
   /// future reconnects.
   bool get isPermanentlyStopped => _permanentlyStopped;
 
+  /// Allows reconnects again. Called when a session starts: the stop of an
+  /// earlier account must not outlive it (e.g. sign-up after a deletion).
+  void sessionStarted() => _permanentlyStopped = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_disposed) return;
